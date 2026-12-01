@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261201.01: 別紙情報の事業所タブで、支援担当者名簿が空のときの説明を「1-17号では支援責任者が兼ねる形で記載」に（1-17号の作り方に合わせた）。画面のバージョン表示を直した（ver.20261130.02 で更新もれ）。 -->
 <!-- ver.20261130.02: 事業所ごとの名簿（支援計画書 1-17号用）。名簿は「全部か、なしか」（1人でも入れた事業所は3つの名簿ともそのタブの名簿だけ）。タブの中に、いまどちらの名簿で作るかを表示。支援事業所が2件以上の機関は、別紙情報（1-17号の添付名簿）に［共通］［事業所1］［事業所2］…のタブが出て、事業所ごとに支援責任者・支援担当者・通訳者の名簿と、支援責任者・人数を作れる。事業所の名簿が空なら共通の名簿を使う。「共通の名簿からコピー」で共通の名簿の人を入れられる。 -->
 <!-- ver.20261130.01: 個人情報保護方針の「6. 安全管理措置」に「外的環境の把握」（利用している外国事業者のクラウドサービス：Supabase〔米国・サーバは大韓民国〕／Google Workspace〔米国・サーバ所在国は特定不可〕と講じている措置）を追加。人的安全管理措置を「組織的・人的安全管理措置」とし、情報セキュリティ基本規程・責任者・研修を記載。改定日（2026年11月30日）を追加 -->
 <!-- ver.20261127.02: 「手数料について」をダッシュボードの上から、ヘッダーの「＋ 新規案件依頼」の左へ移動（白の細枠で目立たせない。スマホは小さく）。 -->
@@ -823,7 +824,7 @@ body.gp-mode .type-badge{font-size:11px;padding:3px 8px;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261127.02</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261201.01</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -7599,7 +7600,7 @@ function _orgOfcBessiHtml(oi){
     var src=(orgAttachments && Array.isArray(orgAttachments[kind.key])) ? orgAttachments[kind.key] : [];
     h+='<div style="border:1px solid '+kind.bg+';border-radius:10px;padding:10px 12px;margin-bottom:10px;background:'+kind.bg+';">';
     h+='<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;flex-wrap:wrap;">';
-    h+='<div style="font-size:12px;font-weight:800;color:'+kind.color+';">別紙: '+kind.label+'（'+list.length+'名）'+(list.length?'':'<span style="font-size:10.5px;color:#94a3b8;font-weight:700;">　'+(_own?'この事業所の名簿では空のまま（共通の名簿は使いません）':'未登録')+'</span>')+'</div>';
+    h+='<div style="font-size:12px;font-weight:800;color:'+kind.color+';">別紙: '+kind.label+'（'+list.length+'名）'+(list.length?'':'<span style="font-size:10.5px;color:#94a3b8;font-weight:700;">　'+(_own?(kind.key==='support_staff'?'空のまま（1-17号では支援責任者が支援担当者を兼ねる形で記載。共通の名簿は使いません）':'この事業所の名簿では空のまま（共通の名簿は使いません）'):'未登録')+'</span>')+'</div>';
     h+='<div style="display:flex;gap:6px;align-items:center;">';
     if(src.length){
       h+='<select onchange="_orgOfcAttCopy('+oi+',\''+kind.key+'\',this)" style="font-size:11px;padding:4px 4px;border:1px solid #cbd5e1;border-radius:6px;max-width:180px;background:#fff;"><option value="">共通の名簿からコピー…</option>';
