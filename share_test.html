@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261201.test03: 別紙情報の共通タブに、共通の対応時間・相談方法・緊急時対応がどこにあるかの案内。事業所タブのUIを整理。見出しを「事業所名＋状態バッジ＋1行の説明」に、空の名簿の枠を低く、支援責任者・人数を3列に、説明文を短く。空でよい欄（支援責任者・人数・連絡先・コピーの選択）は空欄の黄色の対象外に。 -->
 <!-- ver.20261201.test02: 事業所ごとの対応時間・相談方法・緊急時対応（1-17号用）。別紙情報の事業所タブで「この事業所だけの値にする」→共通の値をコピーして直す。「共通に戻す」で消す。空なら共通の値。共通の欄に、事業所ごとはタブで入れる案内。 -->
 <!-- ver.20261201.test01: 別紙情報の事業所タブで、支援担当者名簿が空のときの説明を「1-17号では支援責任者が兼ねる形で記載」に（1-17号の作り方に合わせた）。画面のバージョン表示を直した（ver.20261130.02 で更新もれ）。 -->
 <!-- ver.20261130.test02: 事業所ごとの名簿（支援計画書 1-17号用）。名簿は「全部か、なしか」（1人でも入れた事業所は3つの名簿ともそのタブの名簿だけ）。タブの中に、いまどちらの名簿で作るかを表示。支援事業所が2件以上の機関は、別紙情報（1-17号の添付名簿）に［共通］［事業所1］［事業所2］…のタブが出て、事業所ごとに支援責任者・支援担当者・通訳者の名簿と、支援責任者・人数を作れる。事業所の名簿が空なら共通の名簿を使う。「共通の名簿からコピー」で共通の名簿の人を入れられる。 -->
@@ -818,7 +819,7 @@ body.gp-mode .type-badge{font-size:11px;padding:3px 8px;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261201.test02</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261201.test03</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -6588,6 +6589,10 @@ function _orgAttachmentsSectionHtml(){
   h+='<div style="display:block;padding:12px 14px;">';
   h+=_orgBessiTabsHtml();   // ver.20261130.test02: 事業所ごとの名簿
   if(_orgBessiTabOk()){ h+=_orgOfcBessiHtml(_orgBessiTab); h+='</div></div>'; return h; }
+  if((_orgOfficesInit()||[]).length>=2){   // 共通タブ：共通の対応時間・相談方法・緊急時対応がどこにあるかの案内
+    var _C=(typeof _consultBuf!=='undefined' && _consultBuf)||orgConsult||{}, _cs=[]; if(_C.telNo) _cs.push('電話 '+_C.telNo); if(_C.mailAddr) _cs.push('メール '+_C.mailAddr);
+    h+='<div style="font-size:11px;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:7px 10px;margin-bottom:10px;line-height:1.6;">☎️ 共通の対応時間・相談方法・緊急時対応は、「対応時間・相談方法・緊急時対応」の欄の値です'+(_cs.length?'（'+esc(_cs.join('・'))+'）':'')+'。事業所ごとに違うときは、事業所のタブで「この事業所だけの値にする」を押してください。</div>';
+  }
   h+='<div style="font-size:11px;color:#64748b;margin-bottom:10px;line-height:1.6;">支援計画書（1-17号）に <b>「別紙参照」</b> と書く名簿の内訳をここに登録できます。追加・修正したら下の <b>「別紙を保存」</b> を押してください。</div>';
   h+='<div style="font-size:11.5px;color:#854d0e;background:#fefce8;border:1px solid #fde047;border-radius:6px;padding:7px 10px;margin-bottom:10px;line-height:1.6;"><b>支援責任者・通訳者・支援担当者は、それぞれ1名以上の登録と、すべての項目（<span style="color:#d97706;font-weight:800;">*</span>）の入力が必須です。</b>役職がない場合は「役職なし」とご記入ください。備考は任意です。</div>';  // ver.20261110.04
   _ORG_ATTACH_KINDS.forEach(function(kind){
@@ -7554,8 +7559,8 @@ function _orgOfcContactHtml(oi){
   if(!_orgOfcCOwn(o)){
     var C=(typeof _consultBuf!=='undefined' && _consultBuf)||orgConsult||{};
     var sum=[]; if(C.telNo) sum.push('電話 '+C.telNo); if(C.mailAddr) sum.push('メール '+C.mailAddr);
-    h+='<div style="font-size:11px;color:#64748b;margin-bottom:8px;line-height:1.6;">いまは<b>共通の値</b>（「対応時間・相談方法・緊急時対応」の欄'+(sum.length?'：'+esc(sum.join('・')):'')+'）で作ります。この事業所だけ電話番号や対応時間が違うときは、下のボタンで共通の値をコピーしてから直してください。</div>';
-    h+='<button type="button" onclick="_orgOfcContactOwn('+oi+')" style="font-size:12px;padding:6px 12px;border:1.5px solid #6366f1;color:#4338ca;background:#fff;border-radius:8px;cursor:pointer;font-weight:700;">この事業所だけの値にする</button>';
+    h+='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;"><div style="font-size:11px;color:#64748b;line-height:1.6;flex:1;min-width:240px;">いまは<b>共通の値</b>'+(sum.length?'（'+esc(sum.join('・'))+'）':'')+'で作ります。この事業所だけ違うときは、右のボタンで共通の値をコピーしてから直してください。</div>';
+    h+='<button type="button" onclick="_orgOfcContactOwn('+oi+')" style="font-size:12px;padding:6px 12px;border:1.5px solid #6366f1;color:#4338ca;background:#fff;border-radius:8px;cursor:pointer;font-weight:700;white-space:nowrap;">この事業所だけの値にする</button></div>';
     return h+'</div>';
   }
   h+='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;"><span style="font-size:11px;color:#065f46;font-weight:700;">✅ この事業所の値で1-17号を作ります</span>';
@@ -7616,19 +7621,22 @@ function _orgOfcBessiHtml(oi){
   var inp=function(k, ph){ var v=String(ofc[k]||'').replace(/"/g,'&quot;'); return '<input type="text" value="'+v+'" placeholder="'+esc(ph)+'" oninput="_orgOfcSet('+oi+',\''+k+'\',this.value)" style="width:100%;font-size:12px;padding:6px 8px;border:1.5px solid #e2e8f0;border-radius:6px;box-sizing:border-box;">'; };
   var lab=function(t){ return '<label style="font-size:10px;font-weight:700;color:#64748b;display:block;margin-bottom:2px;">'+t+'</label>'; };
   var nm=esc(_orgOfcLabel(oi));
-  var h='<div style="font-size:12.5px;font-weight:800;color:#3730a3;margin-bottom:4px;">'+nm+' の名簿</div>';
   /* 名簿は「全部か、なしか」：1人でも入れたら、この事業所は3つの名簿ともこのタブの名簿だけを使う（空の名簿は空のまま。共通とは混ぜない） */
   var _own=['support_managers','support_staff','interpreters'].some(function(k){ return (Array.isArray(oa[k])?oa[k]:[]).some(function(p){ return p&&has(p.name); }); });
-  h+= _own
-    ? '<div style="font-size:12px;font-weight:700;color:#065f46;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:8px;padding:8px 10px;margin-bottom:10px;line-height:1.6;">✅ この事業所は、<b>このタブの名簿</b>で1-17号を作ります。支援責任者・支援担当者・通訳者の3つとも、このタブの名簿だけを使います（空の名簿は空のままで、共通の名簿は使いません）。</div>'
-    : '<div style="font-size:12px;font-weight:700;color:#475569;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;margin-bottom:10px;line-height:1.6;">ℹ️ この事業所は、いまは <b>「共通」の名簿</b>で1-17号を作ります。この事業所だけの名簿にするときは、下で1人以上入れて保存してください（入れたら3つの名簿ともこのタブの名簿を使います）。</div>';
-  h+='<div style="font-size:11px;color:#64748b;margin-bottom:10px;line-height:1.6;">「共通の名簿からコピー」で共通の名簿の人を選んで入れられます。追加・修正したら下の <b>「この事業所の内容を保存」</b> を押してください。</div>';
+  // UI整理：事業所名＋状態バッジ＋1行の説明にまとめる
+  var h='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;"><span style="font-size:13px;font-weight:800;color:#1e293b;">'+nm+'</span>'
+    +(_own?'<span style="font-size:11px;font-weight:800;color:#065f46;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:99px;padding:2px 10px;">✅ この事業所の名簿で1-17号を作成</span>'
+          :'<span style="font-size:11px;font-weight:800;color:#475569;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:99px;padding:2px 10px;">共通の名簿で1-17号を作成中</span>')+'</div>';
+  h+='<div style="font-size:11px;color:#64748b;margin-bottom:12px;line-height:1.6;">'+(_own
+      ?'3つの名簿とも、このタブの名簿だけを使います（空の名簿は空のまま）。'
+      :'この事業所だけの名簿にするときは、下で1人以上入れて保存してください。空の欄・空の名簿は共通の値を使います。')
+    +'「共通の名簿からコピー」で共通の名簿の人を入れられます。</div>';
   var master=(typeof orgLangsData!=='undefined' && orgLangsData && orgLangsData.languages_master) || [];
   _OFC_KINDS.forEach(function(kind){
     var list=Array.isArray(oa[kind.key])?oa[kind.key]:[];
     var src=(orgAttachments && Array.isArray(orgAttachments[kind.key])) ? orgAttachments[kind.key] : [];
-    h+='<div style="border:1px solid '+kind.bg+';border-radius:10px;padding:10px 12px;margin-bottom:10px;background:'+kind.bg+';">';
-    h+='<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;flex-wrap:wrap;">';
+    h+='<div style="border:1px solid '+kind.bg+';border-radius:10px;padding:'+(list.length?'10px 12px':'7px 12px')+';margin-bottom:8px;background:'+kind.bg+';">';
+    h+='<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:'+(list.length?'8px':'0')+';flex-wrap:wrap;">';
     h+='<div style="font-size:12px;font-weight:800;color:'+kind.color+';">別紙: '+kind.label+'（'+list.length+'名）'+(list.length?'':'<span style="font-size:10.5px;color:#94a3b8;font-weight:700;">　'+(_own?(kind.key==='support_staff'?'空のまま（1-17号では支援責任者が支援担当者を兼ねる形で記載。共通の名簿は使いません）':'この事業所の名簿では空のまま（共通の名簿は使いません）'):'未登録')+'</span>')+'</div>';
     h+='<div style="display:flex;gap:6px;align-items:center;">';
     if(src.length){
@@ -7666,8 +7674,8 @@ function _orgOfcBessiHtml(oi){
   });
   h+='<div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fafafa;">';
   h+='<div style="font-size:12px;font-weight:800;color:#334155;margin-bottom:2px;">この事業所の支援責任者・人数（1-17号の本文）</div>';
-  h+='<div style="font-size:10.5px;color:#64748b;margin-bottom:8px;">支援責任者は、ここに氏名を入れればその人、空欄ならこのタブの支援責任者名簿の1人目、それも無ければ共通（基本情報）の人で作ります（氏名と役職が別の人に混ざることはありません）。人数の空欄は、支援担当者数は名簿の人数、外国人数は共通の値を使います。</div>';
-  h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;">';
+  h+='<div style="font-size:10.5px;color:#64748b;margin-bottom:8px;">空欄は、支援責任者は「このタブの支援責任者名簿の1人目 → 共通」、人数は「支援担当者数は名簿の人数・外国人数は共通」を使います。</div>';
+  h+='<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px 8px;">';
   /* 支援責任者は1人分をまとめて扱う（氏名だけ事業所の人で、役職は共通…と混ざらないように）。1-17号の作り方と同じ順：
      ①この欄の氏名 → ②このタブの支援責任者名簿の1人目 → ③共通（基本情報） */
   var _m0=(Array.isArray(oa.support_managers)?oa.support_managers:[]).filter(function(p){ return p&&has(p.name); })[0];
@@ -7971,6 +7979,7 @@ function _pfMtTarget(e){
   var a=(e.getAttribute('onchange')||'')+(e.getAttribute('oninput')||'');
   if(!a) return false;                                   // 追加用の入力欄など（保存先がないもの）は対象外
   if(/'other'|language_custom|_orgAttachSetRemarks|Remarks|note|memo/i.test(a)) return false;  // 任意の欄（その他・備考など）は対象外
+  if(/_orgOfcAttCopy|_orgOfcSet\(|_orgOfcHourSet|_orgOfcMethSet/.test(a)) return false;          // 事業所タブの空でよい欄（空なら共通の値）は対象外
   return true;
 }
 function _pfMtApply(e){ var empty=String(e.value||'').trim()===''; e.classList.toggle('pf-mt', empty); }
