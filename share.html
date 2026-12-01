@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261130.02: 事業所ごとの名簿（支援計画書 1-17号用）。名簿は「全部か、なしか」（1人でも入れた事業所は3つの名簿ともそのタブの名簿だけ）。タブの中に、いまどちらの名簿で作るかを表示。支援事業所が2件以上の機関は、別紙情報（1-17号の添付名簿）に［共通］［事業所1］［事業所2］…のタブが出て、事業所ごとに支援責任者・支援担当者・通訳者の名簿と、支援責任者・人数を作れる。事業所の名簿が空なら共通の名簿を使う。「共通の名簿からコピー」で共通の名簿の人を入れられる。 -->
 <!-- ver.20261130.01: 個人情報保護方針の「6. 安全管理措置」に「外的環境の把握」（利用している外国事業者のクラウドサービス：Supabase〔米国・サーバは大韓民国〕／Google Workspace〔米国・サーバ所在国は特定不可〕と講じている措置）を追加。人的安全管理措置を「組織的・人的安全管理措置」とし、情報セキュリティ基本規程・責任者・研修を記載。改定日（2026年11月30日）を追加 -->
 <!-- ver.20261127.02: 「手数料について」をダッシュボードの上から、ヘッダーの「＋ 新規案件依頼」の左へ移動（白の細枠で目立たせない。スマホは小さく）。 -->
 <!-- ver.20261127.01: ダッシュボードの一番上に「手数料について」ボタンを追加。押すと料金表の画像（入管庁のポスターの料金表部分）・入管庁のページ・コンビニ決済／銀行決済の支払手順PDFへのリンクを表示。 -->
@@ -6622,6 +6623,8 @@ function _orgAttachmentsSectionHtml(){
    + '<div style="font-size:13px;font-weight:800;color:#0f2040;">別紙情報（1-17号の添付名簿） <span style="font-size:10px;font-weight:800;color:#713f12;background:#fde047;border-radius:4px;padding:1px 6px;margin-left:4px;vertical-align:1px;">必須</span></div>'
    + '<span class="psa" style="font-size:11px;color:#94a3b8;">▼</span></div>';
   h+='<div style="display:block;padding:12px 14px;">';
+  h+=_orgBessiTabsHtml();   // ver.20261130.02: 事業所ごとの名簿
+  if(_orgBessiTabOk()){ h+=_orgOfcBessiHtml(_orgBessiTab); h+='</div></div>'; return h; }
   h+='<div style="font-size:11px;color:#64748b;margin-bottom:10px;line-height:1.6;">支援計画書（1-17号）に <b>「別紙参照」</b> と書く名簿の内訳をここに登録できます。追加・修正したら下の <b>「別紙を保存」</b> を押してください。</div>';
   h+='<div style="font-size:11.5px;color:#854d0e;background:#fefce8;border:1px solid #fde047;border-radius:6px;padding:7px 10px;margin-bottom:10px;line-height:1.6;"><b>支援責任者・通訳者・支援担当者は、それぞれ1名以上の登録と、すべての項目（<span style="color:#d97706;font-weight:800;">*</span>）の入力が必須です。</b>役職がない場合は「役職なし」とご記入ください。備考は任意です。</div>';  // ver.20261110.04
   _ORG_ATTACH_KINDS.forEach(function(kind){
@@ -7432,20 +7435,27 @@ function _orgOfficeAdd(){
   _officesDirty=true; renderOrgProfile();
 }
 function _orgOfficeRemove(idx){
-  if(!confirm('この支援事業所を削除します。よろしいですか？')) return;
+  if(!confirm('この支援事業所を削除します。よろしいですか？\n（進行中の案件で使っている事業所は、保存のときに削除できないとお知らせします）')) return;
   _orgOfficesEnsure().splice(idx,1);
   _officesDirty=true; renderOrgProfile();
 }
 async function saveOrgOffices(){
+  var _miss=_orgOfcValidate();   // ver.20261130.02: 事業所の名簿の入力チェック
+  if(_miss.length){ alert('事業所の名簿に未入力の項目があります。\n\n・'+_miss.join('\n・')); return; }
   var btn=document.getElementById('orgOfficesSaveBtn'); if(btn){ btn.disabled=true; btn.textContent='保存中…'; }
   try{
-    var res=await sbRpc('save_org_offices',{ p_token:currentToken, p_pass:(currentPass||null), p_offices: orgOffices||[] });
+    var res=await sbRpc('save_org_offices',{ p_token:currentToken, p_pass:(currentPass||null), p_offices: _orgOfcClean(orgOffices||[]) });   // ver.20261130.02
     if(res && res.ok){
       orgProfile.offices = orgOffices.slice();
       _officesDirty=false;
       var d=document.getElementById('orgOfficesDirty'); if(d) d.style.display='none';
       alert('支援事業所を保存しました。');
       renderOrgProfile();
+    } else if(res && res.error==='office_in_use'){
+      /* ver.20261130.02: 進行中の案件が使っている事業所は消せない（DBの save_org_offices で止める） */
+      var _bl=(res.blocked||[]).map(function(b){ return '・'+(b.officeName||'（名称なし）')+'（進行中の案件 '+b.cases+'件）'; }).join('\n');
+      alert('次の支援事業所は、進行中の案件で「使用する支援事業所」になっているため削除できません。\n\n'+_bl+'\n\n案件が完了してから削除してください。\n変更は保存していません（画面を元に戻します）。');
+      _officesDirty=false; orgOffices=JSON.parse(JSON.stringify((orgProfile&&orgProfile.offices)||[])); renderOrgProfile();
     } else {
       alert('保存に失敗しました: '+((res&&res.error)||'unknown'));
     }
@@ -7455,12 +7465,201 @@ async function saveOrgOffices(){
     if(btn){ btn.disabled=false; btn.textContent='支援事業所を保存'; }
   }
 }
-function _orgOfficesSectionHtml(){
-  // 初期化：orgProfile.offices から orgOffices に取り込む
+/* ver.20261130.02: 事業所ごとの名簿（支援計画書 1-17号 用）。
+   別紙情報（1-17号の添付名簿）に［共通］［事業所1］［事業所2］…のタブを出し（事業所が2件以上のときだけ）、事業所ごとに
+   支援責任者名簿・支援担当者名簿・通訳者名簿と、支援責任者・支援を行っている外国人数・支援担当者数を作れる。
+   事業所の名簿が空なら共通の名簿（これまでの別紙情報）を使う（アイデムのように全事業所共通の機関はそのままでよい）。
+   1-17号は、案件で選んだ事業所（案シスの「使用する支援事業所」）の名簿で作る。
+   保存先：support_orgs.offices[i] の attachments.{support_managers, support_staff, interpreters}（形は別紙情報と同じ）／
+           supportManagerName・supportManagerKana・supportManagerTitle・supportManagerNameEn・supportManagerTitleEn／supporterCount・supportStaffCount */
+var _orgBessiTab=-1;
+function _orgOfficesInit(){
   if(!_officesDirty){
     var src=(orgProfile&&Array.isArray(orgProfile.offices))?orgProfile.offices:[];
     orgOffices=JSON.parse(JSON.stringify(src));
   }
+  return _orgOfficesEnsure();
+}
+function _orgBessiTabOk(){ var l=_orgOfficesInit(); return l.length>=2 && _orgBessiTab>=0 && _orgBessiTab<l.length; }
+function _orgBessiSetTab(i){ _orgBessiTab=i; renderOrgProfile(); }
+/* 事業所の見出し。同じ名前の事業所が複数ある機関（ダイブなど）は市区町村を付けて見分けられるようにする */
+function _orgOfcLabel(i){
+  var l=_orgOfficesEnsure(), o=l[i]||{}, nm=String(o.officeName||'').trim()||('事業所'+(i+1));
+  var dup=l.filter(function(x){ return String((x||{}).officeName||'').trim()===String(o.officeName||'').trim(); }).length>1;
+  var place=String(o.officeCity||o.officePref||'').trim();
+  return dup ? nm+'（'+(place||(i+1)+'つ目')+'）' : nm;
+}
+function _orgBessiTabsHtml(){
+  var l=_orgOfficesInit(); if(l.length<2) return '';
+  var has=function(x){ return String(x==null?'':x).trim()!==''; };
+  var cur=_orgBessiTabOk()?_orgBessiTab:-1;
+  var tab=function(i, label, sub){
+    var on=(i===cur);
+    return '<button type="button" onclick="_orgBessiSetTab('+i+')" style="padding:7px 12px;border-radius:8px 8px 0 0;border:1px solid '+(on?'#6366f1':'#e2e8f0')+';border-bottom:'+(on?'2px solid #fff':'1px solid #e2e8f0')+';margin-bottom:-1px;background:'+(on?'#fff':'#f8fafc')+';cursor:pointer;font-size:12px;font-weight:800;color:'+(on?'#3730a3':'#64748b')+';">'+esc(label)+(sub?'<span style="display:block;font-size:9.5px;font-weight:700;color:'+(on?'#6366f1':'#94a3b8')+';">'+esc(sub)+'</span>':'')+'</button>';
+  };
+  var h='<div style="font-size:11px;color:#475569;margin-bottom:6px;line-height:1.6;">事業所ごとに支援責任者・支援担当者・通訳者が違うときは、事業所のタブで名簿を作ってください。<b>事業所の名簿が1つも無い事業所は「共通」の名簿を使います</b>（全事業所が同じなら「共通」だけで大丈夫です）。</div>';
+  h+='<div style="display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid #e2e8f0;margin-bottom:12px;">';
+  h+=tab(-1,'共通','全事業所');
+  l.forEach(function(o,i){
+    o=o||{}; var a=(o.attachments&&typeof o.attachments==='object')?o.attachments:{};
+    var n=['support_managers','support_staff','interpreters'].reduce(function(t,k){ return t+(Array.isArray(a[k])?a[k].filter(function(p){ return p&&has(p.name); }).length:0); },0);
+    h+=tab(i, _orgOfcLabel(i), n?('この事業所の名簿 '+n+'名'):'共通の名簿を使う');
+  });
+  h+='</div>';
+  return h;
+}
+var _OFC_KINDS=[
+  {key:'support_managers', label:'支援責任者名簿', color:'#0ea5e9', bg:'#f0f9ff', fields:[['name','氏名','向後 利明'],['title','役職','マネージャー'],['name_en','氏名(英)','Kougo Toshiaki'],['title_en','役職(英)','Manager']]},
+  {key:'support_staff',    label:'支援担当者名簿', color:'#8b5cf6', bg:'#faf5ff', fields:[['name','氏名','NIKO SUNARYO'],['title','役職','役職なし'],['name_en','氏名(英)','NIKO SUNARYO'],['title_en','役職(英)','Full-time employee'],['tel','電話','080-1234-5678']]},
+  {key:'interpreters',     label:'通訳者名簿',     color:'#059669', bg:'#f0fdf4', fields:[['name','氏名','SAFIRA ROSIKA'],['kana','ふりがな','さふぃら ろしか']]}
+];
+function _orgOfcDirty(){ _officesDirty=true; var d=document.getElementById('orgOfficesDirty'); if(d) d.style.display=''; var d2=document.getElementById('orgOfcBessiDirty'); if(d2) d2.style.display=''; }
+function _orgOfcAtt(oi, kind){
+  var arr=_orgOfficesEnsure(); if(!arr[oi]) arr[oi]={};
+  var o=arr[oi]; if(!o.attachments || typeof o.attachments!=='object') o.attachments={};
+  if(!Array.isArray(o.attachments[kind])) o.attachments[kind]=[];
+  return o.attachments[kind];
+}
+function _orgOfcSet(oi, k, v){ var arr=_orgOfficesEnsure(); if(!arr[oi]) arr[oi]={}; arr[oi][k]=v; _orgOfcDirty(); }
+function _orgOfcAttAdd(oi, kind){ _orgOfcAtt(oi,kind).push(kind==='interpreters'?{name:'',kana:'',language_codes:[]}:{name:'',title:'',name_en:'',title_en:''}); _orgOfcDirty(); renderOrgProfile(); }
+function _orgOfcAttRemove(oi, kind, ai){ _orgOfcAtt(oi,kind).splice(ai,1); _orgOfcDirty(); renderOrgProfile(); }
+function _orgOfcAttSet(oi, kind, ai, k, v){ var l=_orgOfcAtt(oi,kind); if(!l[ai]) l[ai]={}; l[ai][k]=v; _orgOfcDirty(); }
+function _orgOfcAttLang(oi, ai, code, on){
+  var l=_orgOfcAtt(oi,'interpreters'); if(!l[ai]) l[ai]={};
+  var c=Array.isArray(l[ai].language_codes)?l[ai].language_codes.slice():[]; var i=c.indexOf(code);
+  if(on && i<0) c.push(code); if(!on && i>=0) c.splice(i,1);
+  l[ai].language_codes=c; _orgOfcDirty();
+}
+/* 共通の名簿から1人コピーして、この事業所の名簿に入れる（同じ人を打ち直さなくてよいように） */
+function _orgOfcAttCopy(oi, kind, sel){
+  var v=sel.value; sel.value=''; if(v==='') return;
+  var src=(orgAttachments && Array.isArray(orgAttachments[kind])) ? orgAttachments[kind] : [];
+  var p=src[parseInt(v,10)]; if(!p) return;
+  _orgOfcAtt(oi,kind).push(JSON.parse(JSON.stringify(p)));
+  _orgOfcDirty(); renderOrgProfile();
+}
+/* 事業所の名簿の入力チェック（共通の別紙と同じく、名簿に入れた人は全項目必須。役職がない場合は「役職なし」） */
+function _orgOfcValidate(){
+  var has=function(x){ return String(x==null?'':x).trim()!==''; }, out=[];
+  var need={support_managers:[['name','氏名'],['title','役職'],['name_en','氏名(英)'],['title_en','役職(英)']],
+            support_staff:[['name','氏名'],['title','役職'],['name_en','氏名(英)'],['title_en','役職(英)'],['tel','電話']],
+            interpreters:[['name','氏名'],['kana','ふりがな']]};
+  var lbl={support_managers:'支援責任者名簿',support_staff:'支援担当者名簿',interpreters:'通訳者名簿'};
+  (orgOffices||[]).forEach(function(o,oi){
+    o=o||{}; var a=(o.attachments&&typeof o.attachments==='object')?o.attachments:{}; var nm=_orgOfcLabel(oi);
+    Object.keys(need).forEach(function(k){
+      (Array.isArray(a[k])?a[k]:[]).forEach(function(p,ai){
+        p=p||{};
+        var anyv=Object.keys(p).some(function(x){ return x!=='language_codes' && has(p[x]); }) || (Array.isArray(p.language_codes)&&p.language_codes.length);
+        if(!anyv) return;   // まったく空の行は保存のときに捨てる
+        var m=need[k].filter(function(f){ return !has(p[f[0]]); }).map(function(f){ return f[1]; });
+        if(k==='interpreters' && !(Array.isArray(p.language_codes)&&p.language_codes.length)) m.push('対応言語');
+        if(m.length) out.push(nm+'／'+lbl[k]+' '+(ai+1)+'人目（'+(p.name||'氏名なし')+'）：'+m.join('・'));
+      });
+    });
+  });
+  return out;
+}
+function _orgOfcClean(list){
+  var has=function(x){ return String(x==null?'':x).trim()!==''; };
+  return (list||[]).map(function(o){
+    o=JSON.parse(JSON.stringify(o||{}));
+    if(o.attachments && typeof o.attachments==='object'){
+      var a={};
+      ['support_managers','support_staff','interpreters'].forEach(function(k){
+        var l=(Array.isArray(o.attachments[k])?o.attachments[k]:[]).filter(function(p){ return p && has(p.name); });
+        if(l.length) a[k]=l;
+      });
+      if(Object.keys(a).length) o.attachments=a; else delete o.attachments;
+    }
+    ['supportManagerName','supportManagerKana','supportManagerTitle','supportManagerNameEn','supportManagerTitleEn','supporterCount','supportStaffCount'].forEach(function(k){ if(k in o && !has(o[k])) delete o[k]; });
+    /* 支援担当者数が空で、この事業所の支援担当者名簿があるときは、名簿の人数を入れる（共通の別紙と同じ考え方） */
+    if(!has(o.supportStaffCount) && o.attachments && Array.isArray(o.attachments.support_staff) && o.attachments.support_staff.length) o.supportStaffCount=String(o.attachments.support_staff.length);
+    return o;
+  });
+}
+function _orgOfcBessiHtml(oi){
+  var list0=_orgOfficesInit(); var ofc=list0[oi]||{};
+  var has=function(x){ return String(x==null?'':x).trim()!==''; };
+  var oa=(ofc.attachments && typeof ofc.attachments==='object') ? ofc.attachments : {};
+  var P=orgProfile||{}, com=function(x){ return has(x) ? '共通：'+x : '空なら共通の値'; };
+  var inp=function(k, ph){ var v=String(ofc[k]||'').replace(/"/g,'&quot;'); return '<input type="text" value="'+v+'" placeholder="'+esc(ph)+'" oninput="_orgOfcSet('+oi+',\''+k+'\',this.value)" style="width:100%;font-size:12px;padding:6px 8px;border:1.5px solid #e2e8f0;border-radius:6px;box-sizing:border-box;">'; };
+  var lab=function(t){ return '<label style="font-size:10px;font-weight:700;color:#64748b;display:block;margin-bottom:2px;">'+t+'</label>'; };
+  var nm=esc(_orgOfcLabel(oi));
+  var h='<div style="font-size:12.5px;font-weight:800;color:#3730a3;margin-bottom:4px;">'+nm+' の名簿</div>';
+  /* 名簿は「全部か、なしか」：1人でも入れたら、この事業所は3つの名簿ともこのタブの名簿だけを使う（空の名簿は空のまま。共通とは混ぜない） */
+  var _own=['support_managers','support_staff','interpreters'].some(function(k){ return (Array.isArray(oa[k])?oa[k]:[]).some(function(p){ return p&&has(p.name); }); });
+  h+= _own
+    ? '<div style="font-size:12px;font-weight:700;color:#065f46;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:8px;padding:8px 10px;margin-bottom:10px;line-height:1.6;">✅ この事業所は、<b>このタブの名簿</b>で1-17号を作ります。支援責任者・支援担当者・通訳者の3つとも、このタブの名簿だけを使います（空の名簿は空のままで、共通の名簿は使いません）。</div>'
+    : '<div style="font-size:12px;font-weight:700;color:#475569;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;margin-bottom:10px;line-height:1.6;">ℹ️ この事業所は、いまは <b>「共通」の名簿</b>で1-17号を作ります。この事業所だけの名簿にするときは、下で1人以上入れて保存してください（入れたら3つの名簿ともこのタブの名簿を使います）。</div>';
+  h+='<div style="font-size:11px;color:#64748b;margin-bottom:10px;line-height:1.6;">「共通の名簿からコピー」で共通の名簿の人を選んで入れられます。追加・修正したら下の <b>「この事業所の名簿を保存」</b> を押してください。</div>';
+  var master=(typeof orgLangsData!=='undefined' && orgLangsData && orgLangsData.languages_master) || [];
+  _OFC_KINDS.forEach(function(kind){
+    var list=Array.isArray(oa[kind.key])?oa[kind.key]:[];
+    var src=(orgAttachments && Array.isArray(orgAttachments[kind.key])) ? orgAttachments[kind.key] : [];
+    h+='<div style="border:1px solid '+kind.bg+';border-radius:10px;padding:10px 12px;margin-bottom:10px;background:'+kind.bg+';">';
+    h+='<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;flex-wrap:wrap;">';
+    h+='<div style="font-size:12px;font-weight:800;color:'+kind.color+';">別紙: '+kind.label+'（'+list.length+'名）'+(list.length?'':'<span style="font-size:10.5px;color:#94a3b8;font-weight:700;">　'+(_own?'この事業所の名簿では空のまま（共通の名簿は使いません）':'未登録')+'</span>')+'</div>';
+    h+='<div style="display:flex;gap:6px;align-items:center;">';
+    if(src.length){
+      h+='<select onchange="_orgOfcAttCopy('+oi+',\''+kind.key+'\',this)" style="font-size:11px;padding:4px 4px;border:1px solid #cbd5e1;border-radius:6px;max-width:180px;background:#fff;"><option value="">共通の名簿からコピー…</option>';
+      src.forEach(function(p,si){ if(p && has(p.name)) h+='<option value="'+si+'">'+esc(p.name)+'</option>'; });
+      h+='</select>';
+    }
+    h+='<button type="button" onclick="_orgOfcAttAdd('+oi+',\''+kind.key+'\')" style="font-size:11px;padding:4px 10px;background:'+kind.color+';color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:700;">＋ 追加</button>';
+    h+='</div></div>';
+    if(list.length){
+      h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px;">';
+      list.forEach(function(p,ai){
+        p=p||{};
+        h+='<div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;">';
+        h+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><span style="font-size:11px;color:'+kind.color+';font-weight:800;width:22px;text-align:center;">'+(ai+1)+'</span><span style="font-size:11.5px;font-weight:700;color:#0f2040;flex:1;">'+esc(p.name||'（未入力）')+'</span>';
+        h+='<button type="button" onclick="_orgOfcAttRemove('+oi+',\''+kind.key+'\','+ai+')" style="font-size:10px;padding:3px 7px;background:#fff;color:#dc2626;border:1px solid #dc2626;border-radius:5px;cursor:pointer;font-weight:700;">✕</button></div>';
+        h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">';
+        kind.fields.forEach(function(f){
+          var v=String(p[f[0]]||'').replace(/"/g,'&quot;');
+          h+='<div>'+lab(f[1]+'<span style="color:#d97706;"> *</span>')+'<input type="text" value="'+v+'" placeholder="'+esc(f[2])+'" oninput="_orgOfcAttSet('+oi+',\''+kind.key+'\','+ai+',\''+f[0]+'\',this.value)" style="width:100%;font-size:12px;padding:6px 8px;border:1.5px solid #e2e8f0;border-radius:6px;box-sizing:border-box;"></div>';
+        });
+        h+='</div>';
+        if(kind.key==='interpreters'){
+          var codes=Array.isArray(p.language_codes)?p.language_codes:[];
+          h+='<div style="margin-top:6px;">'+lab('対応言語<span style="color:#d97706;"> *</span>')+'<div style="display:flex;flex-wrap:wrap;gap:4px 8px;border:1.5px solid #e2e8f0;border-radius:6px;padding:5px 7px;background:#fff;">';
+          master.forEach(function(m){ h+='<label style="display:inline-flex;align-items:center;gap:3px;font-size:11px;cursor:pointer;white-space:nowrap;"><input type="checkbox" '+(codes.indexOf(m.code)>=0?'checked':'')+' onchange="_orgOfcAttLang('+oi+','+ai+',\''+m.code+'\',this.checked)">'+(m.flag_emoji||'')+' '+esc(m.name_ja)+'</label>'; });
+          if(!master.length) h+='<span style="font-size:10.5px;color:#94a3b8;">言語の一覧を読み込めませんでした</span>';
+          h+='</div></div>';
+        }
+        h+='</div>';
+      });
+      h+='</div>';
+    }
+    h+='</div>';
+  });
+  h+='<div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fafafa;">';
+  h+='<div style="font-size:12px;font-weight:800;color:#334155;margin-bottom:2px;">この事業所の支援責任者・人数（1-17号の本文）</div>';
+  h+='<div style="font-size:10.5px;color:#64748b;margin-bottom:8px;">支援責任者は、ここに氏名を入れればその人、空欄ならこのタブの支援責任者名簿の1人目、それも無ければ共通（基本情報）の人で作ります（氏名と役職が別の人に混ざることはありません）。人数の空欄は、支援担当者数は名簿の人数、外国人数は共通の値を使います。</div>';
+  h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;">';
+  /* 支援責任者は1人分をまとめて扱う（氏名だけ事業所の人で、役職は共通…と混ざらないように）。1-17号の作り方と同じ順：
+     ①この欄の氏名 → ②このタブの支援責任者名簿の1人目 → ③共通（基本情報） */
+  var _m0=(Array.isArray(oa.support_managers)?oa.support_managers:[]).filter(function(p){ return p&&has(p.name); })[0];
+  var _mgrOwn=has(ofc.supportManagerName)||has(ofc.supportManager)||!!_m0;
+  var mph=function(cv, rv){ return _mgrOwn ? (has(ofc.supportManagerName)||has(ofc.supportManager) ? '' : (has(rv)?'空なら名簿の1人目：'+rv:'')) : com(cv); };
+  h+='<div>'+lab('支援責任者 氏名')+inp('supportManagerName',mph(P.support_manager_name, _m0&&_m0.name))+'</div>';
+  h+='<div>'+lab('ふりがな')+inp('supportManagerKana',mph(P.support_manager_kana, _m0&&_m0.kana))+'</div>';
+  h+='<div>'+lab('役職')+inp('supportManagerTitle',mph(P.support_manager_title, _m0&&_m0.title))+'</div>';
+  h+='<div>'+lab('氏名(英)')+inp('supportManagerNameEn',mph(P.support_manager_name_en, _m0&&_m0.name_en))+'</div>';
+  h+='<div style="grid-column:span 2;">'+lab('役職(英)')+inp('supportManagerTitleEn',mph(P.support_manager_title_en, _m0&&_m0.title_en))+'</div>';
+  h+='<div>'+lab('支援を行っている外国人数（人）')+inp('supporterCount',com(P.supporter_count))+'</div>';
+  h+='<div>'+lab('支援担当者数（人）')+inp('supportStaffCount',(function(){ var n=(Array.isArray(oa.support_staff)?oa.support_staff:[]).filter(function(p){ return p&&has(p.name); }).length; return n ? '空なら名簿の人数：'+n : com(P.support_staff_count); })())+'</div>';
+  h+='</div></div>';
+  h+='<div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:8px;">';
+  h+='<span id="orgOfcBessiDirty" style="font-size:11px;color:#dc2626;font-weight:700;'+(_officesDirty?'':'display:none;')+'">● 未保存の変更があります</span>';
+  h+='<button type="button" onclick="saveOrgOffices()" style="padding:8px 16px;background:#4f46e5;color:white;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;">この事業所の名簿を保存</button>';
+  h+='</div>';
+  return h;
+}
+function _orgOfficesSectionHtml(){
+  // 初期化：orgProfile.offices から orgOffices に取り込む
+  _orgOfficesInit();
   var h='<div style="font-size:11px;color:#64748b;margin-bottom:10px;line-height:1.6;">支援事業所（登録支援機関の各拠点）を登録できます。所在地情報は所在地セクションと重複することがあります。</div>';
   var list=_orgOfficesEnsure();
   if(!list.length){
