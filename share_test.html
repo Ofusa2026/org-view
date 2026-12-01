@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261201.test02: 事業所ごとの対応時間・相談方法・緊急時対応（1-17号用）。別紙情報の事業所タブで「この事業所だけの値にする」→共通の値をコピーして直す。「共通に戻す」で消す。空なら共通の値。共通の欄に、事業所ごとはタブで入れる案内。 -->
 <!-- ver.20261201.test01: 別紙情報の事業所タブで、支援担当者名簿が空のときの説明を「1-17号では支援責任者が兼ねる形で記載」に（1-17号の作り方に合わせた）。画面のバージョン表示を直した（ver.20261130.02 で更新もれ）。 -->
 <!-- ver.20261130.test02: 事業所ごとの名簿（支援計画書 1-17号用）。名簿は「全部か、なしか」（1人でも入れた事業所は3つの名簿ともそのタブの名簿だけ）。タブの中に、いまどちらの名簿で作るかを表示。支援事業所が2件以上の機関は、別紙情報（1-17号の添付名簿）に［共通］［事業所1］［事業所2］…のタブが出て、事業所ごとに支援責任者・支援担当者・通訳者の名簿と、支援責任者・人数を作れる。事業所の名簿が空なら共通の名簿を使う。「共通の名簿からコピー」で共通の名簿の人を入れられる。 -->
 <!-- ver.20261130.test01: 個人情報保護方針の「6. 安全管理措置」に「外的環境の把握」（利用している外国事業者のクラウドサービス：Supabase〔米国・サーバは大韓民国〕／Google Workspace〔米国・サーバ所在国は特定不可〕と講じている措置）を追加。人的安全管理措置を「組織的・人的安全管理措置」とし、情報セキュリティ基本規程・責任者・研修を記載。改定日（2026年11月30日）を追加 -->
@@ -817,7 +818,7 @@ body.gp-mode .type-badge{font-size:11px;padding:3px 8px;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261201.test01</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261201.test02</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -6847,6 +6848,7 @@ function _orgHoursSectionHtml(){
   // ver.20260817.01: 対応時間コピー用のヘルパUI（毎回同じ時間を入れる手間を減らす）
   var s='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;flex-wrap:wrap;gap:6px;">';
   s='<div style="font-size:11.5px;color:#854d0e;background:#fefce8;border:1px solid #fde047;border-radius:6px;padding:7px 10px;margin-bottom:10px;line-height:1.6;"><b>この欄はすべて必須です</b>（<span style="color:#d97706;font-weight:800;">*</span> の項目）。対応していない曜日は「なし」にチェックしてください。</div>'+s;  // ver.20261110.03
+  if((_orgOfficesInit()||[]).length>=2) s+='<div style="font-size:11px;color:#3730a3;background:#eef2ff;border:1px solid #c7d2fe;border-radius:6px;padding:6px 10px;margin-bottom:8px;line-height:1.6;">ここは<b>全事業所共通</b>の値です。事業所ごとに電話番号や対応時間が違うときは、「別紙情報」の事業所のタブで「この事業所だけの値にする」を押して入れてください。</div>';   // ver.20261201.test02
   s+='<div style="font-size:11px;font-weight:700;color:#64748b;">対応時間（曜日別）<span style="color:#d97706;"> *</span></div>';
   s+='<div style="display:flex;gap:5px;flex-wrap:wrap;font-size:11px;">'
     +'<span style="color:#64748b;">クイック入力：</span>'
@@ -7522,6 +7524,71 @@ function _orgOfcValidate(){
   });
   return out;
 }
+/* ver.20261201.test02: 事業所ごとの対応時間・相談方法・緊急時対応（1-17号の本文）。
+   offices[i].hours（{mon:{from,to,none},…,hol}）／consultMethods・emergencyContact（{f2f,tel,mail,other,telNo,mailAddr}）。
+   空なら共通（「対応時間・相談方法・緊急時対応」の欄）の値。「この事業所だけの値にする」で共通の値をコピーして直す。 */
+function _orgOfcCHas(o){ return !!o && typeof o==='object' && Object.keys(o).some(function(k){ var v=o[k]; return v===true || (typeof v==='string' && v.trim()) || (v && typeof v==='object' && Object.keys(v).some(function(kk){ var x=v[kk]; return x===true || (typeof x==='string' && x.trim()); })); }); }
+function _orgOfcCOwn(o){ o=o||{}; return _orgOfcCHas(o.hours)||_orgOfcCHas(o.consultMethods)||_orgOfcCHas(o.emergencyContact); }
+function _orgOfcContactOwn(oi){
+  var l=_orgOfficesEnsure(), o=l[oi]; if(!o) return;
+  var H=(typeof _hoursBuf!=='undefined' && _hoursBuf)||orgHours||{}, C=(typeof _consultBuf!=='undefined' && _consultBuf)||orgConsult||{}, E=(typeof _emgBuf!=='undefined' && _emgBuf)||orgEmergency||{};
+  o.hours=JSON.parse(JSON.stringify(H)); o.consultMethods=JSON.parse(JSON.stringify(C)); o.emergencyContact=JSON.parse(JSON.stringify(E));
+  if(!_orgOfcCHas(o.hours)){ o.hours={}; _ORG_DAYS.forEach(function(d){ o.hours[d[0]]={from:'09:00',to:'18:00'}; }); }
+  if(!_orgOfcCHas(o.consultMethods)) o.consultMethods={f2f:true,tel:true,mail:false,other:'',telNo:String(o.officeTel||''),mailAddr:''};
+  if(!_orgOfcCHas(o.emergencyContact)) o.emergencyContact=JSON.parse(JSON.stringify(o.consultMethods));
+  _orgOfcDirty(); renderOrgProfile();
+}
+function _orgOfcContactReset(oi){
+  if(!confirm('この事業所の対応時間・相談方法・緊急時対応を消して、共通の値に戻しますか？')) return;
+  var o=_orgOfficesEnsure()[oi]; if(!o) return;
+  delete o.hours; delete o.consultMethods; delete o.emergencyContact; _orgOfcDirty(); renderOrgProfile();
+}
+function _orgOfcHourSet(oi,d,k,v){ var o=_orgOfficesEnsure()[oi]; if(!o) return; if(!o.hours) o.hours={}; if(!o.hours[d]) o.hours[d]={}; o.hours[d][k]=v; _orgOfcDirty(); if(k==='none') renderOrgProfile(); }
+function _orgOfcMethSet(oi,w,k,v){ var o=_orgOfficesEnsure()[oi]; if(!o) return; var key=(w==='consult'?'consultMethods':'emergencyContact'); if(!o[key]) o[key]={}; o[key][k]=v; _orgOfcDirty(); }
+function _orgOfcEmgSame(oi){ var o=_orgOfficesEnsure()[oi]; if(!o) return; o.emergencyContact=JSON.parse(JSON.stringify(o.consultMethods||{})); _orgOfcDirty(); renderOrgProfile(); }
+function _orgOfcContactHtml(oi){
+  var o=_orgOfficesEnsure()[oi]||{};
+  var box='border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fafafa;';
+  var h='<div style="'+box+'">';
+  h+='<div style="font-size:12px;font-weight:800;color:#334155;margin-bottom:2px;">この事業所の対応時間・相談方法・緊急時対応（1-17号の本文）</div>';
+  if(!_orgOfcCOwn(o)){
+    var C=(typeof _consultBuf!=='undefined' && _consultBuf)||orgConsult||{};
+    var sum=[]; if(C.telNo) sum.push('電話 '+C.telNo); if(C.mailAddr) sum.push('メール '+C.mailAddr);
+    h+='<div style="font-size:11px;color:#64748b;margin-bottom:8px;line-height:1.6;">いまは<b>共通の値</b>（「対応時間・相談方法・緊急時対応」の欄'+(sum.length?'：'+esc(sum.join('・')):'')+'）で作ります。この事業所だけ電話番号や対応時間が違うときは、下のボタンで共通の値をコピーしてから直してください。</div>';
+    h+='<button type="button" onclick="_orgOfcContactOwn('+oi+')" style="font-size:12px;padding:6px 12px;border:1.5px solid #6366f1;color:#4338ca;background:#fff;border-radius:8px;cursor:pointer;font-weight:700;">この事業所だけの値にする</button>';
+    return h+'</div>';
+  }
+  h+='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;"><span style="font-size:11px;color:#065f46;font-weight:700;">✅ この事業所の値で1-17号を作ります</span>';
+  h+='<button type="button" onclick="_orgOfcContactReset('+oi+')" style="font-size:11px;padding:3px 10px;border:1px solid #94a3b8;color:#475569;background:#fff;border-radius:6px;cursor:pointer;">共通に戻す</button></div>';
+  var iS='padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;box-sizing:border-box;width:100%;';
+  var H=o.hours||{};
+  h+='<div style="font-size:11px;font-weight:700;color:#64748b;margin-bottom:5px;">対応時間（曜日別）</div>';
+  h+='<div style="display:grid;grid-template-columns:34px 1fr 16px 1fr 62px;gap:5px 8px;align-items:center;margin-bottom:12px;">';
+  _ORG_DAYS.forEach(function(d){
+    var v=H[d[0]]||{};
+    h+='<span style="font-size:12px;font-weight:700;color:#475569;">'+d[1]+'</span>'
+      +'<input type="time" value="'+esc(String(v.from||''))+'"'+(v.none?' disabled':'')+' onchange="_orgOfcHourSet('+oi+',\''+d[0]+'\',\'from\',this.value)" style="'+iS+(v.none?'opacity:.4;':'')+'">'
+      +'<span style="font-size:12px;color:#94a3b8;text-align:center;">〜</span>'
+      +'<input type="time" value="'+esc(String(v.to||''))+'"'+(v.none?' disabled':'')+' onchange="_orgOfcHourSet('+oi+',\''+d[0]+'\',\'to\',this.value)" style="'+iS+(v.none?'opacity:.4;':'')+'">'
+      +'<label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#94a3b8;cursor:pointer;white-space:nowrap;"><input type="checkbox"'+(v.none?' checked':'')+' onchange="_orgOfcHourSet('+oi+',\''+d[0]+'\',\'none\',this.checked)">なし</label>';
+  });
+  h+='</div>';
+  var meth=function(title,w){
+    var m=(w==='consult'?o.consultMethods:o.emergencyContact)||{};
+    var t='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;"><span style="font-size:11px;font-weight:700;color:#64748b;">'+title+'</span>'
+      +(w==='emg'?'<button type="button" onclick="_orgOfcEmgSame('+oi+')" style="font-size:10.5px;padding:2px 8px;border:1px solid #cbd5e1;border-radius:5px;background:#f8fafc;color:#334155;cursor:pointer;">相談方法と同じにする</button>':'')+'</div>';
+    t+='<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:12.5px;margin-bottom:6px;">';
+    [['f2f','直接面談'],['tel','電話'],['mail','メール']].forEach(function(k){ t+='<label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox"'+(m[k[0]]?' checked':'')+' onchange="_orgOfcMethSet('+oi+',\''+w+'\',\''+k[0]+'\',this.checked)">'+k[1]+'</label>'; });
+    t+='<span style="display:flex;align-items:center;gap:5px;flex:1;min-width:200px;">その他<input type="text" value="'+esc(String(m.other||''))+'" placeholder="LINE 等" onchange="_orgOfcMethSet('+oi+',\''+w+'\',\'other\',this.value)" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;flex:1;min-width:0;"></span></div>';
+    t+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">'
+      +'<input type="tel" value="'+esc(String(m.telNo||''))+'" placeholder="電話番号" onchange="_orgOfcMethSet('+oi+',\''+w+'\',\'telNo\',this.value)" style="flex:1;min-width:150px;padding:6px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">'
+      +'<input type="email" value="'+esc(String(m.mailAddr||''))+'" placeholder="メールアドレス" onchange="_orgOfcMethSet('+oi+',\''+w+'\',\'mailAddr\',this.value)" style="flex:1;min-width:180px;padding:6px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">'
+      +'</div>';
+    return t;
+  };
+  h+=meth('相談方法','consult')+meth('緊急時対応','emg');
+  return h+'</div>';
+}
 function _orgOfcClean(list){
   var has=function(x){ return String(x==null?'':x).trim()!==''; };
   return (list||[]).map(function(o){
@@ -7535,6 +7602,7 @@ function _orgOfcClean(list){
       if(Object.keys(a).length) o.attachments=a; else delete o.attachments;
     }
     ['supportManagerName','supportManagerKana','supportManagerTitle','supportManagerNameEn','supportManagerTitleEn','supporterCount','supportStaffCount'].forEach(function(k){ if(k in o && !has(o[k])) delete o[k]; });
+    ['hours','consultMethods','emergencyContact'].forEach(function(k){ if(k in o && !_orgOfcCHas(o[k])) delete o[k]; });   // ver.20261201.test02
     /* 支援担当者数が空で、この事業所の支援担当者名簿があるときは、名簿の人数を入れる（共通の別紙と同じ考え方） */
     if(!has(o.supportStaffCount) && o.attachments && Array.isArray(o.attachments.support_staff) && o.attachments.support_staff.length) o.supportStaffCount=String(o.attachments.support_staff.length);
     return o;
@@ -7554,7 +7622,7 @@ function _orgOfcBessiHtml(oi){
   h+= _own
     ? '<div style="font-size:12px;font-weight:700;color:#065f46;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:8px;padding:8px 10px;margin-bottom:10px;line-height:1.6;">✅ この事業所は、<b>このタブの名簿</b>で1-17号を作ります。支援責任者・支援担当者・通訳者の3つとも、このタブの名簿だけを使います（空の名簿は空のままで、共通の名簿は使いません）。</div>'
     : '<div style="font-size:12px;font-weight:700;color:#475569;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;margin-bottom:10px;line-height:1.6;">ℹ️ この事業所は、いまは <b>「共通」の名簿</b>で1-17号を作ります。この事業所だけの名簿にするときは、下で1人以上入れて保存してください（入れたら3つの名簿ともこのタブの名簿を使います）。</div>';
-  h+='<div style="font-size:11px;color:#64748b;margin-bottom:10px;line-height:1.6;">「共通の名簿からコピー」で共通の名簿の人を選んで入れられます。追加・修正したら下の <b>「この事業所の名簿を保存」</b> を押してください。</div>';
+  h+='<div style="font-size:11px;color:#64748b;margin-bottom:10px;line-height:1.6;">「共通の名簿からコピー」で共通の名簿の人を選んで入れられます。追加・修正したら下の <b>「この事業所の内容を保存」</b> を押してください。</div>';
   var master=(typeof orgLangsData!=='undefined' && orgLangsData && orgLangsData.languages_master) || [];
   _OFC_KINDS.forEach(function(kind){
     var list=Array.isArray(oa[kind.key])?oa[kind.key]:[];
@@ -7613,9 +7681,10 @@ function _orgOfcBessiHtml(oi){
   h+='<div>'+lab('支援を行っている外国人数（人）')+inp('supporterCount',com(P.supporter_count))+'</div>';
   h+='<div>'+lab('支援担当者数（人）')+inp('supportStaffCount',(function(){ var n=(Array.isArray(oa.support_staff)?oa.support_staff:[]).filter(function(p){ return p&&has(p.name); }).length; return n ? '空なら名簿の人数：'+n : com(P.support_staff_count); })())+'</div>';
   h+='</div></div>';
+  h+=_orgOfcContactHtml(oi);   // ver.20261201.test02: この事業所の対応時間・相談方法・緊急時対応
   h+='<div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:8px;">';
   h+='<span id="orgOfcBessiDirty" style="font-size:11px;color:#dc2626;font-weight:700;'+(_officesDirty?'':'display:none;')+'">● 未保存の変更があります</span>';
-  h+='<button type="button" onclick="saveOrgOffices()" style="padding:8px 16px;background:#4f46e5;color:white;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;">この事業所の名簿を保存</button>';
+  h+='<button type="button" onclick="saveOrgOffices()" style="padding:8px 16px;background:#4f46e5;color:white;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;">この事業所の内容を保存</button>';
   h+='</div>';
   return h;
 }
