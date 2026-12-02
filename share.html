@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261202.02: 新規案件依頼の使いやすさ。①画面を開いたままで新しい版が出ていたら、依頼を開いた時・送る前に「再読み込みしてください」を出す（入力中の内容は下書きに残す）②請求書の送付先メールに今回のTOのアドレスを提案（「今回のTO」）③⑤ 請求先に「迷ったら」の一言 ④AIで読み取って入力で請求先（宛先・宛名・担当・送付先メール）も入れる（intake-ai-read v6）。 -->
 <!-- ver.20261202.01: share_test（ver.20261202.01〜test10）の請求先まわりを本番に反映。新規案件依頼に「⑤ 請求先」（必須・登録支援機関／所属機関〔宛名・部署担当者・送付先メール〕／大房行政書士法人より所属機関へ請求先を確認する。明光キャリアパートナーズ×ペッパーフードサービスだけ「申請人（本人）」）、備考は⑥。機関ごとの「いつもの請求先」（support_orgs.default_bill_to・⑤の下で変更）、同じ会社の前回の請求先を最初から入れる、前回大房から確認して会社が答えた会社は「前回確認済み」、売シスの請求実績の表示、送付先メール・TO/CCの提案。intake_requests.billing に保存。アイデムでは⑤を出さない。WHATS_NEW に audience:'non_aidem'（アイデム以外）を追加。 -->
 <!-- ver.20261201.05: 事業所タブの「本店と同じ」を外した項目を保存（offices[i].ownItems）。入力がまだ無くても外したままになる（マックス関西支店は最初から外した状態）。 -->
 <!-- ver.20261201.04: 別紙情報の事業所タブを、ヒアリングフォームと同じ「項目ごとに本店と同じ」に（支援責任者・人数・相談方法と緊急時対応・対応時間・3つの名簿）。名簿も名簿ごとに事業所→本店。タブの名前を「本店（共通）」に。 -->
@@ -835,7 +836,7 @@ body.gp-mode .type-badge{font-size:11px;padding:3px 8px;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261202.01</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261202.02</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -1253,6 +1254,7 @@ body.gp-mode .type-badge{font-size:11px;padding:3px 8px;}
             <label class="nc-fee-mode"><input type="radio" name="nc_billTo" value="unknown" onchange="window._ncBillTouched=true;_ncBillSync()"><span><b>大房行政書士法人より所属機関へ請求先を確認する</b><small id="nc_billUnkSub">宛名・送付先は大房が会社に確認</small><em id="nc_billPrevBadge" style="display:none;font-style:normal;align-self:flex-start;margin-top:3px;background:#dcfce7;color:#166534;border:1px solid #86efac;border-radius:999px;padding:0 8px;font-size:10.5px;font-weight:800;">前回確認済み</em></span></label>
             <label class="nc-fee-mode" id="nc_billApplicantOpt" style="display:none;"><input type="radio" name="nc_billTo" value="applicant" onchange="window._ncBillTouched=true;_ncBillSync()"><span><b>申請人（本人）</b><small>申請する人ごとに本人あて</small></span></label>
           </div>
+          <div class="nc-fee-hint" id="nc_billGuide" style="margin:0 0 6px;">迷ったら：申請費用を<b>会社が払う</b>契約なら「所属機関」、<b>自社が払う</b>契約なら「登録支援機関」。会社あてで宛名・送付先が分からなければ「大房行政書士法人より所属機関へ請求先を確認する」を選んでください。</div>
           <div id="nc_billCoArea" class="nc-bill-sub" style="display:none;">
             <div class="nc-bill-grid">
               <label><span>請求書の宛名 <span style="color:#dc2626;">*</span></span><input type="text" class="nc-input" id="nc_billName" placeholder="例：株式会社〇〇" oninput="this.dataset.manual='1'"></label>
@@ -11055,16 +11057,17 @@ function _ncBillSync(){
 function _ncBillMailSugRefresh(){
   var box=document.getElementById('nc_billMailSug'); if(!box) return;
   if(_ncBillTo()!=='company'){ box.style.display='none'; box.innerHTML=''; return; }
-  var nco=_ncAeNormCo(_ncV('nc_company')); if(!nco){ box.style.display='none'; box.innerHTML=''; return; }
+  var nco=_ncAeNormCo(_ncV('nc_company'));
   var curE=_ncV('nc_billEmail').toLowerCase(), list=[], seen={};
   var add=function(email,person,why){ email=String(email||'').trim(); var k=email.toLowerCase(); if(!email || !/@/.test(email) || seen[k] || k===curE) return; seen[k]=1; list.push({email:email,person:person||'',why:why}); };
+  String(_ncCollectAddrs('nc_toRows')||'').split(',').forEach(function(t){ var a=_ncParseAddr(String(t).trim()); if(a.email) add(a.email, a.name, '今回のTO'); });   // ver.20261202.02
   (allIntakes||[]).filter(function(r){ return r && r.status!=='rejected' && _ncAeNormCo(r.company)===nco; })
     .sort(function(a,b){ return String(b.received_at||'').localeCompare(String(a.received_at||'')); })
     .forEach(function(r){ var b=_ncBillParse(r.billing); if(b && b.to==='company' && b.email) add(b.email, b.person, '前回の請求先・'+String(r.received_at||'').slice(0,10).replace(/-/g,'/')); });
   _ncAddrHistory(_ncV('nc_company')).forEach(function(e){ if(list.length<4) add(e.email, e.name, '前回の'+(e.kind==='to'?'TO':'CC')); });
   if(!list.length){ box.style.display='none'; box.innerHTML=''; return; }
   box.style.display='';
-  box.innerHTML='<div style="font-size:10.5px;color:#166534;font-weight:800;margin-bottom:3px;">送付先メールの提案（同じ会社の前回から・押すと入ります）</div><div style="display:flex;gap:5px;flex-wrap:wrap;">'
+  box.innerHTML='<div style="font-size:10.5px;color:#166534;font-weight:800;margin-bottom:3px;">送付先メールの提案（押すと入ります）</div><div style="display:flex;gap:5px;flex-wrap:wrap;">'
     +list.slice(0,4).map(function(x){ return '<button type="button" class="nc-sug-chip" onclick="_ncBillPickMail(\''+encodeURIComponent(x.email)+'\',\''+encodeURIComponent(x.person)+'\')">'+esc((x.person?x.person+' ':'')+x.email)+' <span style="font-weight:500;color:#15803d;">（'+esc(x.why)+'）</span></button>'; }).join('')+'</div>';
 }
 function _ncBillPickMail(eEnc,pEnc){
@@ -11602,6 +11605,20 @@ function _ncAiApply(d){
     _ncJinzaiRows=rs.length; updateJinzaiCount(); try{ _ncApplyUkeRule(); }catch(_){}
     filled.push('人材 '+nJ+'名');
   }
+  // ver.20261202.02: 請求先（空いているときだけ・自分で選んだものは変えない）
+  try{
+    if(!_ncBillOff() && (c.billTo==='company' || c.billTo==='agency') && (!_ncBillTo() || !window._ncBillTouched)){
+      document.querySelectorAll('input[name="nc_billTo"]').forEach(function(x){ x.checked=(x.value===c.billTo); });
+      window._ncBillTouched=true;
+      if(c.billTo==='company'){
+        var _bn=document.getElementById('nc_billName'), _bp=document.getElementById('nc_billPerson'), _be=document.getElementById('nc_billEmail');
+        if(_bn && c.billName){ _bn.value=c.billName; _bn.dataset.manual='1'; _ncAiMark(_bn); }
+        if(_bp && c.billPerson && !String(_bp.value||'').trim()){ _bp.value=c.billPerson; _ncAiMark(_bp); }
+        if(_be && c.billEmail && !String(_be.value||'').trim()){ _be.value=c.billEmail; _ncAiMark(_be); }
+      }
+      _ncBillSync(); filled.push('請求先');
+    } else if(c.billTo && _ncBillTo() && c.billTo!==_ncBillTo()) skipped.push('請求先');
+  }catch(_){}
   var notes=(Array.isArray(d.notes)?d.notes:[]).filter(Boolean);
   if(!filled.length){
     _ncAiMsg('warn','読み取れる項目がありませんでした。文章を増やすか、別のスクリーンショットでお試しください。'+(notes.length?'<br>'+notes.map(function(t){return '・'+esc(t);}).join('<br>'):''));
@@ -11726,6 +11743,7 @@ function openNewCaseModal(){
   document.getElementById('nc_company').value='';
   var _toW=document.getElementById('nc_toRows'); if(_toW){ _toW.innerHTML=''; _ncAddToRow(); }
   var _ccW=document.getElementById('nc_ccRows'); if(_ccW){ _ccW.innerHTML=''; _ncAddCcRow(); }
+  try{ _olVerCheck(true); }catch(_){}   // ver.20261202.02
   try{ _ncBillReset(); _ncLoadBillHints(); _ncBillDefUI(); window._ncBillNoDefault=false; setTimeout(_ncBillApplyDefault, 0); }catch(_){}   // ver.20261202.01
   // ver.20260527.16: nc_currentStatus は廃止（人材別に移行）
   document.getElementById('nc_desiredStatus').value='';
@@ -12030,6 +12048,30 @@ function _ncCollectSenddashiPayload(){
   return {org:org, payment:payment};
 }
 
+// ver.20261202.02: 画面を開いたままで新しい版が出ていないか確かめる（古い画面のまま依頼を送らないように）
+var _olVerStale=false, _olVerLast=0;
+function _olVerNow(){ var e=document.querySelector('.hdr-ver'); var m=e?String(e.textContent||'').match(/ver\.[0-9a-z.]+/):null; return m?m[0]:''; }
+function _olVerCheck(force){
+  if(_olVerStale) return Promise.resolve(true);
+  if(!force && Date.now()-_olVerLast<5*60*1000) return Promise.resolve(false);
+  _olVerLast=Date.now();
+  var mine=_olVerNow(); if(!mine) return Promise.resolve(false);
+  return fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){
+    var m=String(t||'').match(/class="hdr-ver"[^>]*>[^<]*?(ver\.[0-9a-z.]+)/);
+    if(m && m[1] && m[1]!==mine){ _olVerStale=true; _olVerBanner(m[1]); }
+    return _olVerStale;
+  }).catch(function(){ return false; });
+}
+function _olVerBanner(nv){
+  if(document.getElementById('olVerBanner')) return;
+  var d=document.createElement('div'); d.id='olVerBanner';
+  d.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:100001;background:#fff7ed;border:2px solid #fb923c;color:#9a3412;border-radius:10px;padding:10px 14px;font-size:13px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.2);display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:92vw;';
+  d.innerHTML='<span>画面が新しくなっています。再読み込みしてからお使いください（入力中の依頼は下書きに残ります）。</span><button type="button" onclick="_olVerReload()" style="background:#ea580c;color:#fff;border:none;border-radius:8px;padding:6px 14px;font-weight:800;cursor:pointer;">再読み込み</button>';
+  document.body.appendChild(d);
+}
+function _olVerReload(){ try{ _ncDraftSave(); }catch(_){} location.reload(); }
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') _olVerCheck(false); });
+setInterval(function(){ _olVerCheck(false); }, 30*60*1000);
 function closeNewCaseModal(force){
   if(!force){ try{ if(!_ncCanClose()) return; }catch(_){} }   // ver.20261125.04: 入力途中なら確認（下書きは残す）
   window._ncSnap0=null;
@@ -12771,7 +12813,7 @@ window.addEventListener('beforeunload', function(e){
 (function _ncUxBind(){
   if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded', _ncUxBind); return; }
   var bg=document.getElementById('newCaseModalBg'); if(!bg) return;
-  bg.addEventListener('input', function(e){ _ncErrWatch(e); _ncDraftSaveSoon(); if(e.target && e.target.closest && e.target.closest('#nc_toccWrap')){ try{ _ncAddrSugRefresh(); if(_ncBillTo()==='unknown') _ncBillSync(); }catch(_){} } });
+  bg.addEventListener('input', function(e){ _ncErrWatch(e); _ncDraftSaveSoon(); if(e.target && e.target.closest && e.target.closest('#nc_toccWrap')){ try{ _ncAddrSugRefresh(); _ncBillMailSugRefresh(); }catch(_){} } });
   bg.addEventListener('change', function(e){ _ncErrWatch(e); _ncDraftSaveSoon(); if(e.target && (e.target.id==='nc_company'||e.target.id==='nc_desiredStatus'||e.target.name==='nc_acceptExp'||e.target.id==='nc_appType')) _ncCoHintRefresh(); });
   var co=document.getElementById('nc_company'); if(co) co.addEventListener('input', function(){ clearTimeout(window._ncCoT); window._ncCoT=setTimeout(_ncCoHintRefresh, 400); });
 })();
@@ -12954,6 +12996,7 @@ async function submitNewCase(){
   // ver.20261013.02: submitNewCase 全体を try/catch で包み、どこで落ちてもユーザーに原因を見せる
   // ver.20261125.04: 足りない所を先にまとめて出す（1つずつ出さない）
   try{ if(!_ncPrecheckAll()) return; }catch(e){ console.warn('[nc precheck]', e); }
+  try{ if(await _olVerCheck(true)){ _olVerBanner(''); showNcError('画面が新しくなっています。上の「再読み込み」を押してから送ってください（入力中の内容は下書きに残ります）。'); return; } }catch(_){}   // ver.20261202.02
   try{
     await _submitNewCaseInner();
   }catch(err){
