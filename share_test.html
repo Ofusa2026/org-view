@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261202.test06: 請求先に「申請人（本人）」を追加。株式会社明光キャリアパートナーズ×株式会社ペッパーフードサービスのときだけ出し、最初から選ぶ（自分で選び直したときは変えない）。 -->
 <!-- ver.20261202.test05: 3つ目の選択肢を「大房行政書士法人より所属機関へ請求先を確認する」に（所属機関あてで、宛名・送付先は大房が会社に確認）。表示も「確認中（大房行政書士法人より所属機関へ確認）」。 -->
 <!-- ver.20261202.test04: 請求先の表記を揃えた（宛名・部署担当者・送付先メールの見出しを1行に、＊を見出しの横に。選択肢の下の文を「〇〇 あて」にそろえた）。「大房行政書士法人より確認する」は選ぶだけにし、下の説明・文案を出さない。 -->
 <!-- ver.20261202.test03: 請求先に「いつもの請求先」（登録支援機関ごと。新しい依頼で最初から選ばれる）を追加し、⑤の欄の下で変えられるように（RPC set_org_default_bill_to・support_orgs.default_bill_to）。所属機関あてのとき、同じ会社の前回の請求先・宛先から「請求書の送付先メール」を提案。 -->
@@ -832,7 +833,7 @@ body.gp-mode .type-badge{font-size:11px;padding:3px 8px;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261202.test05</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261202.test06</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -1244,9 +1245,10 @@ body.gp-mode .type-badge{font-size:11px;padding:3px 8px;}
         <div id="nc_billBox" class="nc-fee-box">
           <div id="nc_billHint"></div>
           <div class="nc-fee-modes" id="nc_billOpts" style="margin-bottom:6px;">
-            <label class="nc-fee-mode"><input type="radio" name="nc_billTo" value="agency" onchange="_ncBillSync()"><span><b>登録支援機関（自社）</b><small id="nc_billAgencyLbl">自社あて</small></span></label>
-            <label class="nc-fee-mode"><input type="radio" name="nc_billTo" value="company" onchange="_ncBillSync()"><span><b>所属機関（受入れ企業）</b><small id="nc_billCoLbl">②の会社 あて</small></span></label>
-            <label class="nc-fee-mode"><input type="radio" name="nc_billTo" value="unknown" onchange="_ncBillSync()"><span><b>大房行政書士法人より所属機関へ請求先を確認する</b><small>宛名・送付先は大房が会社に確認</small></span></label>
+            <label class="nc-fee-mode"><input type="radio" name="nc_billTo" value="agency" onchange="window._ncBillTouched=true;_ncBillSync()"><span><b>登録支援機関（自社）</b><small id="nc_billAgencyLbl">自社あて</small></span></label>
+            <label class="nc-fee-mode"><input type="radio" name="nc_billTo" value="company" onchange="window._ncBillTouched=true;_ncBillSync()"><span><b>所属機関（受入れ企業）</b><small id="nc_billCoLbl">②の会社 あて</small></span></label>
+            <label class="nc-fee-mode"><input type="radio" name="nc_billTo" value="unknown" onchange="window._ncBillTouched=true;_ncBillSync()"><span><b>大房行政書士法人より所属機関へ請求先を確認する</b><small>宛名・送付先は大房が会社に確認</small></span></label>
+            <label class="nc-fee-mode" id="nc_billApplicantOpt" style="display:none;"><input type="radio" name="nc_billTo" value="applicant" onchange="window._ncBillTouched=true;_ncBillSync()"><span><b>申請人（本人）</b><small>申請する人ごとに本人あて</small></span></label>
           </div>
           <div id="nc_billCoArea" class="nc-bill-sub" style="display:none;">
             <div class="nc-bill-grid">
@@ -10870,6 +10872,13 @@ function _ncPickAddr(rawEnc, kind){
   if(!filled){ _ncAddAddrRow(kind, a.name, a.email); }
 }
 // ===== ver.20261202.test01: 請求先（登録支援機関／所属機関／わからない）と宛先(TO/CC)の提案 =====
+// ver.20261202.test06: 申請人（本人）あてを出す組み合わせ（登録支援機関名 × 所属機関名。名前は空白・（株）を無視して比べる）
+var _NC_BILL_APPLICANT_RULES=[{org:'株式会社明光キャリアパートナーズ', company:'株式会社ペッパーフードサービス'}];
+function _ncBillApplicantAllowed(){
+  var o=_ncAeNormCo(orgName), c=_ncAeNormCo(_ncV('nc_company'));
+  if(!o || !c) return false;
+  return _NC_BILL_APPLICANT_RULES.some(function(r){ return _ncAeNormCo(r.org)===o && _ncAeNormCo(r.company)===c; });
+}
 var _NC_BILL_METHODS={mail:'大房から会社の担当者（TO）へメールで確認', form:'ヒアリングフォームで会社に確認', face:'申請の対面で確認', self:'契約書を見て、あとで自分で入れる'};
 var _ncBillHints=null, _ncBillDefault='';   // ver.20261202.test03: いつもの請求先
 function _ncBillDefUI(){ var e=document.getElementById('nc_billDefSel'); if(e) e.value=_ncBillDefault||''; }
@@ -10900,6 +10909,7 @@ function _ncBillCollect(){
   var to=_ncBillTo(); if(!to) return null;
   var o={to:to};
   if(to==='agency') o.name=orgName||'';
+  if(to==='applicant') o.name='申請人（本人）';
   if(to==='company'){ o.name=_ncV('nc_billName'); o.person=_ncV('nc_billPerson'); o.email=_ncV('nc_billEmail'); }
   if(to==='unknown') o.method='ofusa';
   return o;
@@ -10907,6 +10917,7 @@ function _ncBillCollect(){
 function _ncBillParse(b){ if(!b) return null; if(typeof b==='string'){ try{ b=JSON.parse(b); }catch(_){ return null; } } return (b && b.to)?b:null; }
 function _ncBillApply(b){
   b=_ncBillParse(b); if(!b) return false;
+  window._ncBillTouched=true;
   document.querySelectorAll('input[name="nc_billTo"]').forEach(function(x){ x.checked=(x.value===b.to); });
   var $=function(id){ return document.getElementById(id); };
   if(b.to==='company'){ if($('nc_billName')){ $('nc_billName').value=b.name||''; $('nc_billName').dataset.manual=b.name?'1':''; } if($('nc_billPerson')) $('nc_billPerson').value=b.person||''; if($('nc_billEmail')) $('nc_billEmail').value=b.email||''; }
@@ -10916,17 +10927,27 @@ function _ncBillApply(b){
 }
 function _ncBillReset(){
   document.querySelectorAll('input[name="nc_billTo"],input[name="nc_billMethod"]').forEach(function(x){ x.checked=false; });
+  window._ncBillTouched=false;
   ['nc_billName','nc_billPerson','nc_billEmail'].forEach(function(id){ var e=document.getElementById(id); if(e){ e.value=''; e.dataset.manual=''; } });
   _ncBillSync();
 }
 function _ncBillText(b){
   b=_ncBillParse(b); if(!b) return '';
   if(b.to==='agency') return '登録支援機関（'+(b.name||orgName||'自社')+'）';
+  if(b.to==='applicant') return '申請人（本人）';
   if(b.to==='company') return '所属機関（'+[b.name,b.person,b.email].filter(Boolean).join('・')+'）';
   return '確認中（大房行政書士法人より所属機関へ確認）';
 }
 function _ncBillSync(){
   var $=function(id){ return document.getElementById(id); };
+  // ver.20261202.test06: 申請人（本人）の選択肢（明光×ペッパーだけ）。自分で選び直していなければ最初から選ぶ
+  var _apOk=_ncBillApplicantAllowed(), _apEl=$('nc_billApplicantOpt');
+  if(_apEl) _apEl.style.display=_apOk?'':'none';
+  var _apR=document.querySelector('input[name="nc_billTo"][value="applicant"]');
+  if(_apR){
+    if(!_apOk && _apR.checked){ _apR.checked=false; var _dr=_ncBillDefault?document.querySelector('input[name="nc_billTo"][value="'+_ncBillDefault+'"]'):null; if(_dr && !window._ncBillTouched) _dr.checked=true; }
+    if(_apOk && !_apR.checked && !window._ncBillTouched && !window._ncEditIds){ var _cur=_ncBillTo(); if(!_cur || _cur===_ncBillDefault) _apR.checked=true; }
+  }
   var to=_ncBillTo(), co=_ncV('nc_company');
   if($('nc_billAgencyLbl')) $('nc_billAgencyLbl').textContent=(orgName||'自社')+' あて';
   if($('nc_billCoLbl')) $('nc_billCoLbl').textContent=(co||'②の会社')+' あて';
@@ -10989,7 +11010,7 @@ function _ncBillHintRefresh(){
       if(cur && cur.to!=='unknown' && cur.to!==lb.to) h+='<div style="padding:7px 12px;background:#fff7ed;border:1px solid #fb923c;border-radius:8px;color:#9a3412;font-size:11.5px;line-height:1.6;margin-bottom:6px;">⚠️ 前回と違う請求先です。今回だけ変わる場合は、⑥の備考に理由を書いてください。</div>';
     }
     if(sh.length){
-      var lbl={company:'所属機関あて',agency:'登録支援機関（自社）あて'};
+      var lbl={company:'所属機関あて',agency:'登録支援機関（自社）あて',applicant:'申請人（本人）あて'};
       var parts=sh.sort(function(a,b){ return String(b.last||'').localeCompare(String(a.last||'')); }).map(function(x){ return (lbl[x.bill_to]||(x.client_name+' あて'))+' '+x.n+'件（最新 '+String(x.last||'').replace(/-/g,'/')+'）'; });
       var top=sh[0];
       h+='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;color:#334155;font-size:11.5px;line-height:1.6;margin-bottom:6px;">'
@@ -11006,6 +11027,7 @@ function _ncBillUseLast(){
   if(last){ _ncBillApply(last.billing); _ncToast('前回と同じ請求先にしました'); try{ _ncDraftSaveSoon(); }catch(_){} }
 }
 function _ncBillUseSales(to){
+  window._ncBillTouched=true;
   document.querySelectorAll('input[name="nc_billTo"]').forEach(function(x){ x.checked=(x.value===to); });
   if(to==='company'){ var nco=_ncAeNormCo(_ncV('nc_company')); var hit=(_ncBillHints||[]).filter(function(x){ return _ncAeNormCo(x.company)===nco && x.bill_to==='company'; })[0]; if(hit && hit.client_dept){ var p=document.getElementById('nc_billPerson'); if(p && !p.value) p.value=hit.client_dept; } }
   _ncBillSync(); try{ _ncDraftSaveSoon(); }catch(_){}
