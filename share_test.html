@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261202.test05: 3つ目の選択肢を「大房行政書士法人より所属機関へ請求先を確認する」に（所属機関あてで、宛名・送付先は大房が会社に確認）。表示も「確認中（大房行政書士法人より所属機関へ確認）」。 -->
 <!-- ver.20261202.test04: 請求先の表記を揃えた（宛名・部署担当者・送付先メールの見出しを1行に、＊を見出しの横に。選択肢の下の文を「〇〇 あて」にそろえた）。「大房行政書士法人より確認する」は選ぶだけにし、下の説明・文案を出さない。 -->
 <!-- ver.20261202.test03: 請求先に「いつもの請求先」（登録支援機関ごと。新しい依頼で最初から選ばれる）を追加し、⑤の欄の下で変えられるように（RPC set_org_default_bill_to・support_orgs.default_bill_to）。所属機関あてのとき、同じ会社の前回の請求先・宛先から「請求書の送付先メール」を提案。 -->
 <!-- ver.20261202.test02: 請求先の「わからない」を「大房行政書士法人より確認する」に変更。確認のしかた（4択）は無くし、選んだら大房が会社に確認する案内だけを出す（保存は to=unknown・method=ofusa）。 -->
@@ -831,7 +832,7 @@ body.gp-mode .type-badge{font-size:11px;padding:3px 8px;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261202.test04</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261202.test05</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -1245,7 +1246,7 @@ body.gp-mode .type-badge{font-size:11px;padding:3px 8px;}
           <div class="nc-fee-modes" id="nc_billOpts" style="margin-bottom:6px;">
             <label class="nc-fee-mode"><input type="radio" name="nc_billTo" value="agency" onchange="_ncBillSync()"><span><b>登録支援機関（自社）</b><small id="nc_billAgencyLbl">自社あて</small></span></label>
             <label class="nc-fee-mode"><input type="radio" name="nc_billTo" value="company" onchange="_ncBillSync()"><span><b>所属機関（受入れ企業）</b><small id="nc_billCoLbl">②の会社 あて</small></span></label>
-            <label class="nc-fee-mode"><input type="radio" name="nc_billTo" value="unknown" onchange="_ncBillSync()"><span><b>大房行政書士法人より確認する</b><small>大房から会社に確認</small></span></label>
+            <label class="nc-fee-mode"><input type="radio" name="nc_billTo" value="unknown" onchange="_ncBillSync()"><span><b>大房行政書士法人より所属機関へ請求先を確認する</b><small>宛名・送付先は大房が会社に確認</small></span></label>
           </div>
           <div id="nc_billCoArea" class="nc-bill-sub" style="display:none;">
             <div class="nc-bill-grid">
@@ -10922,7 +10923,7 @@ function _ncBillText(b){
   b=_ncBillParse(b); if(!b) return '';
   if(b.to==='agency') return '登録支援機関（'+(b.name||orgName||'自社')+'）';
   if(b.to==='company') return '所属機関（'+[b.name,b.person,b.email].filter(Boolean).join('・')+'）';
-  return '確認中（大房行政書士法人より確認）';
+  return '確認中（大房行政書士法人より所属機関へ確認）';
 }
 function _ncBillSync(){
   var $=function(id){ return document.getElementById(id); };
@@ -10995,7 +10996,7 @@ function _ncBillHintRefresh(){
         +'<span style="flex:1;min-width:200px;">💴 これまでの大房からの請求：'+parts.map(esc).join('　／　')+'</span>'
         +((!last && !cur && (top.bill_to==='company'||top.bill_to==='agency'))?'<button type="button" onclick="_ncBillUseSales(\''+top.bill_to+'\')" style="padding:4px 12px;border-radius:999px;font-size:11.5px;font-weight:800;background:#475569;color:#fff;border:none;cursor:pointer;white-space:nowrap;">'+esc(lbl[top.bill_to])+'にする</button>':'')+'</div>';
     }
-    if(!last && !sh.length && !cur) h+='<div style="font-size:11px;color:#64748b;margin-bottom:6px;">この会社は、大房への依頼・請求がまだありません。わからないときは「大房行政書士法人より確認する」を選んでください。</div>';
+    if(!last && !sh.length && !cur) h+='<div style="font-size:11px;color:#64748b;margin-bottom:6px;">この会社は、大房への依頼・請求がまだありません。宛名・送付先がわからないときは「大房行政書士法人より所属機関へ請求先を確認する」を選んでください。</div>';
   }
   box.innerHTML=h;
 }
@@ -12239,7 +12240,7 @@ var _NC_GUIDE=[
   {no:'②', t:'案件の情報', d:'会社名・<b>申請種別</b>・<b>希望在留資格</b>（*は必須）', body:'所属機関（会社名）・<b>申請種別</b>・<b>希望在留資格</b>などを入れます。<span style="color:#dc2626">*</span> は必須です。表は横にスクロールできます。案件名は自動で作られます。', go:2, side:'R'},
   {no:'③', t:'申請する人', d:'1行に1人。氏名は<b>英字</b>。変更・更新は<b>在留期限</b>も', body:'1行に1人入れます。氏名はパスポートと同じ<b>英字</b>です。変更・更新のときは<b>在留期限</b>と<b>現在の在留期間</b>も必須です。Excelの一覧があれば<b>まとめて貼り付け</b>が便利です。', go:3, side:'L'},
   {no:'④', t:'人材紹介手数料', opt:true, d:'<b>1人あたり</b>の金額', body:'金額は<b>1人あたり</b>で入れます。全員同じ／人ごとに違う／なし・未定 から選びます。合計しか分からないときは<b>合計しか分からない</b>を押すと人数で割って入ります。', go:4, side:'R'},
-  {no:'⑤', t:'請求先', d:'請求書の宛先。わからないときは<b>大房より確認</b>', body:'申請費用の請求書を<b>登録支援機関（自社）</b>・<b>所属機関</b>のどちらに出すか選びます。わからないときは<b>大房行政書士法人より確認する</b>を選ぶと、大房から会社のご担当者に確認します。同じ会社の2回目からは、前回の依頼と請求の実績から提案が出ます。', go:5, side:'L'},
+  {no:'⑤', t:'請求先', d:'請求書の宛先。わからないときは<b>大房より確認</b>', body:'申請費用の請求書を<b>登録支援機関（自社）</b>・<b>所属機関</b>のどちらに出すか選びます。所属機関あてで宛名・送付先がわからないときは<b>大房行政書士法人より所属機関へ請求先を確認する</b>を選ぶと、大房から会社に確認します。同じ会社の2回目からは、前回の依頼と請求の実績から提案が出ます。', go:5, side:'L'},
   {no:'⑥', t:'備考 → 登録する', last:true, d:'<b>登録する</b> → 確認して<b>送信する</b>', body:'伝えたいことがあれば備考に書き、<b>登録する</b>を押します。確認画面で見直して<b>送信する</b>で完了です。足りない所があると赤いメッセージでお知らせします。', go:'#ncSubmitBtn', side:'R'}
 ];
 function _ncGuideTarget(g){
