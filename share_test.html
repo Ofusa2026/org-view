@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261202.test04: 請求先の表記を揃えた（宛名・部署担当者・送付先メールの見出しを1行に、＊を見出しの横に。選択肢の下の文を「〇〇 あて」にそろえた）。「大房行政書士法人より確認する」は選ぶだけにし、下の説明・文案を出さない。 -->
 <!-- ver.20261202.test03: 請求先に「いつもの請求先」（登録支援機関ごと。新しい依頼で最初から選ばれる）を追加し、⑤の欄の下で変えられるように（RPC set_org_default_bill_to・support_orgs.default_bill_to）。所属機関あてのとき、同じ会社の前回の請求先・宛先から「請求書の送付先メール」を提案。 -->
 <!-- ver.20261202.test02: 請求先の「わからない」を「大房行政書士法人より確認する」に変更。確認のしかた（4択）は無くし、選んだら大房が会社に確認する案内だけを出す（保存は to=unknown・method=ofusa）。 -->
 <!-- ver.20261202.test01: 新規案件依頼に「⑤ 請求先」（登録支援機関／所属機関／わからない＝確認のしかたを選ぶ）を追加。同じ会社の前回の依頼・売シスの請求実績（RPC get_org_billing_hints）から請求先を提案。TO/CCの欄に「宛先の提案」（この会社で過去に使った宛先・請求先の担当者）を追加。intake_requests.billing（jsonb）に保存し、確認画面・依頼テキスト・送信した依頼・下書き・編集・前回の内容を入れるにも反映。備考は⑥に。 -->
@@ -830,7 +831,7 @@ body.gp-mode .type-badge{font-size:11px;padding:3px 8px;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261202.test03</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261202.test04</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -1243,14 +1244,14 @@ body.gp-mode .type-badge{font-size:11px;padding:3px 8px;}
           <div id="nc_billHint"></div>
           <div class="nc-fee-modes" id="nc_billOpts" style="margin-bottom:6px;">
             <label class="nc-fee-mode"><input type="radio" name="nc_billTo" value="agency" onchange="_ncBillSync()"><span><b>登録支援機関（自社）</b><small id="nc_billAgencyLbl">自社あて</small></span></label>
-            <label class="nc-fee-mode"><input type="radio" name="nc_billTo" value="company" onchange="_ncBillSync()"><span><b>所属機関（受入れ企業）</b><small id="nc_billCoLbl">②の会社あて</small></span></label>
-            <label class="nc-fee-mode"><input type="radio" name="nc_billTo" value="unknown" onchange="_ncBillSync()"><span><b>大房行政書士法人より確認する</b><small>わからないときは大房が会社に確認します</small></span></label>
+            <label class="nc-fee-mode"><input type="radio" name="nc_billTo" value="company" onchange="_ncBillSync()"><span><b>所属機関（受入れ企業）</b><small id="nc_billCoLbl">②の会社 あて</small></span></label>
+            <label class="nc-fee-mode"><input type="radio" name="nc_billTo" value="unknown" onchange="_ncBillSync()"><span><b>大房行政書士法人より確認する</b><small>大房から会社に確認</small></span></label>
           </div>
           <div id="nc_billCoArea" class="nc-bill-sub" style="display:none;">
             <div class="nc-bill-grid">
-              <label>請求書の宛名 <span style="color:#dc2626;">*</span><input type="text" class="nc-input" id="nc_billName" placeholder="例：株式会社〇〇" oninput="this.dataset.manual='1'"></label>
-              <label>部署・ご担当者<input type="text" class="nc-input" id="nc_billPerson" placeholder="例：経理部 佐藤 様" oninput="_ncAddrSugRefresh()"></label>
-              <label>請求書の送付先メール <span style="color:#dc2626;">*</span><input type="email" class="nc-input" id="nc_billEmail" list="nc_addrMailList" placeholder="例：keiri@example.co.jp" oninput="_ncAddrSugRefresh();_ncBillMailSugRefresh()"></label>
+              <label><span>請求書の宛名 <span style="color:#dc2626;">*</span></span><input type="text" class="nc-input" id="nc_billName" placeholder="例：株式会社〇〇" oninput="this.dataset.manual='1'"></label>
+              <label><span>部署・ご担当者</span><input type="text" class="nc-input" id="nc_billPerson" placeholder="例：経理部 佐藤 様" oninput="_ncAddrSugRefresh()"></label>
+              <label><span>請求書の送付先メール <span style="color:#dc2626;">*</span></span><input type="email" class="nc-input" id="nc_billEmail" list="nc_addrMailList" placeholder="例：keiri@example.co.jp" oninput="_ncAddrSugRefresh();_ncBillMailSugRefresh()"></label>
             </div>
             <div id="nc_billMailSug" style="display:none;margin-top:6px;"></div>
             <div class="nc-fee-hint" style="margin-top:6px;">宛名は②の会社名を自動で入れています。支店・工場あてなどは書き換えてください。</div>
@@ -10927,13 +10928,13 @@ function _ncBillSync(){
   var $=function(id){ return document.getElementById(id); };
   var to=_ncBillTo(), co=_ncV('nc_company');
   if($('nc_billAgencyLbl')) $('nc_billAgencyLbl').textContent=(orgName||'自社')+' あて';
-  if($('nc_billCoLbl')) $('nc_billCoLbl').textContent=co?(co+' あて'):'②の会社あて';
+  if($('nc_billCoLbl')) $('nc_billCoLbl').textContent=(co||'②の会社')+' あて';
   if($('nc_billCoArea')) $('nc_billCoArea').style.display=(to==='company')?'':'none';
-  if($('nc_billUnkArea')) $('nc_billUnkArea').style.display=(to==='unknown')?'':'none';
+  if($('nc_billUnkArea')) $('nc_billUnkArea').style.display='none';   // ver.20261202.test04: 選ぶだけ（説明は出さない）
   var bn=$('nc_billName'); if(bn && to==='company' && bn.dataset.manual!=='1') bn.value=co;
   var md=$('nc_billMailDraft');
   if(md){
-    var show=(to==='unknown');
+    var show=false;
     md.style.display=show?'':'none';
     if(show){
       var n=_ncDataRows().filter(function(tr){ return !_ncRowIsBlank(tr); }).length||1;
