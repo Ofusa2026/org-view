@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261203.13: 自社支援のO-Link（所属機関モード）の新規案件依頼で「案件名」欄を出さない（確認画面も）。案件名は裏で自動作成して送る（作れないときは会社名）。登録支援機関のO-Linkは今までどおり。 -->
 <!-- ver.20261203.12: 自社支援のO-Link（所属機関モード）では、ニュースとアップデートのお知らせ（What's New）を出さない。 -->
 <!-- ver.20261203.11: グローバルパートナーズのスケジュールに「実際」の段を追加（上＝目安、下＝実際にご依頼した日・ご返送いただいた日）。ヒアリングフォーム送付・1-6号送付＝案シスのステータスを変えた日、サイン依頼＝サインリンクの発行日／返送＝署名日、押印依頼＝「企業押印返送待ち」にした日／返送＝スキャン・申請に進んだ日、申請＝受付番号の日。DB関数 org_case_actual_dates（パスワード確認つき・読むだけ）。 -->
 <!-- ver.20261203.10: 自社支援のO-Link（所属機関モード）。会社にひもづくURL（olink_co_token_）で開くと、その会社の自社支援の案件だけを出し、「登録支援機関」の文言・登録支援機関の項目（登録支援機関情報・支援委託費・請求先の自社・送り出し機関情報・協力確認書作成・申請の流れ）を出さない。会社情報はヒアリングフォームの「自社支援だけ」。依頼・修正・書類・通知・お問い合わせは olink_co_* につなぐ。登録支援機関のURLでは今までどおり。 -->
@@ -853,7 +854,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261203.12</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261203.13</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -998,7 +999,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
           <table class="nc-common-table">
             <thead>
               <tr>
-                <th style="min-width:210px;">案件名 <span style="color:#dc2626;">*</span></th>
+                <th class="co-hide" style="min-width:210px;">案件名 <span style="color:#dc2626;">*</span></th>
                 <th style="min-width:92px;">申請種別 <span style="color:#dc2626;">*</span></th>
                 <th style="min-width:252px;">所属機関（企業名）<span style="color:#dc2626;">*</span></th>
                 <th style="min-width:172px;">希望在留資格 <span style="color:#dc2626;">*</span></th>
@@ -1012,7 +1013,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
             </thead>
             <tbody>
               <tr>
-                <td><input type="text" class="nc-input" id="nc_caseName" placeholder="所属機関などを入れると自動で作成されます"><div id="nc_caseNameHint" style="font-size:10px;color:#64748b;margin-top:3px;line-height:1.4;"></div></td>
+                <td class="co-hide"><input type="text" class="nc-input" id="nc_caseName" placeholder="所属機関などを入れると自動で作成されます"><div id="nc_caseNameHint" style="font-size:10px;color:#64748b;margin-top:3px;line-height:1.4;"></div></td>
                 <td>
                   <select class="nc-select" id="nc_appType" onchange="_ncApplyUkeRule();_ncUpdateSenddashiVisibility()">
                     <option value="">-- 選択 --</option>
@@ -12959,7 +12960,7 @@ function _ncPrecheckAll(){
   var $=function(id){ return document.getElementById(id); };
   try{ var _cn=$('nc_caseName'); if(_cn && _cn.dataset.manual!=='1' && !_cn.value) _ncAutoCaseName(); }catch(_){}   // 案件名は自動で作れるときは先に作る
   var appType=_ncV('nc_appType'), ds=_ncV('nc_desiredStatus'), isAidem=(orgName==='株式会社アイデム');
-  if(!_ncV('nc_caseName')) add($('nc_caseName'),'案件名');
+  if(!_CO_MODE && !_ncV('nc_caseName')) add($('nc_caseName'),'案件名');   // 自社支援のO-Linkは案件名を聞かない
   if(!appType) add($('nc_appType'),'申請種別');
   if(!_ncV('nc_company')) add($('nc_company'),'所属機関（企業名）');
   if(!ds) add($('nc_desiredStatus'),'希望在留資格');
@@ -13414,6 +13415,7 @@ async function submitNewCase(){
 async function _submitNewCaseInner(){
   // バリデーション
   var caseName = document.getElementById('nc_caseName').value.trim();
+  if(_CO_MODE && !caseName){ try{ caseName=(_ncBuildCaseName()||'').trim(); }catch(_){} if(!caseName) caseName=(document.getElementById('nc_company')||{}).value||orgName||''; }   // 自社支援：案件名は自動（画面には出さない）
   var appType = document.getElementById('nc_appType').value;
   var company = document.getElementById('nc_company').value.trim();
   var toEmail = _ncCollectAddrs('nc_toRows');
@@ -13657,7 +13659,7 @@ function _ncIssPayerText(p){ if(!p||!p.issuanceFeePayer) return ''; return p.iss
 function _renderConfirmBody(p){
   var h = '';
   h += '<div class="nc-cf-label">使用する支援事業所</div><div class="nc-cf-value">' + esc(p.agencyOffice||'') + '</div>';
-  h += '<div class="nc-cf-label">案件名</div><div class="nc-cf-value">' + esc(p.caseName) + '</div>';
+  if(!_CO_MODE) h += '<div class="nc-cf-label">案件名</div><div class="nc-cf-value">' + esc(p.caseName) + '</div>';
   h += '<div class="nc-cf-grid">';
   h += '<div><div class="nc-cf-label">申請種別</div><div class="nc-cf-value">' + esc(p.appType) + '</div></div>';
   h += '<div><div class="nc-cf-label">所属機関</div><div class="nc-cf-value">' + esc(p.company) + '</div></div>';
