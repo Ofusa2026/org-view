@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261203.06: 【グローバルパートナーズ】一覧の人材詳細・企業詳細の横に［スケジュール］ボタン。押すと「申請までのスケジュール」（企業マイページと同じ計算・同じ見た目）をポップアップで表示。期限に遅れている工程があるとボタンに赤い「！」（点滅）、一覧のステータスの下にも「！◯◯ 遅れ（〜日付・◯日超過）」を出す（押すとスケジュール）。ポップアップの上にも遅れの件数。対象は申請前（雇用条件作成・企業確認／申請人サイン対応／企業押印ご対応・書類収集・申請準備）の案件。 -->
 <!-- ver.20261203.05: 「アイデム拠点」を〇で選ぶ形に（西／東／その他）。 -->
 <!-- ver.20261203.04: 新規案件依頼の「アイデム拠点」を「アイデム東／アイデム西／その他」から選ぶ形に（高育チームは選択肢から外した。値は 東／西／その他）。 -->
 <!-- ver.20261203.03: 新規案件依頼の「⑤ 請求先」を、【中央キャリアネット・トラスト（旧Bizダイニング）・ランファー】は「登録支援機関（自社）」に固定（ほかの選択肢・いつもの請求先を出さない。_NC_BILL_AGENCY_FIXED_ORGS で追加できる）。intake_requests.billing は {to:agency, fixed:true} -->
@@ -841,7 +842,7 @@ body.gp-mode .type-badge{font-size:11px;padding:3px 8px;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261203.05</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261203.06</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -1663,6 +1664,16 @@ var NOTIF_LABELS={'申請済(番号待)':'申請済（番号待ち）','受付�
 // 軽微な内部変更で通知を出したくない場合は notify: false を指定。履歴モーダルには表示される。
 var WHATS_NEW = [
   {
+    version: 'ver.20261203.06',
+    date: '2026-12-03',
+    orgs: ['グローバルパートナーズ'],
+    notify: true,
+    items: [
+      '📅 一覧の「人材詳細」「企業詳細」の横に<b>［スケジュール］</b>ボタンを追加しました。押すと、その人材の<b>申請までのスケジュール</b>（申請の目標日・各工程の期限）が見られます。',
+      '❗ 期限に遅れている工程がある案件は、ボタンに<b style="color:#dc2626;">赤い「！」</b>が付き、ステータスの下にも<b style="color:#dc2626;">「！◯◯ 遅れ」</b>と出ます（押すとスケジュールが開きます）。'
+    ]
+  },
+  {
     version: 'ver.20261203.05',
     date: '2026-12-03',
     audience: 'aidem',
@@ -2440,6 +2451,118 @@ function _gpCoBtn(c){
   if(!_coPageOrg()||!c.companyId) return '';
   return ' <button onclick="event.stopPropagation();openGpCoModal(\''+esc(c.companyId)+'\')" style="background:#eef4fd;color:#1c3d6e;border:1px solid #b9d0ee;border-radius:6px;font-size:10.5px;font-weight:800;padding:3px 8px;cursor:pointer;">企業詳細</button>';
 }
+// ver.20261203.06: 申請までのスケジュール（グローバルパートナーズのみ）。一覧の［スケジュール］ボタン→ポップアップ。
+//   計算は企業マイページ（company.html の _plan3w / _planStage / _planScheduleHtml）と同じ。日数はアンシスの deadline_rules（get_deadline_rules）
+//   期限に遅れている工程があるときは、ボタンに赤い「！」を付ける
+var _PL_KEYS=['hearing','soufu','kakunin','sakusei','sign','ouinSakusei','signOuin','prep'];
+var _PL_DEF={applyBiz:15,applyBeforeExpire:14,steps:{hearing:3,soufu:2,kakunin:2,sakusei:1,sign:2,ouinSakusei:1,signOuin:2,prep:2}};
+var _PL_PRE_EXT=['雇用条件作成・企業確認','申請人サイン対応','企業押印ご対応・書類収集・申請準備'];
+var _plRaw=null, _plCache={}, _plTried=false;
+function _plMerge(base,src){
+  var o=JSON.parse(JSON.stringify(base)); if(!src||typeof src!=='object') return o;
+  function n(v,d){ v=parseInt(v,10); return (isNaN(v)||v<0||v>365)?d:v; }
+  var st=src.steps||{}; _PL_KEYS.forEach(function(k){ o.steps[k]=n(st[k],o.steps[k]); });
+  o.applyBeforeExpire=n(src.applyBeforeExpire,o.applyBeforeExpire);
+  o.applyBiz=_PL_KEYS.reduce(function(a,k){ return a+(o.steps[k]||0); },0);
+  return o;
+}
+function _plRules(){
+  var org=String(orgName||'').trim();
+  if(_plCache[org]) return _plCache[org];
+  var base=_plMerge(_PL_DEF,_plRaw), ov=null, orgs=(_plRaw&&_plRaw.orgs)||{};
+  Object.keys(orgs).forEach(function(k){ if(k && org && (org.indexOf(k)===0||k.indexOf(org)===0) && (!ov||k.length>ov.k.length)) ov={k:k,v:orgs[k]}; });
+  var r=ov?_plMerge(base,ov.v):base; _plCache[org]=r; return r;
+}
+function _plLoad(){
+  if(_plTried) return; _plTried=true;
+  sbRpc('get_deadline_rules',{}).then(function(r){
+    if(!r||typeof r!=='object') return;
+    _plRaw=r; _plCache={};
+    try{ renderMain(); }catch(e){}
+  }).catch(function(){});
+}
+function _plSubBiz(d,n){ var r=new Date(d),c=0; while(c<n){ r=_ksAdd(r,-1); if(_ksIsBiz(r)) c++; } return r; }
+function _plMin(a,b){ if(!a) return b; if(!b) return a; return a<b?a:b; }
+function _plPlan(c){
+  var R=_plRules(), today=new Date(); today.setHours(0,0,0,0);
+  var req=_ksParse(c.requestDate), exp=_ksParse(c.expire);
+  if(exp && exp<today) exp=null;
+  var S=R.steps, K=_PL_KEYS, std=null;
+  if(req){ std={}; var d=req; K.forEach(function(k){ d=_ksAddBiz(d,S[k]||0); std[k]=d; }); std.app=std.prep; }
+  var target=std?std.app:null, compressed=false;
+  if(exp){ var t2=_ksAdd(exp,-R.applyBeforeExpire); if(!target||t2<target){ target=t2; compressed=!!std; } }
+  if(!target) return null;
+  var bk={app:target, prep:target}, e=target;
+  for(var i=K.length-1;i>0;i--){ e=_plSubBiz(e,S[K[i]]||0); bk[K[i-1]]=e; }
+  var out={req:req, compressed:compressed};
+  K.concat(['app']).forEach(function(k){ var v=std?_plMin(std[k],bk[k]):bk[k]; if(req && v<req) v=req; out[k]=v; });
+  return out;
+}
+function _plStage(c){
+  var st=String(c.status||'').replace(/[\s　]/g,''), ext=getExternalStatus(c.status);
+  if(ext==='雇用条件作成・企業確認') return /^(未着手|質問票作成|ヒアリング|★ヒアリング)/.test(st)?0:1;
+  if(ext==='申請人サイン対応') return 2;
+  if(ext==='企業押印ご対応・書類収集・申請準備') return /押印|企業書類作成/.test(st)?3:4;
+  return 5;
+}
+// 対象の案件なら {pl, steps, late:遅れている工程の数} を返す
+function _plInfo(c){
+  if(!_gpIsGpOrg() || !c) return null;
+  if(_PL_PRE_EXT.indexOf(getExternalStatus(c.status))<0) return null;
+  var pl=_plPlan(c); if(!pl) return null;
+  var today=new Date(); today.setHours(0,0,0,0); var stg=_plStage(c);
+  var steps=[{nm:'案件受領',d:pl.req,done:true},{nm:'ヒアリング・書類アップ',d:pl.hearing,done:stg>=1},{nm:'1-6企業確認',d:pl.kakunin,done:stg>=2},{nm:'サイン返送',d:pl.sign,done:stg>=3},{nm:'押印返送',d:pl.signOuin,done:stg>=4},{nm:'スキャン→申請',d:pl.app,done:stg>=5}];
+  var late=0; steps.forEach(function(s){ s.late=!s.done && s.d && s.d<today; if(s.late) late++; });
+  return {pl:pl, steps:steps, late:late};
+}
+function _planBtn(c){
+  if(_gpIsGpOrg()) _plLoad();
+  var I=_plInfo(c); if(!I) return '';
+  var bang=I.late?'<span style="position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:#dc2626;color:#fff;font-size:11px;font-weight:900;line-height:16px;text-align:center;box-shadow:0 0 0 2px #fff;animation:plPulse 1.4s ease-in-out infinite;">!</span>':'';
+  var sty=I.late?'background:#fef2f2;color:#b91c1c;border:1px solid #fca5a5;':'background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;';
+  return ' <button onclick="event.stopPropagation();openPlanModal(\''+esc(c.id)+'\')" style="position:relative;'+sty+'border-radius:6px;font-size:10.5px;font-weight:800;padding:3px 8px;cursor:pointer;" title="'+(I.late?'期限に遅れている工程があります（'+I.late+'件）':'申請までのスケジュール')+'">スケジュール'+bang+'</button>';
+}
+// ver.20261203.06: 一覧のステータスの下に「！遅れ」を出す（いちばん早く遅れている工程と、何日遅れか）
+function _planLateBadge(c){
+  var I=_plInfo(c); if(!I||!I.late) return '';
+  var s=null; for(var i=0;i<I.steps.length;i++){ if(I.steps[i].late){ s=I.steps[i]; break; } }
+  var today=new Date(); today.setHours(0,0,0,0);
+  var days=Math.round((today-s.d)/86400000);
+  return '<div onclick="event.stopPropagation();openPlanModal(\''+esc(c.id)+'\')" style="margin-top:5px;display:inline-flex;align-items:center;gap:5px;background:#fef2f2;border:1.5px solid #fca5a5;border-radius:8px;padding:3px 8px 3px 4px;cursor:pointer;" title="押すとスケジュールを表示">'
+    +'<span style="flex:none;width:16px;height:16px;border-radius:50%;background:#dc2626;color:#fff;font-size:11px;font-weight:900;line-height:16px;text-align:center;animation:plPulse 1.4s ease-in-out infinite;">!</span>'
+    +'<span style="font-size:10.5px;font-weight:900;color:#b91c1c;line-height:1.3;">'+s.nm+' 遅れ<span style="font-weight:700;">（〜'+(s.d.getMonth()+1)+'/'+s.d.getDate()+(days>0?'・'+days+'日超過':'')+'）</span></span></div>';
+}
+function closePlanModal(){ var m=document.getElementById('planModal'); if(m) m.remove(); }
+function openPlanModal(caseId){
+  closePlanModal();
+  var c=null; for(var i=0;i<allCases.length;i++){ if(allCases[i].id===caseId){ c=allCases[i]; break; } }
+  var I=_plInfo(c); if(!I) return;
+  var pl=I.pl, steps=I.steps, cur=-1; for(var k=0;k<steps.length;k++){ if(!steps[k].done){ cur=k; break; } }
+  var h='';
+  if(I.late) h+='<div style="display:flex;align-items:center;gap:10px;background:#fef2f2;border:1.5px solid #fca5a5;border-radius:10px;padding:10px 14px;margin:0 0 10px;"><span style="flex:none;width:28px;height:28px;border-radius:50%;background:#dc2626;color:#fff;font-size:17px;font-weight:900;display:flex;align-items:center;justify-content:center;animation:plPulse 1.4s ease-in-out infinite;">!</span><div style="font-size:13px;font-weight:900;color:#b91c1c;">期限に遅れている工程が '+I.late+'件 あります</div></div>';
+  h+='<div style="font-size:13px;font-weight:800;color:#0f2040;margin:0 0 8px;padding-bottom:5px;border-bottom:2px solid #e2e8f0;">📅 申請までのスケジュール</div>';
+  h+='<div style="font-size:12px;color:#1c3d6e;background:#eef4fd;border:1px solid #b9d0ee;border-radius:10px;padding:8px 12px;margin:4px 0 10px;line-height:1.6;">🎯 申請の目標日：<b>'+_ksFmtY(pl.app)+'</b>'+(pl.compressed?'<br><span style="color:#b45309;font-weight:700;">在留期限が近いため、在留期限の2週間前に申請できるよう各工程を前倒ししています。</span>':'')+'</div>';
+  h+='<div style="overflow-x:auto;margin:4px 0 10px;"><div style="display:flex;align-items:flex-start;min-width:420px;">';
+  steps.forEach(function(s2,k){
+    var late=s2.late, isCur=(k===cur);
+    var col=s2.done?'#16a34a':late?'#dc2626':isCur?'#2563eb':'#cbd5e1', mark=s2.done?'✓':late?'!':'';
+    var txtCol=s2.done?'#166534':late?'#b91c1c':isCur?'#1d4ed8':'#94a3b8';
+    h+='<div style="display:flex;flex-direction:column;align-items:center;width:70px;flex:none;">'
+      +'<div style="width:24px;height:24px;border-radius:50%;background:'+(s2.done||late?col:'#fff')+';border:2.5px solid '+col+';color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;'+(late?'animation:plPulse 1.4s ease-in-out infinite;':'')+'">'+mark+'</div>'
+      +'<div style="font-size:10.5px;font-weight:'+(isCur||late?'900':'700')+';color:'+txtCol+';margin-top:4px;text-align:center;line-height:1.3;">'+s2.nm+'</div>'
+      +'<div style="font-size:10px;color:'+(late?'#b91c1c':'#94a3b8')+';font-weight:700;text-align:center;">'+(s2.d?((k===0?'':'〜')+(s2.d.getMonth()+1)+'/'+s2.d.getDate()):'—')+(late?'<br>⚠遅れ':'')+'</div></div>';
+    if(k<steps.length-1) h+='<div style="flex:1;min-width:10px;height:2.5px;background:'+(s2.done?'#16a34a':'#e2e8f0')+';margin-top:11px;"></div>';
+  });
+  h+='</div></div><div style="font-size:10.5px;color:#94a3b8;">🟢完了　🔵現在の工程　🔴期限に遅れています。押印のご返送後、スキャン書類ができた日に申請します。受領日から'+_plRules().applyBiz+'営業日で申請できるように逆算しています。</div>';
+  var html='<div id="planModal" onclick="if(event.target.id===\'planModal\')closePlanModal();" style="position:fixed;inset:0;background:rgba(15,32,64,.55);z-index:600;display:flex;align-items:flex-start;justify-content:center;padding:60px 16px;overflow:auto;">'
+    +'<div style="background:#fff;border-radius:16px;max-width:620px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:22px 24px;position:relative;">'
+    +'<button onclick="closePlanModal()" style="position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:10px;border:none;background:#f1f5f9;color:#475569;font-size:18px;cursor:pointer;">×</button>'
+    +'<div style="font-size:19px;font-weight:900;color:#0f2040;padding-right:40px;">'+esc(c.applicant||'')+'</div>'
+    +'<div style="font-size:12px;color:#64748b;margin:2px 0 14px;">'+esc(c.company||'')+'</div>'
+    +h+'</div></div>';
+  document.body.insertAdjacentHTML('beforeend',html);
+}
+(function(){ var s=document.createElement('style'); s.textContent='@keyframes plPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}'; document.head.appendChild(s); })();
 function closeGpCoModal(){ var m=document.getElementById('gpCoModal'); if(m) m.remove(); }
 function openGpCoModal(companyId, _keep){
   // ver.20261028.test04: 企業詳細にも提出書類（国交省・入管）と人材一覧をタブで表示
@@ -3391,7 +3514,7 @@ function buildRow(c){
       +'<div style="line-height:1.45;">'+_rsBadge+'<span style="font-size:13px;font-weight:700;color:#0f2040;" title="'+esc(displayName)+'">'+notifDot+esc(displayName)+'</span></div>'
       +'<div style="font-size:12px;color:#475569;font-weight:600;white-space:normal;word-break:break-word;line-height:1.4;margin-top:3px;">'+esc(c.company||'—')+'</div>'
       +'<div style="font-size:12px;color:#6b7280;line-height:1.4;">'+esc(c.applicant||'')+'</div>'
-      +'<div>'+_personBtn(cid)+_gpCoBtn(c)+'</div>'
+      +'<div>'+_personBtn(cid)+_gpCoBtn(c)+_planBtn(c)+'</div>'
       +'</td>';
     // 組合受領日 独立列
     h+='<td data-col-key="gpKumiaiDate" style="white-space:nowrap;text-align:center;font-size:12px;color:#475569;min-width:96px;">'
@@ -3422,7 +3545,7 @@ function buildRow(c){
     } else { _shinseiHtml='<span style="color:#cbd5e1;font-size:12px;">—</span>'; }
     h+='<td data-col-key="gpShinseiElapsed" style="white-space:nowrap;text-align:center;min-width:100px;">'+_shinseiHtml+'</td>';
   } else {
-    h+='<td data-col-key="name" style="min-width:110px;max-width:170px;"><div style="font-size:11px;font-weight:700;color:#0f2040;white-space:normal;word-break:break-word;line-height:1.4;" title="'+esc(displayName)+'">'+notifDot+esc(displayName)+'</div><div style="font-size:10px;color:#6b7280;word-break:break-word;">'+esc(c.applicant||'')+'</div>'+_personBtn(cid)+_gpCoBtn(c)+'</td>'; // ver.20260612.test05: 幅を半分に＋折り返し ver.20260921.11b: 企業詳細ボタン追加
+    h+='<td data-col-key="name" style="min-width:110px;max-width:170px;"><div style="font-size:11px;font-weight:700;color:#0f2040;white-space:normal;word-break:break-word;line-height:1.4;" title="'+esc(displayName)+'">'+notifDot+esc(displayName)+'</div><div style="font-size:10px;color:#6b7280;word-break:break-word;">'+esc(c.applicant||'')+'</div>'+_personBtn(cid)+_gpCoBtn(c)+_planBtn(c)+'</td>'; // ver.20260612.test05: 幅を半分に＋折り返し ver.20260921.11b: 企業詳細ボタン追加
   }
   h+='<td data-col-key="company" style="min-width:110px;max-width:170px;"><div style="font-size:10px;font-weight:600;white-space:normal;word-break:break-word;line-height:1.4;">'+esc(c.company||'—')+'</div></td>'; // ver.20260612.test05: 折り返して全文表示
   h+='<td data-col-key="requestDate" style="font-size:10px;white-space:nowrap;color:#475569;min-width:88px;">'+(c.requestDate?'<span title="'+_DT_TIP_REQ+'" style="cursor:help;">'+esc(c.requestDate)+'</span>':'<span style="color:#d1d5db;">—</span>')+(function(){ var sd=_caseSentDate(c.id); return sd?'<div style="font-size:9.5px;color:#94a3b8;margin-top:2px;cursor:help;" title="'+_DT_TIP_SENT+'">送信 '+esc(sd)+'</div>':''; })()+'</td>'; // ver.20260617.test47: 案件受領日
@@ -3433,7 +3556,7 @@ function buildRow(c){
   h+='<td data-col-key="appType" style="width:67px;">'+typeHtml+(_zs?'<div style="margin-top:4px;font-size:9px;color:#475569;font-weight:600;white-space:normal;line-height:1.3;" title="'+esc(c.residenceStatus)+'">'+esc(_zs)+'</div>':'')+'</td>';
   // ver.20260615.test09: 「担当」列を2段表示（上=登録支援機関側 client_staff / 下=大房側 staff）
   h+='<td data-col-key="staff" style="width:120px;vertical-align:top;">'+_tantoCell2(c.clientStaff,c.staff)+'</td>';
-  h+='<td data-col-key="status" style="white-space:normal;">'+stHtml+'</td>';
+  h+='<td data-col-key="status" style="white-space:normal;">'+stHtml+_planLateBadge(c)+'</td>'; // ver.20261203.06: 遅れの表示（GP）
   // 他機関申請（国交省）列
   h+='<td data-col-key="_mlit" style="min-width:92px;max-width:118px;">'+mlitHtml+'</td>';
   h+='<td data-col-key="expire" style="'+expStyle+'font-size:10px;white-space:nowrap;min-width:88px;">';
