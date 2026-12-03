@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261203.12: 自社支援のO-Link（所属機関モード）では、ニュースとアップデートのお知らせ（What's New）を出さない。 -->
 <!-- ver.20261203.11: グローバルパートナーズのスケジュールに「実際」の段を追加（上＝目安、下＝実際にご依頼した日・ご返送いただいた日）。ヒアリングフォーム送付・1-6号送付＝案シスのステータスを変えた日、サイン依頼＝サインリンクの発行日／返送＝署名日、押印依頼＝「企業押印返送待ち」にした日／返送＝スキャン・申請に進んだ日、申請＝受付番号の日。DB関数 org_case_actual_dates（パスワード確認つき・読むだけ）。 -->
 <!-- ver.20261203.10: 自社支援のO-Link（所属機関モード）。会社にひもづくURL（olink_co_token_）で開くと、その会社の自社支援の案件だけを出し、「登録支援機関」の文言・登録支援機関の項目（登録支援機関情報・支援委託費・請求先の自社・送り出し機関情報・協力確認書作成・申請の流れ）を出さない。会社情報はヒアリングフォームの「自社支援だけ」。依頼・修正・書類・通知・お問い合わせは olink_co_* につなぐ。登録支援機関のURLでは今までどおり。 -->
 <!-- ver.20261203.09: 新規案件依頼の「⑤ 請求先」で所属機関を選んだときの送り方（メール／郵送）を、バンブーコネクトに加えて【株式会社GTNキャリア】でも選べるようにした（_NC_BILL_POST_ORGS に追加）。WHATS_NEW はGTNキャリアだけに表示。 -->
@@ -835,6 +836,7 @@ body.gp-mode .type-badge{font-size:11px;padding:3px 8px;}
 body.co-mode #nc_supportFee, body.co-mode .co-hide{display:none!important;}
 body.co-mode th.co-fee-th{display:none!important;}
 body.co-mode .ky-roletab{display:none!important;}
+body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
 </style>
 <script>
 /* ver.20261029.01: 背景で押して背景で離したときだけポップアップを閉じる（入力欄内で押して外で離しても閉じない） */
@@ -851,7 +853,7 @@ body.co-mode .ky-roletab{display:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261203.11</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261203.12</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -3843,6 +3845,7 @@ function buildRow(c){
 var allNews=[];
 var NEWS_SEEN_KEY='share_news_last_seen_test';
 async function loadNews(){
+  if(_CO_MODE){ allNews=[]; return; }   // ver.20261203.12: 自社支援のO-Linkにはニュースを出さない
   try{
     var auds=['support'];
     if(orgName==='株式会社アイデム') auds.push('aidem');
@@ -4252,7 +4255,7 @@ function renderSidebar(){
   h+='<div class="sb-divider"></div>';
   {
     var _nu=newsUnreadCount();
-    h+='<div class="sb-item'+(currentGroup==='news'?' active':'')+'" onclick="switchGroup(\'news\')"><span>ニュース等</span>'+(_nu>0?'<span class="sb-badge-new">'+_nu+'</span>':'')+'</div>';
+    if(!_CO_MODE) h+='<div class="sb-item'+(currentGroup==='news'?' active':'')+'" onclick="switchGroup(\'news\')"><span>ニュース等</span>'+(_nu>0?'<span class="sb-badge-new">'+_nu+'</span>':'')+'</div>';
   }
   // ver.20261029.test03: ⚠️書類未提出企業（オープンケア系のみ）
   if(_ksOrgAllowed()){
@@ -10550,6 +10553,7 @@ function _whatsNewCurrentNotifyVersion(){
 
 function checkAndShowWhatsNew(){
   try{
+    if(typeof _CO_MODE!=='undefined' && _CO_MODE) return;   // ver.20261203.12: 自社支援のO-Linkにはアップデートのお知らせを出さない
     if(!WHATS_NEW || !WHATS_NEW.length) return;
     // ver.20260603.07: 通知対象（notify=true）のみで最新判定
     var current = _whatsNewCurrentNotifyVersion();
@@ -10605,6 +10609,7 @@ function openWhatsNewFromToast(){
 
 // 履歴モーダルを開く（手動 or 自動）
 function openWhatsNew(opts){
+  if(typeof _CO_MODE!=='undefined' && _CO_MODE) return;   // ver.20261203.12
   opts = opts || {};
   var bodyEl = document.getElementById('whatsNewBody');
   if(!bodyEl) return;

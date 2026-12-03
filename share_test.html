@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261203.test08: 自社支援のO-Link（所属機関モード）では、ニュースとアップデートのお知らせ（What's New）を出さない。 -->
 <!-- ver.20261203.test07（自社支援 4/4）: 自社支援のO-Linkで、依頼の修正・書類の一覧とPDF表示・通知の確認・お問い合わせ・大房の担当者・ニュースの既読も使えるように（olink_co_* につないだ）。 -->
 <!-- ver.20261203.test07（自社支援 3/4）: 自社支援のO-LinkをDBにつないだ。URLは会社にひもづく（settings olink_co_token_／olink_co_pass_）。案件・依頼は olink_co_* の関数で読む／送る（その会社の自社支援の案件だけ）。会社情報はヒアリングフォームの「自社支援だけ」を表示。送り出し機関情報は出さない。使えない機能は保存したように見せない。 -->
 <!-- ver.20261203.test07（自社支援 2/4）: 自社支援の「会社情報」は支援計画書（1-17号）で聞く内容だけ（支援責任者・別紙の名簿・対応時間・相談方法・言語別詳細・1-17号 標準情報）。基本情報・所在地・連絡先・職業紹介・支援事業所・メール・担当者リスト・変更依頼は出さない。 -->
@@ -836,6 +837,7 @@ body.gp-mode .type-badge{font-size:11px;padding:3px 8px;}
 body.co-mode #nc_supportFee, body.co-mode .co-hide{display:none!important;}
 body.co-mode th.co-fee-th{display:none!important;}
 body.co-mode .ky-roletab{display:none!important;}
+body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
 </style>
 <script>
 /* ver.20261029.01: 背景で押して背景で離したときだけポップアップを閉じる（入力欄内で押して外で離しても閉じない） */
@@ -852,7 +854,7 @@ body.co-mode .ky-roletab{display:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261203.test07</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261203.test08</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -3583,6 +3585,7 @@ function buildRow(c){
 var allNews=[];
 var NEWS_SEEN_KEY='share_news_last_seen_test';
 async function loadNews(){
+  if(_CO_MODE){ allNews=[]; return; }   // ver.20261203.test08: 自社支援のO-Linkにはニュースを出さない
   try{
     var auds=['support'];
     if(orgName==='株式会社アイデム') auds.push('aidem');
@@ -3992,7 +3995,7 @@ function renderSidebar(){
   h+='<div class="sb-divider"></div>';
   {
     var _nu=newsUnreadCount();
-    h+='<div class="sb-item'+(currentGroup==='news'?' active':'')+'" onclick="switchGroup(\'news\')"><span>ニュース等</span>'+(_nu>0?'<span class="sb-badge-new">'+_nu+'</span>':'')+'</div>';
+    if(!_CO_MODE) h+='<div class="sb-item'+(currentGroup==='news'?' active':'')+'" onclick="switchGroup(\'news\')"><span>ニュース等</span>'+(_nu>0?'<span class="sb-badge-new">'+_nu+'</span>':'')+'</div>';
   }
   // ver.20261029.test03: ⚠️書類未提出企業（オープンケア系のみ）
   if(_ksOrgAllowed()){
@@ -10267,6 +10270,7 @@ function _whatsNewCurrentNotifyVersion(){
 
 function checkAndShowWhatsNew(){
   try{
+    if(typeof _CO_MODE!=='undefined' && _CO_MODE) return;   // ver.20261203.test08: 自社支援のO-Linkにはアップデートのお知らせを出さない
     if(!WHATS_NEW || !WHATS_NEW.length) return;
     // ver.20260603.07: 通知対象（notify=true）のみで最新判定
     var current = _whatsNewCurrentNotifyVersion();
@@ -10322,6 +10326,7 @@ function openWhatsNewFromToast(){
 
 // 履歴モーダルを開く（手動 or 自動）
 function openWhatsNew(opts){
+  if(typeof _CO_MODE!=='undefined' && _CO_MODE) return;   // ver.20261203.test08
   opts = opts || {};
   var bodyEl = document.getElementById('whatsNewBody');
   if(!bodyEl) return;
