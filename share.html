@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261203.08: スケジュールで、希望在留資格が特定技能1号の案件は国交省待ちの流れ（国交省申請→国交省 認定→入管書類案内→書類待ち（期限＝申請期限の1ヶ月前）→特定技能1号申請（期限＝特定活動の在留期限の前日）→審査完了→カード交付）にし、「遅れ」は出さない。 -->
+<!-- ver.20261203.07: ［スケジュール］ボタンを申請後の案件（審査中・審査完了・交付）にも出すように。工程に「審査完了」「カード交付」（目安：申請から45日・その14日後）を足し、申請後は申請日と審査完了の目安を表示（遅れの判定は申請前の工程だけ）。スマホ（幅640px未満）は工程を縦に並べて全部見えるように。 -->
 <!-- ver.20261203.06: 【グローバルパートナーズ】一覧の人材詳細・企業詳細の横に［スケジュール］ボタン。押すと「申請までのスケジュール」（企業マイページと同じ計算・同じ見た目）をポップアップで表示。期限に遅れている工程があるとボタンに赤い「！」（点滅）、一覧のステータスの下にも「！◯◯ 遅れ（〜日付・◯日超過）」を出す（押すとスケジュール）。ポップアップの上にも遅れの件数。対象は申請前（雇用条件作成・企業確認／申請人サイン対応／企業押印ご対応・書類収集・申請準備）の案件。 -->
 <!-- ver.20261203.05: 「アイデム拠点」を〇で選ぶ形に（西／東／その他）。 -->
 <!-- ver.20261203.04: 新規案件依頼の「アイデム拠点」を「アイデム東／アイデム西／その他」から選ぶ形に（高育チームは選択肢から外した。値は 東／西／その他）。 -->
@@ -842,7 +844,7 @@ body.gp-mode .type-badge{font-size:11px;padding:3px 8px;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261203.06</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261203.08</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -1664,12 +1666,12 @@ var NOTIF_LABELS={'申請済(番号待)':'申請済（番号待ち）','受付�
 // 軽微な内部変更で通知を出したくない場合は notify: false を指定。履歴モーダルには表示される。
 var WHATS_NEW = [
   {
-    version: 'ver.20261203.06',
+    version: 'ver.20261203.08',
     date: '2026-12-03',
     orgs: ['グローバルパートナーズ'],
     notify: true,
     items: [
-      '📅 一覧の「人材詳細」「企業詳細」の横に<b>［スケジュール］</b>ボタンを追加しました。押すと、その人材の<b>申請までのスケジュール</b>（申請の目標日・各工程の期限）が見られます。',
+      '📅 一覧の「人材詳細」「企業詳細」の横に<b>［スケジュール］</b>ボタンを追加しました（すべての案件）。押すと、その人材の<b>スケジュール</b>（申請の目標日・各工程の期限、申請後は申請日と審査完了・カード交付の目安）が見られます。特定技能1号の案件は、国交省申請→認定→入管書類のご案内→書類のご提出→申請の流れで表示します。',
       '❗ 期限に遅れている工程がある案件は、ボタンに<b style="color:#dc2626;">赤い「！」</b>が付き、ステータスの下にも<b style="color:#dc2626;">「！◯◯ 遅れ」</b>と出ます（押すとスケジュールが開きます）。'
     ]
   },
@@ -2508,12 +2510,40 @@ function _plStage(c){
 // 対象の案件なら {pl, steps, late:遅れている工程の数} を返す
 function _plInfo(c){
   if(!_gpIsGpOrg() || !c) return null;
-  if(_PL_PRE_EXT.indexOf(getExternalStatus(c.status))<0) return null;
-  var pl=_plPlan(c); if(!pl) return null;
-  var today=new Date(); today.setHours(0,0,0,0); var stg=_plStage(c);
-  var steps=[{nm:'案件受領',d:pl.req,done:true},{nm:'ヒアリング・書類アップ',d:pl.hearing,done:stg>=1},{nm:'1-6企業確認',d:pl.kakunin,done:stg>=2},{nm:'サイン返送',d:pl.sign,done:stg>=3},{nm:'押印返送',d:pl.signOuin,done:stg>=4},{nm:'スキャン→申請',d:pl.app,done:stg>=5}];
-  var late=0; steps.forEach(function(s){ s.late=!s.done && s.d && s.d<today; if(s.late) late++; });
-  return {pl:pl, steps:steps, late:late};
+  // ver.20261203.07: すべての案件に出す。申請前＝工程の期限（遅れを判定）／申請後＝申請日・審査完了とカード交付の目安
+  // ver.20261203.08: 希望在留資格が特定技能1号＝国交省の認定待ちの流れ（国交省申請→認定→入管書類案内→書類待ち→申請）。国交省待ちなので「遅れ」は出さない
+  if(String(c.residenceStatus||'').indexOf('特定技能1号')>=0) return _plInfoT1(c);
+  var ext=getExternalStatus(c.status), pre=(_PL_PRE_EXT.indexOf(ext)>=0);
+  var stg=pre?_plStage(c):(ext==='審査中'?5:(ext==='審査完了(受取対応中)'?6:7));
+  var pl=_plPlan(c)||{req:_ksParse(c.requestDate),compressed:false};
+  var today=new Date(); today.setHours(0,0,0,0);
+  var appActual=_ksParse(c.receiptDate), appD=appActual||pl.app||null;
+  var shinsa=appD?_ksAdd(appD,45):null, card=shinsa?_ksAdd(shinsa,14):null;
+  var steps=[{nm:'案件受領',d:pl.req,done:true},{nm:'ヒアリング・書類アップ',d:pl.hearing,done:stg>=1},{nm:'1-6企業確認',d:pl.kakunin,done:stg>=2},{nm:'サイン返送',d:pl.sign,done:stg>=3},{nm:'押印返送',d:pl.signOuin,done:stg>=4},
+    {nm:'スキャン→申請',d:appD,done:stg>=5,actual:!!appActual},{nm:'審査完了',d:shinsa,done:stg>=6,guide:true},{nm:'カード交付',d:card,done:stg>=7,guide:true}];
+  if(!pre) for(var q=1;q<=4;q++) steps[q].d=null; // 申請後は、申請前の工程の予定日を出さない（実際の申請日と食い違うため）
+  var late=0; steps.forEach(function(s){ s.late=pre && !s.guide && !s.done && s.d && s.d<today; if(s.late) late++; });
+  return {pl:pl, steps:steps, late:late, pre:pre, appActual:appActual, appD:appD, shinsa:shinsa, stg:stg};
+}
+function _plInfoT1(c){
+  var ext=getExternalStatus(c.status), pre=(_PL_PRE_EXT.indexOf(ext)>=0), st=String(c.status||'');
+  var post=!pre, stg=post?(ext==='審査中'?5:(ext==='審査完了(受取対応中)'?6:7)):0;
+  var k=String(c.kokkoStatus||''), kApplied=(_KS_KOKKO_APPLIED_G.indexOf(k)>=0)||post, kDone=(k==='完了(許可済)')||post;
+  var annai=post||/書類待ち|サイン|押印|スキャン|★申請|企業書類作成/.test(st);
+  var docs=post||/スキャン|★申請/.test(st);
+  var exp=_ksParse(c.expire), dl=exp?_ksAdd(exp,-1):null, docDue=dl?_ksAddM(dl,-1):null;
+  var appActual=_ksParse(c.receiptDate), appD=appActual||dl;
+  var shinsa=appActual?_ksAdd(appActual,45):null, card=shinsa?_ksAdd(shinsa,14):null;
+  var steps=[
+    {nm:'国交省申請',txt:kApplied?'申請済み':'準備中',done:kApplied},
+    {nm:'国交省 認定',txt:kDone?'認定済み':'審査 約3ヶ月',done:kDone},
+    {nm:'入管書類案内',txt:annai?'':'認定後',done:annai},
+    {nm:'書類待ち',d:docDue,done:docs,lbl:'期限 '},
+    {nm:'特定技能1号申請',d:appD,done:post,actual:!!appActual,lbl:'期限 '},
+    {nm:'審査完了',d:shinsa,done:stg>=6,guide:true},
+    {nm:'カード交付',d:card,done:stg>=7,guide:true}];
+  steps.forEach(function(x){ x.late=false; });
+  return {t1:true, steps:steps, late:0, pre:pre, appActual:appActual, shinsa:shinsa, stg:stg, kokko:k, dl:dl, docDue:docDue, kDone:kDone, pl:{}};
 }
 function _planBtn(c){
   if(_gpIsGpOrg()) _plLoad();
@@ -2538,24 +2568,51 @@ function openPlanModal(caseId){
   var c=null; for(var i=0;i<allCases.length;i++){ if(allCases[i].id===caseId){ c=allCases[i]; break; } }
   var I=_plInfo(c); if(!I) return;
   var pl=I.pl, steps=I.steps, cur=-1; for(var k=0;k<steps.length;k++){ if(!steps[k].done){ cur=k; break; } }
+  var today=new Date(); today.setHours(0,0,0,0);
+  var md=function(d){ return d?((d.getMonth()+1)+'/'+d.getDate()):'—'; };
   var h='';
   if(I.late) h+='<div style="display:flex;align-items:center;gap:10px;background:#fef2f2;border:1.5px solid #fca5a5;border-radius:10px;padding:10px 14px;margin:0 0 10px;"><span style="flex:none;width:28px;height:28px;border-radius:50%;background:#dc2626;color:#fff;font-size:17px;font-weight:900;display:flex;align-items:center;justify-content:center;animation:plPulse 1.4s ease-in-out infinite;">!</span><div style="font-size:13px;font-weight:900;color:#b91c1c;">期限に遅れている工程が '+I.late+'件 あります</div></div>';
-  h+='<div style="font-size:13px;font-weight:800;color:#0f2040;margin:0 0 8px;padding-bottom:5px;border-bottom:2px solid #e2e8f0;">📅 申請までのスケジュール</div>';
-  h+='<div style="font-size:12px;color:#1c3d6e;background:#eef4fd;border:1px solid #b9d0ee;border-radius:10px;padding:8px 12px;margin:4px 0 10px;line-height:1.6;">🎯 申請の目標日：<b>'+_ksFmtY(pl.app)+'</b>'+(pl.compressed?'<br><span style="color:#b45309;font-weight:700;">在留期限が近いため、在留期限の2週間前に申請できるよう各工程を前倒ししています。</span>':'')+'</div>';
-  h+='<div style="overflow-x:auto;margin:4px 0 10px;"><div style="display:flex;align-items:flex-start;min-width:420px;">';
+  h+='<div style="font-size:13px;font-weight:800;color:#0f2040;margin:0 0 8px;padding-bottom:5px;border-bottom:2px solid #e2e8f0;">📅 '+(I.t1?'特定技能1号 ':'')+'申請までのスケジュール</div>';
+  var box='';
+  if(I.t1 && I.pre){
+    box=(I.kDone?'🏗 国交省の受入計画は<b>認定済み</b>です。入管の書類をご案内・収集しています。':'🏗 国交省の受入計画の<b>認定を待っています</b>（現在：'+esc(I.kokko||'準備中')+'）。認定のあと、入管の書類をご案内します。')
+      +(I.dl?'<br>📮 特定技能1号の申請期限：<b>'+_ksFmtY(I.dl)+'</b>（特定活動の在留期限の前日）':'')
+      +(I.docDue?'<br>📄 書類の提出期限：<b>'+_ksFmtY(I.docDue)+'</b>（申請期限の1ヶ月前）':'');
+  } else if(I.pre){
+    box=pl.app?('🎯 申請の目標日：<b>'+_ksFmtY(pl.app)+'</b>'+(pl.compressed?'<br><span style="color:#b45309;font-weight:700;">在留期限が近いため、在留期限の2週間前に申請できるよう各工程を前倒ししています。</span>':'')):'🎯 申請の目標日：—（案件受領日・在留期限が入ると表示されます）';
+  } else {
+    box=(I.appActual?'📮 申請日：<b>'+_ksFmtY(I.appActual)+'</b>':'📮 申請済み')
+      +(I.stg===5&&I.shinsa?'<br>審査完了の目安：<b>'+_ksFmtY(I.shinsa)+'</b>ごろ（申請から30〜45日。入管の審査によります）':'')
+      +(I.stg===6?'<br>審査が完了しました。在留カードの受け取り・交付の手続き中です。':'')
+      +(I.stg>=7?'<br>在留カード（認定証）の交付まで完了しました。':'');
+  }
+  h+='<div style="font-size:12px;color:#1c3d6e;background:#eef4fd;border:1px solid #b9d0ee;border-radius:10px;padding:8px 12px;margin:4px 0 10px;line-height:1.6;">'+box+'</div>';
+  var narrow=(window.innerWidth||1000)<640;
   steps.forEach(function(s2,k){
     var late=s2.late, isCur=(k===cur);
     var col=s2.done?'#16a34a':late?'#dc2626':isCur?'#2563eb':'#cbd5e1', mark=s2.done?'✓':late?'!':'';
     var txtCol=s2.done?'#166534':late?'#b91c1c':isCur?'#1d4ed8':'#94a3b8';
-    h+='<div style="display:flex;flex-direction:column;align-items:center;width:70px;flex:none;">'
-      +'<div style="width:24px;height:24px;border-radius:50%;background:'+(s2.done||late?col:'#fff')+';border:2.5px solid '+col+';color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;'+(late?'animation:plPulse 1.4s ease-in-out infinite;':'')+'">'+mark+'</div>'
-      +'<div style="font-size:10.5px;font-weight:'+(isCur||late?'900':'700')+';color:'+txtCol+';margin-top:4px;text-align:center;line-height:1.3;">'+s2.nm+'</div>'
-      +'<div style="font-size:10px;color:'+(late?'#b91c1c':'#94a3b8')+';font-weight:700;text-align:center;">'+(s2.d?((k===0?'':'〜')+(s2.d.getMonth()+1)+'/'+s2.d.getDate()):'—')+(late?'<br>⚠遅れ':'')+'</div></div>';
-    if(k<steps.length-1) h+='<div style="flex:1;min-width:10px;height:2.5px;background:'+(s2.done?'#16a34a':'#e2e8f0')+';margin-top:11px;"></div>';
+    var dTxt=(s2.txt!=null)?s2.txt:(s2.d?((k===0||s2.actual?'':(s2.guide?'目安 ':(s2.lbl||'〜')))+md(s2.d)):(s2.done?'':'—'));
+    var dot='<div style="flex:none;width:24px;height:24px;border-radius:50%;background:'+(s2.done||late?col:'#fff')+';border:2.5px solid '+col+';color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;'+(late?'animation:plPulse 1.4s ease-in-out infinite;':'')+(isCur&&!late?'box-shadow:0 0 0 3px #dbeafe;':'')+'">'+mark+'</div>';
+    if(narrow){
+      if(k===0) h+='<div style="margin:4px 0 10px;">';
+      h+='<div style="display:flex;align-items:center;gap:10px;padding:6px 4px;'+(late?'background:#fef2f2;border-radius:8px;':'')+'">'+dot
+        +'<div style="flex:1;font-size:13px;font-weight:'+(isCur||late?'900':'700')+';color:'+txtCol+';">'+s2.nm+'</div>'
+        +'<div style="font-size:12px;font-weight:800;color:'+(late?'#b91c1c':'#64748b')+';white-space:nowrap;">'+dTxt+(late?' ⚠遅れ':'')+'</div></div>';
+      if(k<steps.length-1) h+='<div style="width:2.5px;height:10px;background:'+(s2.done?'#16a34a':'#e2e8f0')+';margin-left:15px;"></div>';
+      if(k===steps.length-1) h+='</div>';
+    } else {
+      if(k===0) h+='<div style="overflow-x:auto;margin:4px 0 10px;"><div style="display:flex;align-items:flex-start;min-width:560px;">';
+      h+='<div style="display:flex;flex-direction:column;align-items:center;width:66px;flex:none;">'+dot
+        +'<div style="font-size:10.5px;font-weight:'+(isCur||late?'900':'700')+';color:'+txtCol+';margin-top:4px;text-align:center;line-height:1.3;">'+s2.nm+'</div>'
+        +'<div style="font-size:10px;color:'+(late?'#b91c1c':'#94a3b8')+';font-weight:700;text-align:center;">'+dTxt+(late?'<br>⚠遅れ':'')+'</div></div>';
+      if(k<steps.length-1) h+='<div style="flex:1;min-width:8px;height:2.5px;background:'+(s2.done?'#16a34a':'#e2e8f0')+';margin-top:11px;"></div>';
+      if(k===steps.length-1) h+='</div></div>';
+    }
   });
-  h+='</div></div><div style="font-size:10.5px;color:#94a3b8;">🟢完了　🔵現在の工程　🔴期限に遅れています。押印のご返送後、スキャン書類ができた日に申請します。受領日から'+_plRules().applyBiz+'営業日で申請できるように逆算しています。</div>';
+  h+='<div style="font-size:10.5px;color:#94a3b8;">'+(I.t1?'🟢完了　🔵現在の工程。国交省の認定のあとに入管の書類をご案内します（発行から3ヶ月以内の書類が必要なため）。審査完了・カード交付は目安です。':'🟢完了　🔵現在の工程　🔴期限に遅れています。押印のご返送後、スキャン書類ができた日に申請します。受領日から'+_plRules().applyBiz+'営業日で申請できるように逆算しています。審査完了・カード交付は目安です。')+'</div>';
   var html='<div id="planModal" onclick="if(event.target.id===\'planModal\')closePlanModal();" style="position:fixed;inset:0;background:rgba(15,32,64,.55);z-index:600;display:flex;align-items:flex-start;justify-content:center;padding:60px 16px;overflow:auto;">'
-    +'<div style="background:#fff;border-radius:16px;max-width:620px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:22px 24px;position:relative;">'
+    +'<div style="background:#fff;border-radius:16px;max-width:680px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:22px 24px;position:relative;">'
     +'<button onclick="closePlanModal()" style="position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:10px;border:none;background:#f1f5f9;color:#475569;font-size:18px;cursor:pointer;">×</button>'
     +'<div style="font-size:19px;font-weight:900;color:#0f2040;padding-right:40px;">'+esc(c.applicant||'')+'</div>'
     +'<div style="font-size:12px;color:#64748b;margin:2px 0 14px;">'+esc(c.company||'')+'</div>'
