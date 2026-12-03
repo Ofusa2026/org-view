@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261203.15: 新規案件依頼の「⑤ 請求先」を、【オープンケア協同組合・グローバルパートナーズ】では出さないようにした（備考が⑤に繰り上がり、使い方の案内からも外す）。請求先は「所属機関（②の会社名）」に固定して送る。intake_requests.billing は {to:company, name:会社名, fixed:true}。_NC_BILL_COMPANY_FIXED_ORGS で追加できる -->
 <!-- ver.20261203.14: 新規案件依頼の「⑤ 請求先」で所属機関あてのとき、請求書の送付先メールを［＋ TOを追加］［＋ CCを追加］で何件でも足せるように（1件目のTOは今までどおり必須、足した分は任意・形だけチェック）。intake_requests.billing に to_more（追加のTO）・cc（CC）の配列で保存し、確認画面・控えのメール・送信した依頼の請求先表示にも出す。郵送のときは出さない -->
 <!-- ver.20261203.13: 自社支援のO-Link（所属機関モード）の新規案件依頼で「案件名」欄を出さない（確認画面も）。案件名は裏で自動作成して送る（作れないときは会社名）。あわせて、メール宛先（TO/CC）と案件担当者の欄も出さず空で送る。登録支援機関のO-Linkは今までどおり。 -->
 <!-- ver.20261203.12: 自社支援のO-Link（所属機関モード）では、ニュースとアップデートのお知らせ（What's New）を出さない。 -->
@@ -856,7 +857,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261203.14</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261203.15</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -11300,6 +11301,9 @@ var _NC_BILL_POST_ORGS=['株式会社バンブーコネクト','株式会社GTN�
 var _NC_BILL_AGENCY_FIXED_ORGS=['中央キャリアネット株式会社','株式会社トラスト','株式会社ランファー'];   // ver.20261203.03: 請求先を「登録支援機関（自社）」に固定する機関（選び直せない）
 function _ncBillFixedAgency(){ var o=_ncAeNormCo(String(orgName||'').replace(/[（(]旧[^）)]*[）)]/g,''));   // 「（旧：〇〇）」は外して比べる
   return !!o && !_ncBillOff() && _NC_BILL_AGENCY_FIXED_ORGS.some(function(n){ return _ncAeNormCo(n)===o; }); }
+var _NC_BILL_COMPANY_FIXED_ORGS=['オープンケア協同組合','グローバルパートナーズ'];   // ver.20261203.15: 請求先を出さず「所属機関」に固定する機関（機関名の前方一致）
+function _ncBillFixedCompany(){ var o=String(orgName||'').replace(/^\s+/,''); try{ if(_isAidemViewer()) return false; }catch(_){}
+  return !!o && _NC_BILL_COMPANY_FIXED_ORGS.some(function(n){ return o.indexOf(n)===0; }); }
 function _ncBillPostOrg(){ var o=_ncAeNormCo(orgName); return !!o && _NC_BILL_POST_ORGS.some(function(n){ return _ncAeNormCo(n)===o; }); }
 function _ncBillIsPost(){ if(!_ncBillPostOrg()) return false; var r=document.querySelector('input[name="nc_billSend"]:checked'); return !!r && r.value==='post'; }   // ver.20261203.02: 送り方（メール／郵送）
 function _ncBillSetSend(v){ document.querySelectorAll('input[name="nc_billSend"]').forEach(function(x){ x.checked=(x.value===(v==='post'?'post':'mail')); }); }
@@ -11357,6 +11361,7 @@ function _ncBillMoreSet(toArr, ccArr){
 function _ncBillCollect(){
   if(_ncBillOff()) return null;
   if(_ncBillFixedAgency()) return {to:'agency', name:orgName||'', fixed:true};   // ver.20261203.03: 登録支援機関に固定
+  if(_ncBillFixedCompany()) return {to:'company', name:_ncV('nc_company')||'', fixed:true};   // ver.20261203.15: 所属機関に固定（欄は出さない）
   var to=_ncBillTo(); if(!to) return null;
   var o={to:to};
   if(to==='agency') o.name=orgName||'';
@@ -11406,7 +11411,7 @@ function _ncBillText(b){
 function _ncBillSync(){
   var $=function(id){ return document.getElementById(id); };
   // ver.20261202.01: 申請人（本人）の選択肢（明光×ペッパーだけ）。自分で選び直していなければ最初から選ぶ
-  var _off=_ncBillOff();
+  var _off=_ncBillOff() || _ncBillFixedCompany();   // ver.20261203.15: 所属機関に固定の機関も⑤を出さない
   if(_off && !window._ncBillOffDone){   // 請求先を使わない機関：番号を詰め、使い方の案内からも外す
     window._ncBillOffDone=true;
     if($('nc_remarksNo')) $('nc_remarksNo').textContent='5';
@@ -12027,7 +12032,7 @@ function _ncAiApply(d){
   }
   // ver.20261202.02: 請求先（空いているときだけ・自分で選んだものは変えない）
   try{
-    if(!_ncBillOff() && (c.billTo==='company' || c.billTo==='agency') && (!_ncBillTo() || !window._ncBillTouched)){
+    if(!_ncBillOff() && !_ncBillFixedCompany() && (c.billTo==='company' || c.billTo==='agency') && (!_ncBillTo() || !window._ncBillTouched)){
       document.querySelectorAll('input[name="nc_billTo"]').forEach(function(x){ x.checked=(x.value===c.billTo); });
       window._ncBillTouched=true;
       if(c.billTo==='company'){
@@ -13008,7 +13013,7 @@ function _ncPrecheckAll(){
   if(isAidem && _ncV('nc_aidemBranch')==='東' && !_ncV('nc_clientStaff') && !_ncV('nc_clientStaff2')) add($('nc_clientStaff'),'案件担当者');
   // ver.20261202.01: 請求先
   var _bt=_ncBillTo();
-  if(_ncBillOff()){}
+  if(_ncBillOff() || _ncBillFixedCompany()){}   // ver.20261203.15
   else if(!_bt) add($('nc_billOpts'),'請求先');
   else if(_bt==='company'){ if(!_ncV('nc_billName')) add($('nc_billName'),'請求書の宛名'); var _be=_ncV('nc_billEmail'); if(_ncBillIsPost()){ if(!_ncV('nc_billAddr')) add($('nc_billAddr'),'請求書の送付先住所'); } else if(!_be) add($('nc_billEmail'),'請求書の送付先メール'); if(_be && !_ncBillIsPost() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(_be)) add($('nc_billEmail'),'請求書の送付先メールの形'); if(!_ncBillIsPost()) _ncBillMoreInputs().forEach(function(_mi){ var _mv=String(_mi.value||'').trim(); if(_mv && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(_mv)) add(_mi,'請求書の送付先メール（追加の'+(_mi.parentNode.dataset.kind==='cc'?'CC':'TO')+'）の形'); }); }
   var sf=_CO_MODE?'0':_ncV('nc_supportFee').replace(/[,，円\s]/g,'');
