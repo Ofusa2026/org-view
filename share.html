@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261203.03: 新規案件依頼の「⑤ 請求先」を、【中央キャリアネット・トラスト（旧Bizダイニング）・ランファー】は「登録支援機関（自社）」に固定（ほかの選択肢・いつもの請求先を出さない。_NC_BILL_AGENCY_FIXED_ORGS で追加できる）。intake_requests.billing は {to:agency, fixed:true} -->
 <!-- ver.20261203.02: バンブーコネクトの請求先（所属機関）は送り方を選ぶ形に。既定は「メール」（送付先メール必須・住所欄なし）、送り方は請求先の入力欄のいちばん上で選ぶ。「郵送」を選んだときだけ送付先住所（必須）・郵便番号（任意）を出し、送付先メールの欄は出さない（保存もしない）。billing.send='post' で保存 -->
 <!-- ver.20261203.01: 新規案件依頼の「⑤ 請求先」で所属機関を選んだとき、【株式会社バンブーコネクトだけ】請求書の送付先住所（必須）と郵便番号（任意・7けたで住所を自動入力）を入れる欄を出し、送付先メールは任意にした（ほかの機関は今までどおりメール必須・住所欄なし。_NC_BILL_POST_ORGS で追加できる）。intake_requests.billing に zip / addr で保存し、確認画面・控えのメール・送信した依頼の請求先表示にも出す -->
 <!-- ver.20261202.02: 新規案件依頼の使いやすさ。①画面を開いたままで新しい版が出ていたら、依頼を開いた時・送る前に「再読み込みしてください」を出す（入力中の内容は下書きに残す）②請求書の送付先メールに今回のTOのアドレスを提案（「今回のTO」）③⑤ 請求先に「迷ったら」の一言 ④AIで読み取って入力で請求先（宛先・宛名・担当・送付先メール）も入れる（intake-ai-read v6）。 -->
@@ -838,7 +839,7 @@ body.gp-mode .type-badge{font-size:11px;padding:3px 8px;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261203.02</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261203.03</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -1277,7 +1278,7 @@ body.gp-mode .type-badge{font-size:11px;padding:3px 8px;}
             大房行政書士法人から、②の会社のご担当者（TOの宛先）へ請求先を確認します。決まるまで、大房では「請求先 確認中」として扱い、決まったら「送信した依頼」に請求先が出ます。
             <div id="nc_billMailDraft" style="display:none;margin-top:8px;"></div>
           </div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:11px;color:#475569;">
+          <div id="nc_billDefRow" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:11px;color:#475569;">
             <label for="nc_billDefSel" style="font-weight:700;">いつもの請求先</label>
             <select id="nc_billDefSel" class="nc-select" style="width:auto;min-width:180px;font-size:12px;padding:4px 8px;" onchange="_ncBillSaveDefault(this.value)">
               <option value="">決めない（毎回選ぶ）</option>
@@ -10934,6 +10935,9 @@ function _ncPickAddr(rawEnc, kind){
 // ver.20261202.01: 申請人（本人）あてを出す組み合わせ（登録支援機関名 × 所属機関名。名前は空白・（株）を無視して比べる）
 var _NC_BILL_APPLICANT_RULES=[{org:'株式会社明光キャリアパートナーズ', company:'株式会社ペッパーフードサービス'}];
 var _NC_BILL_POST_ORGS=['株式会社バンブーコネクト'];   // ver.20261203.01: 所属機関あての請求書を郵送する機関（住所必須・メール任意）
+var _NC_BILL_AGENCY_FIXED_ORGS=['中央キャリアネット株式会社','株式会社トラスト','株式会社ランファー'];   // ver.20261203.03: 請求先を「登録支援機関（自社）」に固定する機関（選び直せない）
+function _ncBillFixedAgency(){ var o=_ncAeNormCo(String(orgName||'').replace(/[（(]旧[^）)]*[）)]/g,''));   // 「（旧：〇〇）」は外して比べる
+  return !!o && !_ncBillOff() && _NC_BILL_AGENCY_FIXED_ORGS.some(function(n){ return _ncAeNormCo(n)===o; }); }
 function _ncBillPostOrg(){ var o=_ncAeNormCo(orgName); return !!o && _NC_BILL_POST_ORGS.some(function(n){ return _ncAeNormCo(n)===o; }); }
 function _ncBillIsPost(){ if(!_ncBillPostOrg()) return false; var r=document.querySelector('input[name="nc_billSend"]:checked'); return !!r && r.value==='post'; }   // ver.20261203.02: 送り方（メール／郵送）
 function _ncBillSetSend(v){ document.querySelectorAll('input[name="nc_billSend"]').forEach(function(x){ x.checked=(x.value===(v==='post'?'post':'mail')); }); }
@@ -10972,6 +10976,7 @@ function _ncBillTo(){ var r=document.querySelector('input[name="nc_billTo"]:chec
 function _ncBillMethod(){ var r=document.querySelector('input[name="nc_billMethod"]:checked'); return r?r.value:''; }
 function _ncBillCollect(){
   if(_ncBillOff()) return null;
+  if(_ncBillFixedAgency()) return {to:'agency', name:orgName||'', fixed:true};   // ver.20261203.03: 登録支援機関に固定
   var to=_ncBillTo(); if(!to) return null;
   var o={to:to};
   if(to==='agency') o.name=orgName||'';
@@ -11049,6 +11054,13 @@ function _ncBillSync(){
       if(_apOk && _apR && !_apR.checked){ var _c2=_ncBillTo(); if(!_c2 || _c2===_ncBillDefault) _apR.checked=true; }
     }
   }
+  // ver.20261203.03: 請求先を登録支援機関に固定する機関は、ほかの選択肢を出さない
+  var _fx=_ncBillFixedAgency();
+  if(_fx) document.querySelectorAll('input[name="nc_billTo"]').forEach(function(x){ x.checked=(x.value==='agency'); });
+  document.querySelectorAll('input[name="nc_billTo"]').forEach(function(x){ if(x.value!=='agency' && x.value!=='applicant'){ var lb=x.closest('label'); if(lb) lb.style.display=_fx?'none':''; } });
+  if(_fx && _apEl) _apEl.style.display='none';
+  if($('nc_billGuide')) $('nc_billGuide').style.display=_fx?'none':'';
+  if($('nc_billDefRow')) $('nc_billDefRow').style.display=_fx?'none':'flex';
   var _pvo=_off?null:_ncBillPrevOfusa();
   if($('nc_billPrevBadge')) $('nc_billPrevBadge').style.display=_pvo?'':'none';
   if($('nc_billUnkSub')) $('nc_billUnkSub').textContent=_pvo?('前回会社から回答あり：'+[_pvo.person,_pvo.email].filter(Boolean).join('・')):'宛名・送付先は大房が会社に確認';
@@ -11100,6 +11112,7 @@ function _ncBillPickMail(eEnc,pEnc){
 // 同じ会社の前回の依頼・売シスの請求実績から提案
 function _ncBillHintRefresh(){
   var box=document.getElementById('nc_billHint'); if(!box) return;
+  if(_ncBillFixedAgency()){ box.innerHTML='<div style="padding:7px 12px;background:#f0fdf4;border:1px solid #86efac;border-radius:8px;color:#166534;font-size:11.5px;line-height:1.6;margin-bottom:6px;">🔒 申請費用の請求書は、<b>登録支援機関（'+esc(orgName||'自社')+'）あて</b>に固定です。</div>'; return; }   // ver.20261203.03
   var co=_ncV('nc_company'), nco=_ncAeNormCo(co), h='';
   if(nco){
     var edit=window._ncEditIds||[], last=null;
