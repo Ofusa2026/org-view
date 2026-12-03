@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261203.05: 「アイデム拠点」を〇で選ぶ形に（西／東／その他）。 -->
+<!-- ver.20261203.04: 新規案件依頼の「アイデム拠点」を「アイデム東／アイデム西／その他」から選ぶ形に（高育チームは選択肢から外した。値は 東／西／その他）。 -->
 <!-- ver.20261203.03: 新規案件依頼の「⑤ 請求先」を、【中央キャリアネット・トラスト（旧Bizダイニング）・ランファー】は「登録支援機関（自社）」に固定（ほかの選択肢・いつもの請求先を出さない。_NC_BILL_AGENCY_FIXED_ORGS で追加できる）。intake_requests.billing は {to:agency, fixed:true} -->
 <!-- ver.20261203.02: バンブーコネクトの請求先（所属機関）は送り方を選ぶ形に。既定は「メール」（送付先メール必須・住所欄なし）、送り方は請求先の入力欄のいちばん上で選ぶ。「郵送」を選んだときだけ送付先住所（必須）・郵便番号（任意）を出し、送付先メールの欄は出さない（保存もしない）。billing.send='post' で保存 -->
 <!-- ver.20261203.01: 新規案件依頼の「⑤ 請求先」で所属機関を選んだとき、【株式会社バンブーコネクトだけ】請求書の送付先住所（必須）と郵便番号（任意・7けたで住所を自動入力）を入れる欄を出し、送付先メールは任意にした（ほかの機関は今までどおりメール必須・住所欄なし。_NC_BILL_POST_ORGS で追加できる）。intake_requests.billing に zip / addr で保存し、確認画面・控えのメール・送信した依頼の請求先表示にも出す -->
@@ -839,7 +841,7 @@ body.gp-mode .type-badge{font-size:11px;padding:3px 8px;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261203.03</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261203.05</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -1064,12 +1066,18 @@ body.gp-mode .type-badge{font-size:11px;padding:3px 8px;}
                   </select>
                 </td>
                 <td id="nc_branchTd">
-                  <select class="nc-select" id="nc_aidemBranch" onchange="_onAidemBranchChange()">
+                  <!-- ver.20261203.05: 拠点は〇で選ぶ（西／東／その他）。値は下の隠しselectに入れる（下書き・確認画面・送信はこれまでどおり nc_aidemBranch を読む） -->
+                  <select class="nc-select" id="nc_aidemBranch" onchange="_onAidemBranchChange()" style="display:none;">
                     <option value="">-- 選択 --</option>
-                    <option value="東">東</option>
-                    <option value="西">西</option>
-                    <option value="高育チーム">高育チーム</option>
+                    <option value="西">アイデム西</option>
+                    <option value="東">アイデム東</option>
+                    <option value="その他">その他</option>
                   </select>
+                  <div class="nc-radio-group" id="nc_aidemBranchRadios">
+                    <label class="nc-radio-btn"><input type="radio" name="nc_aidemBranchR" value="西" onchange="_ncBranchPick(this.value)"> <span>西</span></label>
+                    <label class="nc-radio-btn"><input type="radio" name="nc_aidemBranchR" value="東" onchange="_ncBranchPick(this.value)"> <span>東</span></label>
+                    <label class="nc-radio-btn"><input type="radio" name="nc_aidemBranchR" value="その他" onchange="_ncBranchPick(this.value)"> <span>その他</span></label>
+                  </div>
                 </td>
                 <td>
                   <div id="nc_clientStaffField">
@@ -1654,6 +1662,15 @@ var NOTIF_LABELS={'申請済(番号待)':'申請済（番号待ち）','受付�
 // 新バージョン初見時に右上トーストで通知（localStorage 'share_last_seen_version' で記録）。
 // 軽微な内部変更で通知を出したくない場合は notify: false を指定。履歴モーダルには表示される。
 var WHATS_NEW = [
+  {
+    version: 'ver.20261203.05',
+    date: '2026-12-03',
+    audience: 'aidem',
+    notify: true,
+    items: [
+      '📝 新規案件依頼の<b>「アイデム拠点」</b>を、<b>〇で選ぶ形</b>にしました（<b>西／東／その他</b>・必須）。'
+    ]
+  },
   {
     version: 'ver.20261202.01',
     date: '2026-12-02',
@@ -6103,7 +6120,7 @@ function renderIntakes(){
     h+='<div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;margin-bottom:12px;">';
     h+='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">';
     h+='<div style="min-width:0;"><div style="font-size:14px;font-weight:800;color:#0f2040;">'+esc(g.case_name_now||g.case_name||'(案件名なし)')+'</div>';
-    h+='<div style="font-size:11px;color:#64748b;margin-top:3px;">'+esc(g.company||'')+(g.app_type?'　/　'+esc(g.app_type):'')+(g.aidem_branch?'　/　拠点:'+esc(g.aidem_branch):'')+(g.client_staff?'　/　案件担当者:'+esc(g.client_staff):'')+(g.toritsugisha?'　/　取次:'+esc(g.toritsugisha):'')+(g.sales_partner?'　/　パートナー:'+esc(g.sales_partner):'')+(g.accept_exp?'　/　受入れ経験:'+esc(g.accept_exp):'')+'　/　委託費:'+_intakeFee(g.support_fee)+'</div></div>';
+    h+='<div style="font-size:11px;color:#64748b;margin-top:3px;">'+esc(g.company||'')+(g.app_type?'　/　'+esc(g.app_type):'')+(g.aidem_branch?'　/　拠点:'+esc(_aidemBranchLabel(g.aidem_branch)):'')+(g.client_staff?'　/　案件担当者:'+esc(g.client_staff):'')+(g.toritsugisha?'　/　取次:'+esc(g.toritsugisha):'')+(g.sales_partner?'　/　パートナー:'+esc(g.sales_partner):'')+(g.accept_exp?'　/　受入れ経験:'+esc(g.accept_exp):'')+'　/　委託費:'+_intakeFee(g.support_fee)+'</div></div>';
     h+='<div style="text-align:right;flex-shrink:0;">'
       +'<div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;">'
       +'<button onclick="copyIntakeLineText('+gi+',this)" title="この依頼のLINE報告用テキストをコピーします" style="padding:3px 11px;border-radius:999px;font-size:11px;font-weight:800;background:#fff;color:#15803d;border:1px solid #86efac;cursor:pointer;white-space:nowrap;line-height:1.5;">テキスト</button>'
@@ -11743,6 +11760,7 @@ function openNewCaseModal(){
   // ver.20260525.03: 「使用する支援事業所」は拠点から自動マッピングするため削除
   var brEl=document.getElementById('nc_aidemBranch');
   if(brEl) brEl.value='';
+  try{ _ncBranchSyncRadios(); }catch(_){}   // ver.20261203.05
   var cstEl=document.getElementById('nc_clientStaff');
   if(cstEl) cstEl.value='';
   var cstEl2=document.getElementById('nc_clientStaff2');
@@ -12617,7 +12635,7 @@ function _ncPrecheckAll(){
     [['nc_senddashiName','送り出し機関の氏名又は名称'],['nc_senddashiCountry','送り出し機関の所在国'],['nc_senddashiTel','送り出し機関の電話番号'],['nc_senddashiAddress','送り出し機関の所在地'],['nc_senddashiPayer','送り出し機関に支払った人']].forEach(function(a){ if(!_ncV(a[0])) add($(a[0]),a[1]); });
     var amt=_ncV('nc_senddashiAmount').replace(/[,，円\s]/g,''); if(!/^\d+$/.test(amt)) add($('nc_senddashiAmount'),'送り出し機関への金額（数字。支払なしなら 0）');
   }
-  if(isAidem && !_ncV('nc_aidemBranch')) add($('nc_aidemBranch'),'アイデム拠点');
+  if(isAidem && !_ncV('nc_aidemBranch')) add($('nc_aidemBranchRadios')||$('nc_aidemBranch'),'アイデム拠点（西／東／その他）');   // ver.20261203.05: 〇の枠に赤枠
   if(isAidem && _ncV('nc_aidemBranch')==='東' && !_ncV('nc_clientStaff') && !_ncV('nc_clientStaff2')) add($('nc_clientStaff'),'案件担当者');
   // ver.20261202.01: 請求先
   var _bt=_ncBillTo();
@@ -12955,6 +12973,8 @@ function showNcError(msg){
   setTimeout(function(){ if(toast && toast.parentNode) toast.parentNode.removeChild(toast); }, 4500);
 }
 
+// ver.20261203.04: 拠点の表示名（値は 東／西／その他 のまま。過去の「高育チーム」もそのまま表示）
+function _aidemBranchLabel(v){ return v==='東'?'アイデム東':(v==='西'?'アイデム西':(v||'')); }
 // ver.20260525.03: アイデム拠点 → 使用する支援事業所の自動マッピング
 //   東 / 高育チーム → 株式会社アイデム（東京都新宿区）
 //   西            → 株式会社アイデムパート・グローバル人材紹介チーム（大阪府大阪市西区）
@@ -12999,7 +13019,20 @@ function _assignAidemStaff(caseName, desiredStatus, currentStatus, aidemBranch){
 
 // ver.20260525.02: アイデム拠点変更時 → 「東」のみ担当者欄を表示・必須。それ以外は完全非表示
 // ver.20260615.test10: 担当者欄は拠点に関係なく常時表示（一覧から選択可）。必須マークは「東」のときのみ。値はクリアしない
+// ver.20261203.05: 〇（ラジオ）で選んだ拠点を隠しselectへ入れる／selectの値を〇に写す
+function _ncBranchPick(v){
+  var sel=document.getElementById('nc_aidemBranch'); if(!sel) return;
+  sel.value=v||'';
+  var g=document.getElementById('nc_aidemBranchRadios'); if(g) g.classList.remove('nc-err-mark');
+  sel.classList.remove('nc-err-mark');
+  _onAidemBranchChange();
+}
+function _ncBranchSyncRadios(){
+  var v=(document.getElementById('nc_aidemBranch')||{}).value||'';
+  document.querySelectorAll('input[name="nc_aidemBranchR"]').forEach(function(x){ x.checked=(x.value===v); });
+}
 function _onAidemBranchChange(){
+  try{ _ncBranchSyncRadios(); }catch(_){}
   var br = (document.getElementById('nc_aidemBranch')||{}).value || '';
   var field = document.getElementById('nc_clientStaffField');
   var input = document.getElementById('nc_clientStaff');
@@ -13320,7 +13353,7 @@ function _renderConfirmBody(p){
   // アイデム拠点・担当者はアイデムのみ表示（非アイデムには出さない）
   if(orgName === '株式会社アイデム'){
     h += '<div class="nc-cf-grid">';
-    h += '<div><div class="nc-cf-label">アイデム拠点</div><div class="nc-cf-value">' + esc(p.aidemBranch||'') + '</div></div>';
+    h += '<div><div class="nc-cf-label">アイデム拠点</div><div class="nc-cf-value">' + esc(_aidemBranchLabel(p.aidemBranch||'')) + '</div></div>';
     h += '<div><div class="nc-cf-label">案件担当者</div><div class="nc-cf-value">' + esc(p.clientStaff||'') + '</div></div>';
     h += '</div>';
   }
