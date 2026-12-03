@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
-<!-- ver.20261203.13: 自社支援のO-Link（所属機関モード）の新規案件依頼で「案件名」欄を出さない（確認画面も）。案件名は裏で自動作成して送る（作れないときは会社名）。登録支援機関のO-Linkは今までどおり。 -->
+<!-- ver.20261203.13: 自社支援のO-Link（所属機関モード）の新規案件依頼で「案件名」欄を出さない（確認画面も）。案件名は裏で自動作成して送る（作れないときは会社名）。あわせて、メール宛先（TO/CC）と案件担当者の欄も出さず空で送る。サイドバーの「会社情報」（自社支援フォーム）も出さない。登録支援機関のO-Linkは今までどおり。 -->
 <!-- ver.20261203.12: 自社支援のO-Link（所属機関モード）では、ニュースとアップデートのお知らせ（What's New）を出さない。 -->
 <!-- ver.20261203.11: グローバルパートナーズのスケジュールに「実際」の段を追加（上＝目安、下＝実際にご依頼した日・ご返送いただいた日）。ヒアリングフォーム送付・1-6号送付＝案シスのステータスを変えた日、サイン依頼＝サインリンクの発行日／返送＝署名日、押印依頼＝「企業押印返送待ち」にした日／返送＝スキャン・申請に進んだ日、申請＝受付番号の日。DB関数 org_case_actual_dates（パスワード確認つき・読むだけ）。 -->
 <!-- ver.20261203.10: 自社支援のO-Link（所属機関モード）。会社にひもづくURL（olink_co_token_）で開くと、その会社の自社支援の案件だけを出し、「登録支援機関」の文言・登録支援機関の項目（登録支援機関情報・支援委託費・請求先の自社・送り出し機関情報・協力確認書作成・申請の流れ）を出さない。会社情報はヒアリングフォームの「自社支援だけ」。依頼・修正・書類・通知・お問い合わせは olink_co_* につなぐ。登録支援機関のURLでは今までどおり。 -->
@@ -1008,7 +1008,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
                 <th style="min-width:112px;" id="nc_branchTh">アイデム拠点 <span style="color:#dc2626;">*</span></th>
                 <!-- ver.20260907.01: オープンケア専用「パートナー」列 -->
                 <th style="min-width:150px;display:none;" id="nc_partnerTh">パートナー <span style="color:#dc2626;">*</span></th>
-                <th style="min-width:180px;">案件担当者 <span class="req" id="nc_clientStaffReq" style="display:none;color:#dc2626;">*</span></th>
+                <th class="co-hide" style="min-width:180px;">案件担当者 <span class="req" id="nc_clientStaffReq" style="display:none;color:#dc2626;">*</span></th>
               </tr>
             </thead>
             <tbody>
@@ -1026,7 +1026,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
                   <input type="text" class="nc-input" id="nc_company" list="nc_companyList" placeholder="例：あさ... → 浅草株式会社" autocomplete="off" onchange="_ncPrefillToCc();_ncBillSync()" onblur="_ncPrefillToCc();_ncBillSync()">
                   <datalist id="nc_companyList"></datalist>
                   <!-- ver.20260729.test02: メール宛先（TO/CCバッジ・担当者名つき・CCは＋で追加。次回同じ機関で自動流用） -->
-                  <div id="nc_toccWrap" style="margin-top:7px;" title="この所属機関のメール宛先。次回同じ機関名を入れると前回の値が自動で入ります">
+                  <div id="nc_toccWrap" class="co-hide" style="margin-top:7px;" title="この所属機関のメール宛先。次回同じ機関名を入れると前回の値が自動で入ります">
                     <div id="nc_toRows"></div>
                     <div id="nc_ccRows"></div>
                     <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -1092,7 +1092,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
                     <label class="nc-radio-btn"><input type="radio" name="nc_aidemBranchR" value="その他" onchange="_ncBranchPick(this.value)"> <span>その他</span></label>
                   </div>
                 </td>
-                <td>
+                <td class="co-hide">
                   <div id="nc_clientStaffField">
                     <input type="text" class="nc-input" id="nc_clientStaff" list="nc_clientStaffList" placeholder="案件担当者① リストから選択 / 直接入力" autocomplete="off">
                     <input type="text" class="nc-input" id="nc_clientStaff2" list="nc_clientStaffList" placeholder="案件担当者②（任意・2人目）" autocomplete="off" style="margin-top:6px;">
@@ -4221,7 +4221,7 @@ function renderSidebar(){
   h+='<div class="sb-divider"></div>';
   // ver.20260612.test07: 新規案件依頼関連を全orgで表示
   h+='<div class="sb-item'+(currentGroup==='intakes'?' active':'')+'" onclick="switchGroup(\'intakes\')">送信した依頼 <span class="sb-badge">'+allIntakes.filter(function(x){return x.status==='pending'||x.status==='rejected';}).length+'</span></div>';
-  h+='<div class="sb-item'+(currentGroup==='orgprofile'?' active':'')+'" onclick="switchGroup(\'orgprofile\')">登録支援機関情報</div>';   // ver.20261203.test07: 自社支援では「会社情報」（支援計画書で聞く内容だけ）
+  if(!_CO_MODE) h+='<div class="sb-item'+(currentGroup==='orgprofile'?' active':'')+'" onclick="switchGroup(\'orgprofile\')">登録支援機関情報</div>';   // 自社支援のO-Linkでは会社情報（自社支援フォーム）を出さない   // ver.20261203.test07: 自社支援では「会社情報」（支援計画書で聞く内容だけ）
   // ver.20261027.test01: 送り出し機関情報（独立ページ）
   if(!_CO_MODE) h+='<div class="sb-item'+(currentGroup==='senddashi'?' active':'')+'" onclick="switchGroup(\'senddashi\')">送り出し機関情報</div>';   // ver.20261203.test08
   h+='<div class="sb-divider"></div>';
@@ -13418,8 +13418,8 @@ async function _submitNewCaseInner(){
   if(_CO_MODE && !caseName){ try{ caseName=(_ncBuildCaseName()||'').trim(); }catch(_){} if(!caseName) caseName=(document.getElementById('nc_company')||{}).value||orgName||''; }   // 自社支援：案件名は自動（画面には出さない）
   var appType = document.getElementById('nc_appType').value;
   var company = document.getElementById('nc_company').value.trim();
-  var toEmail = _ncCollectAddrs('nc_toRows');
-  var ccEmail = _ncCollectAddrs('nc_ccRows');
+  var toEmail = _CO_MODE ? '' : _ncCollectAddrs('nc_toRows');   // 自社支援のO-Linkはメール宛先を聞かない
+  var ccEmail = _CO_MODE ? '' : _ncCollectAddrs('nc_ccRows');
   // ver.20260527.16: 「現在の在留資格」は人材別へ移行（案件共通欄は廃止）
   var desiredStatus = document.getElementById('nc_desiredStatus').value;
   // ver.20260527.24: 希望在留資格「その他」の詳細メモ
@@ -13443,7 +13443,7 @@ async function _submitNewCaseInner(){
   var clientStaff2 = ((document.getElementById('nc_clientStaff2')||{}).value || '').trim();
   // ver.20260617: 案件担当者は最大2名。重複・空を除いて「、」で結合（index受け皿は「、」で分割）
   var clientStaffArr = [clientStaff1, clientStaff2].filter(Boolean).filter(function(v,i,a){return a.indexOf(v)===i;});
-  var clientStaff = clientStaffArr.join('、');
+  var clientStaff = _CO_MODE ? '' : clientStaffArr.join('、');   // 自社支援のO-Linkは案件担当者を聞かない
   // ver.20260525.03: 「使用する支援事業所」は拠点から自動マッピング
   //   東 / 高育チーム → 株式会社アイデム（東京都新宿区）
   //   西            → 株式会社アイデムパート・グローバル人材紹介チーム（大阪府大阪市西区）
