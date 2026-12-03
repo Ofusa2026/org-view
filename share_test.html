@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261203.test04: 所属機関モードでも「申請の流れ」は登録支援機関用の表記のまま（言い換えない）。 -->
 <!-- ver.20261203.test03: 所属機関モード（自社支援の所属機関にO-Linkを渡す）。get_org_meta の olinkKind='company' で、登録支援機関の文言を出さない（マイページ名→O-Link、登録支援機関情報→会社情報、登録支援機関（自社）／貴社→御社）。支援委託費の欄と請求先「登録支援機関（自社）」は隠し、協議会案内は所属機関の進め方だけ。サンプルは ?demo=1&co=1 -->
 <!-- ver.20261203.test02: バンブーコネクトの請求先（所属機関）は送り方を選ぶ形に。既定は「メール」（送付先メール必須・住所欄なし）、送り方は請求先の入力欄のいちばん上で選ぶ。「郵送」を選んだときだけ送付先住所（必須）・郵便番号（任意）を出し、送付先メールの欄は出さない（保存もしない）。billing.send='post' で保存 -->
 <!-- ver.20261203.test01: 新規案件依頼の「⑤ 請求先」で所属機関を選んだとき、【株式会社バンブーコネクトだけ】請求書の送付先住所（必須）と郵便番号（任意・7けたで住所を自動入力）を入れる欄を出し、送付先メールは任意にした（ほかの機関は今までどおりメール必須・住所欄なし。_NC_BILL_POST_ORGS で追加できる）。intake_requests.billing に zip / addr で保存し、確認画面・控えのメール・送信した依頼の請求先表示にも出す -->
@@ -845,7 +846,7 @@ body.co-mode .ky-roletab{display:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261203.test03</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261203.test04</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -13953,7 +13954,7 @@ function closeFlowModal(){
   document.body.style.overflow='';
 }
 </script>
-<div id="flowModalBg" class="flow-modal-bg" onclick="if(event.target===this&&window._bgDown===this)closeFlowModal()">
+<div id="flowModalBg" class="flow-modal-bg co-keep" onclick="if(event.target===this&&window._bgDown===this)closeFlowModal()">
   <div class="flow-modal">
     <div class="flow-modal-head">
       <div class="flow-modal-title">申請ご依頼から審査完了までの流れ</div>
