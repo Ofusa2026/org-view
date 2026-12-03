@@ -4,7 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<<<<<<< Updated upstream
 <!-- ver.20261203.10: 自社支援のO-Link（所属機関モード）。会社にひもづくURL（olink_co_token_）で開くと、その会社の自社支援の案件だけを出し、「登録支援機関」の文言・登録支援機関の項目（登録支援機関情報・支援委託費・請求先の自社・送り出し機関情報・協力確認書作成・申請の流れ）を出さない。会社情報はヒアリングフォームの「自社支援だけ」。依頼・修正・書類・通知・お問い合わせは olink_co_* につなぐ。登録支援機関のURLでは今までどおり。 -->
+=======
+<!-- ver.20261203.10: グローバルパートナーズのスケジュールに「実際」の段を追加（上＝目安、下＝実際にご依頼した日・ご返送いただいた日）。ヒアリングフォーム送付・1-6号送付＝案シスのステータスを変えた日、サイン依頼＝サインリンクの発行日／返送＝署名日、押印依頼＝「企業押印返送待ち」にした日／返送＝スキャン・申請に進んだ日、申請＝受付番号の日。DB関数 org_case_actual_dates（パスワード確認つき・読むだけ）。 -->
+>>>>>>> Stashed changes
 <!-- ver.20261203.09: 新規案件依頼の「⑤ 請求先」で所属機関を選んだときの送り方（メール／郵送）を、バンブーコネクトに加えて【株式会社GTNキャリア】でも選べるようにした（_NC_BILL_POST_ORGS に追加）。WHATS_NEW はGTNキャリアだけに表示。 -->
 <!-- ver.20261203.08: スケジュールで、希望在留資格が特定技能1号の案件は国交省待ちの流れ（国交省申請→国交省 認定→入管書類案内→書類待ち（期限＝申請期限の1ヶ月前）→特定技能1号申請（期限＝特定活動の在留期限の前日）→審査完了→カード交付）にし、「遅れ」は出さない。 -->
 <!-- ver.20261203.07: ［スケジュール］ボタンを申請後の案件（審査中・審査完了・交付）にも出すように。工程に「審査完了」「カード交付」（目安：申請から45日・その14日後）を足し、申請後は申請日と審査完了の目安を表示（遅れの判定は申請前の工程だけ）。スマホ（幅640px未満）は工程を縦に並べて全部見えるように。 -->
@@ -1751,6 +1755,15 @@ var NOTIF_LABELS={'申請済(番号待)':'申請済（番号待ち）','受付�
 // 軽微な内部変更で通知を出したくない場合は notify: false を指定。履歴モーダルには表示される。
 var WHATS_NEW = [
   {
+    version: 'ver.20261203.10',
+    date: '2026-12-03',
+    orgs: ['グローバルパートナーズ'],
+    notify: true,
+    items: [
+      '📅 <b>スケジュール</b>に「実際」の段を追加しました。上の段が<b>目安の日程</b>、下の段が<b>実際にご依頼した日・ご返送いただいた日</b>（ヒアリングフォームの送付、1-6号の送付、サインのご依頼・ご返送、押印のご依頼・ご返送、申請日）です。'
+    ]
+  },
+  {
     version: 'ver.20261203.09',
     date: '2026-12-03',
     orgs: ['株式会社GTNキャリア'],
@@ -2569,6 +2582,16 @@ function _plRules(){
   Object.keys(orgs).forEach(function(k){ if(k && org && (org.indexOf(k)===0||k.indexOf(org)===0) && (!ov||k.length>ov.k.length)) ov={k:k,v:orgs[k]}; });
   var r=ov?_plMerge(base,ov.v):base; _plCache[org]=r; return r;
 }
+// ver.20261203.10: 実際の依頼日（案シスのステータスを変えた日・サインリンクの発行日）。org_case_actual_dates（パスワード確認つき・読むだけ）
+var _plAct=null, _plActTried=false;
+function _plActLoad(cb){
+  if(_plAct){ if(cb) cb(); return; }
+  if(_plActTried){ return; } _plActTried=true;
+  if(typeof _demoMode!=='undefined' && _demoMode){ _plAct={}; if(cb) setTimeout(cb,0); return; }
+  sbRpc('org_case_actual_dates',{p_token:currentToken,p_pass:(currentPass||null)}).then(function(r){
+    _plAct=(r&&r.ok&&r.dates)?r.dates:{}; if(cb) cb();
+  }).catch(function(){ _plAct={}; if(cb) cb(); });
+}
 function _plLoad(){
   if(_plTried) return; _plTried=true;
   sbRpc('get_deadline_rules',{}).then(function(r){
@@ -2616,6 +2639,7 @@ function _plInfo(c){
   var steps=[{nm:'案件受領',d:pl.req,done:true},{nm:'ヒアリング・書類アップ',d:pl.hearing,done:stg>=1},{nm:'1-6企業確認',d:pl.kakunin,done:stg>=2},{nm:'サイン返送',d:pl.sign,done:stg>=3},{nm:'押印返送',d:pl.signOuin,done:stg>=4},
     {nm:'スキャン→申請',d:appD,done:stg>=5,actual:!!appActual},{nm:'審査完了',d:shinsa,done:stg>=6,guide:true},{nm:'カード交付',d:card,done:stg>=7,guide:true}];
   if(!pre) for(var q=1;q<=4;q++) steps[q].d=null; // 申請後は、申請前の工程の予定日を出さない（実際の申請日と食い違うため）
+  _plSetAct(c, steps, [null,'hearing','co16','sign','seal','app']);
   var late=0; steps.forEach(function(s){ s.late=pre && !s.guide && !s.done && s.d && s.d<today; if(s.late) late++; });
   return {pl:pl, steps:steps, late:late, pre:pre, appActual:appActual, appD:appD, shinsa:shinsa, stg:stg};
 }
@@ -2637,7 +2661,22 @@ function _plInfoT1(c){
     {nm:'審査完了',d:shinsa,done:stg>=6,guide:true},
     {nm:'カード交付',d:card,done:stg>=7,guide:true}];
   steps.forEach(function(x){ x.late=false; });
+  _plSetAct(c, steps, [null,null,null,'docs','app']);
   return {t1:true, steps:steps, late:0, pre:pre, appActual:appActual, shinsa:shinsa, stg:stg, kokko:k, dl:dl, docDue:docDue, kDone:kDone, pl:{}};
+}
+// 各工程の「実際」の欄（依頼した日・返ってきた日）
+function _plSetAct(c, steps, keys){
+  var A=(_plAct&&_plAct[c.id])||{}, f=function(v){ var d=_ksParse(v); return d?((d.getMonth()+1)+'/'+d.getDate()):''; };
+  var app=f(c.receiptDate);
+  keys.forEach(function(k,i){ if(!steps[i]) return; var t=[];
+    if(k==='hearing'){ if(A.hearing) t.push('送付 '+f(A.hearing)); }
+    else if(k==='co16'){ if(A.co16) t.push('送付 '+f(A.co16)); if(A.co16fix) t.push('修正 '+f(A.co16fix)); }
+    else if(k==='sign'){ if(A.sign) t.push('依頼 '+f(A.sign)); if(A.signed) t.push('返送 '+f(A.signed)); }
+    else if(k==='seal'){ if(A.seal) t.push('依頼 '+f(A.seal)); if(A.sealback) t.push('返送 '+f(A.sealback)); }
+    else if(k==='docs'){ if(A.sign) t.push('サイン依頼 '+f(A.sign)); if(A.seal) t.push('押印依頼 '+f(A.seal)); }
+    else if(k==='app'){ if(app) t.push('申請 '+app); }
+    if(i===0 && c.requestDate) t.push('受領 '+f(c.requestDate));
+    steps[i].act=t; });
 }
 function _planBtn(c){
   if(_gpIsGpOrg()) _plLoad();
@@ -2660,6 +2699,7 @@ function closePlanModal(){ var m=document.getElementById('planModal'); if(m) m.r
 function openPlanModal(caseId){
   closePlanModal();
   var c=null; for(var i=0;i<allCases.length;i++){ if(allCases[i].id===caseId){ c=allCases[i]; break; } }
+  if(!_plAct){ _plActLoad(function(){ if(document.getElementById('planModal')) openPlanModal(caseId); }); }
   var I=_plInfo(c); if(!I) return;
   var pl=I.pl, steps=I.steps, cur=-1; for(var k=0;k<steps.length;k++){ if(!steps[k].done){ cur=k; break; } }
   var today=new Date(); today.setHours(0,0,0,0);
@@ -2691,20 +2731,31 @@ function openPlanModal(caseId){
     if(narrow){
       if(k===0) h+='<div style="margin:4px 0 10px;">';
       h+='<div style="display:flex;align-items:center;gap:10px;padding:6px 4px;'+(late?'background:#fef2f2;border-radius:8px;':'')+'">'+dot
-        +'<div style="flex:1;font-size:13px;font-weight:'+(isCur||late?'900':'700')+';color:'+txtCol+';">'+s2.nm+'</div>'
-        +'<div style="font-size:12px;font-weight:800;color:'+(late?'#b91c1c':'#64748b')+';white-space:nowrap;">'+dTxt+(late?' ⚠遅れ':'')+'</div></div>';
+        +'<div style="flex:1;font-size:13px;font-weight:'+(isCur||late?'900':'700')+';color:'+txtCol+';">'+s2.nm
+        +((s2.act&&s2.act.length)?'<div style="font-size:11px;font-weight:800;color:#0f766e;margin-top:2px;">実際：'+s2.act.join('・')+'</div>':'')+'</div>'
+        +'<div style="font-size:12px;font-weight:800;color:'+(late?'#b91c1c':'#64748b')+';white-space:nowrap;">'+(dTxt?'目安 '+dTxt.replace(/^目安 /,''):'')+(late?' ⚠遅れ':'')+'</div></div>';
       if(k<steps.length-1) h+='<div style="width:2.5px;height:10px;background:'+(s2.done?'#16a34a':'#e2e8f0')+';margin-left:15px;"></div>';
       if(k===steps.length-1) h+='</div>';
     } else {
-      if(k===0) h+='<div style="overflow-x:auto;margin:4px 0 10px;"><div style="display:flex;align-items:flex-start;min-width:560px;">';
+      if(k===0) h+='<div style="overflow-x:auto;margin:4px 0 10px;"><div style="display:flex;align-items:flex-start;min-width:600px;"><div style="flex:none;width:34px;padding-top:50px;font-size:10px;font-weight:900;color:#64748b;">目安</div>';
       h+='<div style="display:flex;flex-direction:column;align-items:center;width:66px;flex:none;">'+dot
         +'<div style="font-size:10.5px;font-weight:'+(isCur||late?'900':'700')+';color:'+txtCol+';margin-top:4px;text-align:center;line-height:1.3;">'+s2.nm+'</div>'
         +'<div style="font-size:10px;color:'+(late?'#b91c1c':'#94a3b8')+';font-weight:700;text-align:center;">'+dTxt+(late?'<br>⚠遅れ':'')+'</div></div>';
       if(k<steps.length-1) h+='<div style="flex:1;min-width:8px;height:2.5px;background:'+(s2.done?'#16a34a':'#e2e8f0')+';margin-top:11px;"></div>';
-      if(k===steps.length-1) h+='</div></div>';
+      if(k===steps.length-1){
+        // ver.20261203.10: 下の段＝実際に依頼した日・返ってきた日（案シスの記録から）
+        h+='</div><div style="display:flex;align-items:flex-start;min-width:600px;margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;"><div style="flex:none;width:34px;font-size:10px;font-weight:900;color:#0f766e;">実際</div>';
+        steps.forEach(function(s3,j){
+          var a3=(s3.act&&s3.act.length)?s3.act.map(function(x){ return '<div>'+x+'</div>'; }).join(''):'<span style="color:#cbd5e1;">—</span>';
+          h+='<div style="width:66px;flex:none;text-align:center;font-size:10px;font-weight:800;color:#0f766e;line-height:1.45;">'+a3+'</div>';
+          if(j<steps.length-1) h+='<div style="flex:1;min-width:8px;"></div>';
+        });
+        h+='</div></div>';
+      }
     }
   });
-  h+='<div style="font-size:10.5px;color:#94a3b8;">'+(I.t1?'🟢完了　🔵現在の工程。国交省の認定のあとに入管の書類をご案内します（発行から3ヶ月以内の書類が必要なため）。審査完了・カード交付は目安です。':'🟢完了　🔵現在の工程　🔴期限に遅れています。押印のご返送後、スキャン書類ができた日に申請します。受領日から'+_plRules().applyBiz+'営業日で申請できるように逆算しています。審査完了・カード交付は目安です。')+'</div>';
+  if(_plAct===null) h+='<div style="font-size:10.5px;color:#94a3b8;margin:-4px 0 6px;">実際の依頼日を読み込み中…</div>';
+  h+='<div style="font-size:10.5px;color:#94a3b8;">'+(I.t1?'🟢完了　🔵現在の工程。国交省の認定のあとに入管の書類をご案内します（発行から3ヶ月以内の書類が必要なため）。審査完了・カード交付は目安です。':'上の段＝目安の日程、下の段＝実際にご依頼した日・ご返送いただいた日です。🟢完了　🔵現在の工程　🔴期限に遅れています。押印のご返送後、スキャン書類ができた日に申請します。受領日から'+_plRules().applyBiz+'営業日で申請できるように逆算しています。審査完了・カード交付は目安です。')+'</div>';
   var html='<div id="planModal" onclick="if(event.target.id===\'planModal\')closePlanModal();" style="position:fixed;inset:0;background:rgba(15,32,64,.55);z-index:600;display:flex;align-items:flex-start;justify-content:center;padding:60px 16px;overflow:auto;">'
     +'<div style="background:#fff;border-radius:16px;max-width:680px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:22px 24px;position:relative;">'
     +'<button onclick="closePlanModal()" style="position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:10px;border:none;background:#f1f5f9;color:#475569;font-size:18px;cursor:pointer;">×</button>'
