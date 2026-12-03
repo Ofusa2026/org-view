@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261203.test05: 所属機関モードでは「申請の流れ」を出さない（左メニューと使い方ガイドの案内も隠す）。 -->
 <!-- ver.20261203.test04: 所属機関モードでも「申請の流れ」は登録支援機関用の表記のまま（言い換えない）。 -->
 <!-- ver.20261203.test03: 所属機関モード（自社支援の所属機関にO-Linkを渡す）。get_org_meta の olinkKind='company' で、登録支援機関の文言を出さない（マイページ名→O-Link、登録支援機関情報→会社情報、登録支援機関（自社）／貴社→御社）。支援委託費の欄と請求先「登録支援機関（自社）」は隠し、協議会案内は所属機関の進め方だけ。サンプルは ?demo=1&co=1 -->
 <!-- ver.20261203.test02: バンブーコネクトの請求先（所属機関）は送り方を選ぶ形に。既定は「メール」（送付先メール必須・住所欄なし）、送り方は請求先の入力欄のいちばん上で選ぶ。「郵送」を選んだときだけ送付先住所（必須）・郵便番号（任意）を出し、送付先メールの欄は出さない（保存もしない）。billing.send='post' で保存 -->
@@ -846,7 +847,7 @@ body.co-mode .ky-roletab{display:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261203.test04</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261203.test05</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -3975,7 +3976,7 @@ function renderSidebar(){
 
   if(isSidebarItemVisible('flow')){
     h+='<div class="sb-divider"></div>';
-    h+='<div class="flow-sb-item" onclick="openFlowModal()">申請の流れ <span style="margin-left:auto;font-size:10px;"></span></div>';
+    h+='<div class="flow-sb-item co-hide" onclick="openFlowModal()">申請の流れ <span style="margin-left:auto;font-size:10px;"></span></div>';
   }
   // ver.20261107.01: 個人情報保護方針（方針の表示）
   h+='<div class="sb-divider"></div>';
@@ -9649,7 +9650,7 @@ function renderGuide(){
   h+=sec('gd-status','ステータスの見方','',
     '<p>案件の進み具合は、次の6つの段階で表示されます。</p>'+
     '<div class="gd-st">'+st.map(function(s){return '<div class="gd-stl"><span class="gd-dot" style="background:'+s[0]+'"></span>'+s[1]+'</div><div>'+s[2]+'</div>';}).join('')+'</div>'+
-    '<div class="gd-tip">申請から審査完了までの全体の流れは、左メニュー下の「申請の流れ」でもご覧いただけます。</div>');
+    '<div class="gd-tip co-hide">申請から審査完了までの全体の流れは、左メニュー下の「申請の流れ」でもご覧いただけます。</div>');
 
   h+=sec('gd-new','＋ 新規案件依頼','',
     '<p>新しい申請のご依頼は、画面上部の <span class="gd-key">＋ 新規案件依頼</span> から送れます。</p><ol>'+
@@ -9685,7 +9686,7 @@ function renderGuide(){
     '<li><b>協力確認書作成</b>：所属機関（企業）と提出先の市区町村を選ぶと、協力確認書の様式を作成できます。ブラウザの印刷からPDF保存・印刷できます。 <a href="javascript:void(0)" onclick="_gdGo(\'kyoryoku\')">開く</a></li>'+
     '<li><b>随時届出チェッカー</b>：「退職した」「住所が変わった」など、起きた状況を選ぶと、必要な随時届出が分かります。 <a href="javascript:void(0)" onclick="_gdGo(\'zuiji\')">開く</a></li>'+
     '<li><b>特定技能クイズ</b>：運用要領をもとにした問題で、支援担当者の知識を確認できます。出題範囲と問題数を選んで始め、最後に結果が表示されます。 <a href="javascript:void(0)" onclick="_gdGo(\'quiz\')">開く</a></li>'+
-    '<li><b>申請の流れ</b>：ご依頼から審査完了までの流れと、貴社にご対応いただく部分を図で確認できます（左メニューの下にあります）。</li>'+
+    '<li class="co-hide"><b>申請の流れ</b>：ご依頼から審査完了までの流れと、貴社にご対応いただく部分を図で確認できます（左メニューの下にあります）。</li>'+
     '</ul>');
 
   h+=sec('gd-faq','操作のよくあるご質問','',
