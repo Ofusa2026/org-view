@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
-<!-- ver.20261203.test10: 自社支援のO-Link（所属機関モード）の新規案件依頼で「案件名」欄を出さない（確認画面も）。案件名は裏で自動作成して送る（作れないときは会社名）。あわせて、メール宛先（TO/CC）と案件担当者の欄も出さず空で送る。サイドバーの「会社情報」（自社支援フォーム）も出さない。登録支援機関のO-Linkは今までどおり。 -->
+<!-- ver.20261203.test10: 自社支援のO-Link（所属機関モード）の新規案件依頼で「案件名」欄を出さない（確認画面も）。案件名は裏で自動作成して送る（作れないときは会社名）。あわせて、メール宛先（TO/CC）と案件担当者の欄も出さず空で送る。登録支援機関のO-Linkは今までどおり。 -->
 <!-- ver.20261203.test08: 自社支援のO-Link（所属機関モード）では、ニュースとアップデートのお知らせ（What's New）を出さない。 -->
 <!-- ver.20261203.test07（自社支援 4/4）: 自社支援のO-Linkで、依頼の修正・書類の一覧とPDF表示・通知の確認・お問い合わせ・大房の担当者・ニュースの既読も使えるように（olink_co_* につないだ）。 -->
 <!-- ver.20261203.test07（自社支援 3/4）: 自社支援のO-LinkをDBにつないだ。URLは会社にひもづく（settings olink_co_token_／olink_co_pass_）。案件・依頼は olink_co_* の関数で読む／送る（その会社の自社支援の案件だけ）。会社情報はヒアリングフォームの「自社支援だけ」を表示。送り出し機関情報は出さない。使えない機能は保存したように見せない。 -->
@@ -3961,7 +3961,7 @@ function renderSidebar(){
   h+='<div class="sb-divider"></div>';
   // ver.20260612.test07: 新規案件依頼関連を全orgで表示
   h+='<div class="sb-item'+(currentGroup==='intakes'?' active':'')+'" onclick="switchGroup(\'intakes\')">送信した依頼 <span class="sb-badge">'+allIntakes.filter(function(x){return x.status==='pending'||x.status==='rejected';}).length+'</span></div>';
-  if(!_CO_MODE) h+='<div class="sb-item'+(currentGroup==='orgprofile'?' active':'')+'" onclick="switchGroup(\'orgprofile\')">登録支援機関情報</div>';   // 自社支援のO-Linkでは会社情報（自社支援フォーム）を出さない   // ver.20261203.test07: 自社支援では「会社情報」（支援計画書で聞く内容だけ）
+  h+='<div class="sb-item'+(currentGroup==='orgprofile'?' active':'')+'" onclick="switchGroup(\'orgprofile\')">登録支援機関情報</div>';   // ver.20261203.test07: 自社支援では「会社情報」（支援計画書で聞く内容だけ）   // ver.20261203.test07: 自社支援では「会社情報」（支援計画書で聞く内容だけ）
   // ver.20261027.test01: 送り出し機関情報（独立ページ）
   if(!_CO_MODE) h+='<div class="sb-item'+(currentGroup==='senddashi'?' active':'')+'" onclick="switchGroup(\'senddashi\')">送り出し機関情報</div>';   // ver.20261203.test08
   h+='<div class="sb-divider"></div>';
