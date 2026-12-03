@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261203.test07（自社支援 4/4）: 自社支援のO-Linkで、依頼の修正・書類の一覧とPDF表示・通知の確認・お問い合わせ・大房の担当者・ニュースの既読も使えるように（olink_co_* につないだ）。 -->
+<!-- ver.20261203.test07（自社支援 3/4）: 自社支援のO-LinkをDBにつないだ。URLは会社にひもづく（settings olink_co_token_／olink_co_pass_）。案件・依頼は olink_co_* の関数で読む／送る（その会社の自社支援の案件だけ）。会社情報はヒアリングフォームの「自社支援だけ」を表示。送り出し機関情報は出さない。使えない機能は保存したように見せない。 -->
+<!-- ver.20261203.test07（自社支援 2/4）: 自社支援の「会社情報」は支援計画書（1-17号）で聞く内容だけ（支援責任者・別紙の名簿・対応時間・相談方法・言語別詳細・1-17号 標準情報）。基本情報・所在地・連絡先・職業紹介・支援事業所・メール・担当者リスト・変更依頼は出さない。 -->
+<!-- ver.20261203.test07（自社支援 1/4）: 自社支援（所属機関モード）では登録支援機関の項目を出さない。左メニュー・使い方ガイドの「登録支援機関情報（会社情報）」、新規案件依頼の確認画面・送信した依頼・使い方ガイドの支援委託費。 -->
 <!-- ver.20261203.test06: 新規案件依頼の「⑤ 請求先」で所属機関を選んだときの送り方（メール／郵送）を、バンブーコネクトに加えて【株式会社GTNキャリア】でも選べるようにした（_NC_BILL_POST_ORGS に追加）。WHATS_NEW はGTNキャリアだけに表示。 -->
 <!-- ver.20261203.test05: 所属機関モードでは「申請の流れ」を出さない（左メニューと使い方ガイドの案内も隠す）。 -->
 <!-- ver.20261203.test04: 所属機関モードでも「申請の流れ」は登録支援機関用の表記のまま（言い換えない）。 -->
@@ -848,7 +852,7 @@ body.co-mode .ky-roletab{display:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261203.test06</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261203.test07</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -1408,6 +1412,8 @@ var _CO_RULES=[
   [/登録支援機関の各拠点/g,'御社の各拠点'],
   [/上記の登録支援機関情報/g,'上記の会社情報'],
   [/登録支援機関の担当/g,'支援の担当'],
+  [/支援委託費、/g,''],
+  [/・支援委託費/g,''],
   [/登録支援機関に通知/g,'御社に通知'],
   [/貴社/g,'御社']
 ];
@@ -1415,14 +1421,29 @@ function _coScrubText(t){ for(var i=0;i<_CO_RULES.length;i++) t=t.replace(_CO_RU
 function _coScrub(root){
   if(!_CO_MODE||!root) return;
   var skip=/^(SCRIPT|STYLE|TEXTAREA)$/;
-  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:function(n){ var p=n.parentNode; if(!p||skip.test(p.nodeName)) return NodeFilter.FILTER_REJECT; if(p.closest&&p.closest('.co-keep')) return NodeFilter.FILTER_REJECT; return /登録支援機関|貴社/.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP; }});
+  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:function(n){ var p=n.parentNode; if(!p||skip.test(p.nodeName)) return NodeFilter.FILTER_REJECT; if(p.closest&&p.closest('.co-keep')) return NodeFilter.FILTER_REJECT; return /登録支援機関|貴社|委託費/.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP; }});
   var a=[],n; while((n=w.nextNode())) a.push(n);
   a.forEach(function(x){ var t=_coScrubText(x.nodeValue); if(t!==x.nodeValue) x.nodeValue=t; });
   if(root.querySelectorAll) root.querySelectorAll('[title],[placeholder]').forEach(function(el){
-    ['title','placeholder'].forEach(function(k){ var v=el.getAttribute(k); if(v&&/登録支援機関|貴社/.test(v)){ var t=_coScrubText(v); if(t!==v) el.setAttribute(k,t); } });
+    ['title','placeholder'].forEach(function(k){ var v=el.getAttribute(k); if(v&&/登録支援機関|貴社|委託費/.test(v)){ var t=_coScrubText(v); if(t!==v) el.setAttribute(k,t); } });
   });
 }
 var _coObs=null;
+// ver.20261203.test08: 自社支援の「会社情報」= ヒアリングフォームの「自社支援だけ」（支援計画書 1-17号・1-11-2号・1-11-3号・1-20号で使う内容）。
+//   回答は案シス・Saysay が読む所属機関の自社支援の回答として保存される（form_responses）
+function _coRenderSelfSupport(){
+  var fb=document.getElementById('filter-bar'); if(fb) fb.innerHTML='';
+  var cid=window._CO_COMPANY_ID||'';
+  var u='https://ofusa2026.github.io/form/form.html?case='+encodeURIComponent('co_'+(cid||'demo'))+'&type=company&part=ss&name='+encodeURIComponent(orgName||'');
+  var h='<div style="max-width:980px;">'
+   +'<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px 16px;margin-bottom:12px;font-size:13px;line-height:1.7;color:#1e3a5f;">'
+   +'<b style="font-size:15px;">会社情報（支援計画書の内容）</b><br>支援計画書（参考様式第1-17号）などの作成に使う、御社の支援の内容です。'
+   +'内容が変わったときは、下のフォームで直して「送信」を押してください。弊社の書類に反映されます。'
+   +'<div style="margin-top:6px;"><a href="'+u+'" target="_blank" rel="noopener" style="font-weight:800;color:#1d4ed8;">別のタブで大きく開く ↗</a></div></div>';
+  if(_DEMO_OFF) h+='<div style="font-size:12px;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 12px;margin-bottom:10px;">サンプル表示では、フォームを開いて見るだけにしてください（送信しないでください）。</div>';
+  h+='<iframe src="'+u+'" style="width:100%;height:1800px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;" loading="lazy"></iframe></div>';
+  document.getElementById('main').innerHTML=h;
+}
 function _coModeOn(){
   if(_CO_MODE) return; _CO_MODE=true;
   document.body.classList.add('co-mode');
@@ -1431,6 +1452,7 @@ function _coModeOn(){
   var sf=document.getElementById('nc_supportFee'); if(sf){ sf.value='0'; }
   // 請求先の「登録支援機関（自社）」は出さない
   var ag=document.querySelector('input[name="nc_billTo"][value="agency"]'); if(ag){ var lb=ag.closest('label'); if(lb) lb.style.display='none'; }
+  var bd=document.getElementById('nc_billDefSel'); if(bd && bd.parentNode) bd.parentNode.style.display='none';   // いつもの請求先は使わない
   var bg=document.getElementById('nc_billGuide'); if(bg) bg.innerHTML='迷ったら：申請費用を<b>御社が払う</b>なら「所属機関（受入れ企業）」。宛名・送付先が分からなければ「大房行政書士法人より所属機関へ請求先を確認する」を選んでください。';
   _coScrub(document.body); document.title=_coScrubText(document.title);
   var busy=false;
@@ -1454,7 +1476,17 @@ function _demoOffRpc(fn){
   if(fn==='news_list') return undefined;   // お知らせは通常どおり読む
   return {ok:true,demo:true};
 }
-function sbRpc(fn,body){ if(_DEMO_OFF){ var _dv=_demoOffRpc(fn); if(_dv!==undefined) return Promise.resolve(JSON.parse(JSON.stringify(_dv))); } if(typeof _demoMode!=='undefined' && _demoMode && /^(save_|set_|upsert_|confirm_|toggle|submit_|mark_|delete_|org_set)/.test(fn) && JSON.stringify(body||{}).indexOf('demo_')>=0){ return Promise.resolve({ok:false,demo:true}); } return fetch(SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify(body||{})}).then(function(r){return r.json();});}
+// ver.20261203.test08: 自社支援のO-Link（会社にひもづくURL）は olink_co_* の関数を使う。使えない機能は「保存した」と見せないよう error を返す
+var _CO_RPC_MAP={get_org_share:'olink_co_share',get_org_intakes:'olink_co_intakes',create_org_intake:'olink_co_create_intake',withdraw_org_intake:'olink_co_withdraw_intake',set_org_setting:'olink_co_set_setting',
+  update_org_intake:'olink_co_update_intake',get_org_docs:'olink_co_docs',get_org_notifications:'olink_co_notifications',confirm_org_notifications:'olink_co_confirm_notifications',
+  get_org_profile:'olink_co_profile',upsert_org_intake_staff:'olink_co_upsert_intake_staff',
+  submit_org_feedback:'olink_co_submit_feedback',list_org_feedback:'olink_co_list_feedback',get_org_ofusa_contacts:'olink_co_ofusa_contacts',news_mark_read:'olink_co_news_mark_read'};   // ver.20261203.test09
+var _CO_RPC_EMPTY={get_org_companies:function(){return [{name:orgName}];},
+  get_org_langs:function(){return {langs:[],languages_master:[]};},
+  list_senddashi_orgs:function(){return {rows:[]};},org_company_links:function(){return {ok:true,companies:[]};},get_org_doc_req_history:function(){return {ok:true,rows:[]};},
+  org_nintei_list:function(){return {ok:true,rows:[]};},org_juusetsu_list:function(){return {ok:true,rows:[]};},get_org_billing_hints:function(){return {};},
+  quiz_history:function(){return {ok:true,attempts:[]};},quiz_save_attempt:function(){return {ok:true};},log_nc_event:function(){return {ok:true};}};
+function sbRpc(fn,body){ if(_CO_MODE && !_DEMO_OFF){ if(_CO_RPC_MAP[fn]) fn=_CO_RPC_MAP[fn]; else if(_CO_RPC_EMPTY[fn]) return Promise.resolve(_CO_RPC_EMPTY[fn]()); else if(!/^(olink_co_|news_)/.test(fn)) return Promise.resolve({error:'not_available'}); } if(_DEMO_OFF){ var _dv=_demoOffRpc(fn); if(_dv!==undefined) return Promise.resolve(JSON.parse(JSON.stringify(_dv))); } if(typeof _demoMode!=='undefined' && _demoMode && /^(save_|set_|upsert_|confirm_|toggle|submit_|mark_|delete_|org_set)/.test(fn) && JSON.stringify(body||{}).indexOf('demo_')>=0){ return Promise.resolve({ok:false,demo:true}); } return fetch(SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify(body||{})}).then(function(r){return r.json();});}
 function saveOrgSetting(key,value){return sbRpc('set_org_setting',{p_token:currentToken,p_pass:(currentPass||null),p_key:key,p_value:value});}
 function confirmOrgNotifs(ids,confirmed){return sbRpc('confirm_org_notifications',{p_token:currentToken,p_pass:(currentPass||null),p_ids:ids,p_confirmed:!!confirmed});}
 function createOrgIntake(records){return sbRpc('create_org_intake',{p_token:currentToken,p_pass:(currentPass||null),p_records:records});}
@@ -3925,9 +3957,9 @@ function renderSidebar(){
   h+='<div class="sb-divider"></div>';
   // ver.20260612.test07: 新規案件依頼関連を全orgで表示
   h+='<div class="sb-item'+(currentGroup==='intakes'?' active':'')+'" onclick="switchGroup(\'intakes\')">送信した依頼 <span class="sb-badge">'+allIntakes.filter(function(x){return x.status==='pending'||x.status==='rejected';}).length+'</span></div>';
-  h+='<div class="sb-item'+(currentGroup==='orgprofile'?' active':'')+'" onclick="switchGroup(\'orgprofile\')">登録支援機関情報</div>';
+  h+='<div class="sb-item'+(currentGroup==='orgprofile'?' active':'')+'" onclick="switchGroup(\'orgprofile\')">登録支援機関情報</div>';   // ver.20261203.test07: 自社支援では「会社情報」（支援計画書で聞く内容だけ）
   // ver.20261027.test01: 送り出し機関情報（独立ページ）
-  h+='<div class="sb-item'+(currentGroup==='senddashi'?' active':'')+'" onclick="switchGroup(\'senddashi\')">送り出し機関情報</div>';
+  if(!_CO_MODE) h+='<div class="sb-item'+(currentGroup==='senddashi'?' active':'')+'" onclick="switchGroup(\'senddashi\')">送り出し機関情報</div>';   // ver.20261203.test08
   h+='<div class="sb-divider"></div>';
   if(isSidebarItemVisible('receipts')){
     h+='<div class="sb-item'+(currentGroup==='receipts'?' active':'')+'" onclick="switchGroup(\'receipts\')">申請記録 <span class="sb-badge">'+allReceipts.length+'</span></div>';
@@ -3976,7 +4008,7 @@ function renderSidebar(){
   }
   // 協力確認書 提出先検索
   h+='<div class="sb-divider"></div>';
-  h+='<div class="sb-item'+(currentGroup==='kyoryoku'?' active':'')+'" onclick="switchGroup(\'kyoryoku\')">協力確認書作成</div>';
+  if(!_CO_MODE) h+='<div class="sb-item'+(currentGroup==='kyoryoku'?' active':'')+'" onclick="switchGroup(\'kyoryoku\')">協力確認書作成</div>';   // ver.20261203.test08: 自社支援は企業マイページ側で作る
   h+='<div class="sb-divider"></div>';
   h+='<div class="sb-item'+(currentGroup==='zuiji'?' active':'')+'" onclick="switchGroup(\'zuiji\')">随時届出チェッカー</div>';
   // ver.20261106.01: 協議会案内を本番に再掲（テスト版の最新内容を反映）
@@ -8010,6 +8042,7 @@ async function _copyFromBaseToJj(){
   }
 }
 function renderOrgProfile(){
+  if(_CO_MODE){ return _coRenderSelfSupport(); }   // ver.20261203.test08
   var fb=document.getElementById('filter-bar'); if(fb) fb.innerHTML='';
   var p=orgProfile||{};
   var h='<div style="max-width:880px;">';
@@ -8036,7 +8069,7 @@ function renderOrgProfile(){
   b+=_pfRow('登録番号',p.reg_no);
   b+=_pfRow('登録年月日',p.reg_date);
   }
-  h+=_pfSection('基本情報','#2563eb',true,b);
+  if(!_CO_MODE) h+=_pfSection('基本情報','#2563eb',true,b);
 
   // 所在地
   var a='';
@@ -8046,7 +8079,7 @@ function renderOrgProfile(){
   a+=_pfRow('町名丁目番地号等',p.address_detail,true);
   a+=_pfRow('住所',p.address,true);
   a+=_pfRow('英語住所',p.address_en,true);
-  h+=_pfSection('所在地','#16a34a',true,a);
+  if(!_CO_MODE) h+=_pfSection('所在地','#16a34a',true,a);
 
   // 連絡先・代表者
   var c='';
@@ -8061,7 +8094,11 @@ function renderOrgProfile(){
   c+=_pfRow('支援責任者役職（英語）',p.support_manager_title_en);
   c+=_pfRow('支援者数',p.supporter_count);
   c+=_pfRow('支援担当者数',p.support_staff_count);
-  h+=_pfSection('連絡先・代表者','#7c3aed',true,c);
+  if(!_CO_MODE) h+=_pfSection('連絡先・代表者','#7c3aed',true,c);
+  else { var cm='';   // ver.20261203.test07: 自社支援は支援責任者だけ
+    cm+=_pfRow('支援責任者',p.support_manager_name); cm+=_pfRow('支援責任者ふりがな',p.support_manager_kana);
+    cm+=_pfRow('支援責任者役職',p.support_manager_title); cm+=_pfRow('支援責任者役職（英語）',p.support_manager_title_en);
+    h+=_pfSection('支援責任者','#7c3aed',true,cm); }
 
   // 職業紹介事業者
   var j='';
@@ -8094,10 +8131,10 @@ function renderOrgProfile(){
   j+=_pfRow('電話番号',p.jj_tel);
   j+=_pfRow('許可届出番号',p.jj_permit_no);
   j+=_pfRow('受理年月日',p.jj_permit_date);
-  h+=_pfSection('職業紹介事業者','#f59e0b',true,j);
+  if(!_CO_MODE) h+=_pfSection('職業紹介事業者','#f59e0b',true,j);
 
   // 支援事業所（ver.20260818.01: 編集・追加・削除 対応）
-  h += _pfSectionPlain('支援事業所'+((orgOffices&&orgOffices.length)?(' <span style="font-size:10px;color:#0ea5e9;font-weight:700;">'+orgOffices.length+'件</span>'):' <span style="font-size:10px;color:#94a3b8;font-weight:700;">未登録</span>'),'#0ea5e9',true, _orgOfficesSectionHtml());
+  if(!_CO_MODE) h += _pfSectionPlain('支援事業所'+((orgOffices&&orgOffices.length)?(' <span style="font-size:10px;color:#0ea5e9;font-weight:700;">'+orgOffices.length+'件</span>'):' <span style="font-size:10px;color:#94a3b8;font-weight:700;">未登録</span>'),'#0ea5e9',true, _orgOfficesSectionHtml());
 
   // 支援担当者（支援計画上）—— ver.20260817.01: 別紙「支援担当者名簿」に一元化のため非表示
   var ssl=(orgProfile&&Array.isArray(orgProfile.supportStaffList))?orgProfile.supportStaffList:[];
@@ -8115,7 +8152,7 @@ function renderOrgProfile(){
   h += _orgAttachmentsSectionHtml();
 
   // メールアドレス（複数・編集可） ver.20260617.test46
-  h+='<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:10px;overflow:hidden;">';
+  h+='<div class="co-hide" style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:10px;overflow:hidden;">';
   h+='<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#f8fafc;cursor:pointer;border-left:3px solid #0ea5e9;" onclick="var b=this.nextElementSibling;var o=b.style.display===\'none\';b.style.display=o?\'block\':\'none\';this.querySelector(\'.psa\').textContent=o?\'▼\':\'▶\';"><div style="font-size:13px;font-weight:800;color:#0f2040;">メールアドレス（複数登録可）</div><span class="psa" style="font-size:11px;color:#94a3b8;">▼</span></div>';
   h+='<div style="display:block;padding:14px 16px;">';
   h+='<div style="font-size:11px;color:#64748b;margin-bottom:10px;line-height:1.6;">大房からのご連絡先メールアドレスを登録できます（複数可）。追加・削除したら<b>「保存」</b>を押してください。</div>';
@@ -8133,7 +8170,7 @@ function renderOrgProfile(){
   h+='</div></div>';
 
   // 担当者リスト（新規案件依頼用・編集可）
-  h+='<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:10px;overflow:hidden;">';
+  h+='<div class="co-hide" style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:10px;overflow:hidden;">';
   h+='<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#f8fafc;cursor:pointer;border-left:3px solid #0f2040;" onclick="var b=this.nextElementSibling;var o=b.style.display===\'none\';b.style.display=o?\'block\':\'none\';this.querySelector(\'.psa\').textContent=o?\'▼\':\'▶\';"><div style="font-size:13px;font-weight:800;color:#0f2040;">案件担当者リスト（新規案件依頼用）</div><span class="psa" style="font-size:11px;color:#94a3b8;">▼</span></div>';
   h+='<div style="display:block;padding:14px 16px;">';
   h+='<div style="font-size:11px;color:#64748b;margin-bottom:10px;line-height:1.6;">新規案件依頼の「案件担当者」欄で選べる担当者を、ここで事前に登録できます。追加・削除したら<b>「保存」</b>を押してください。</div>';
@@ -8152,7 +8189,7 @@ function renderOrgProfile(){
 
   // 登録支援機関情報の変更依頼（自分で直せない項目の相談用）
   if(!_orgEditMode){
-  h+='<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:10px;overflow:hidden;">';
+  h+='<div class="co-hide" style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:10px;overflow:hidden;">';
   h+='<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#f8fafc;cursor:pointer;border-left:3px solid #2563eb;" onclick="var b=this.nextElementSibling;var o=b.style.display===\'none\';b.style.display=o?\'block\':\'none\';this.querySelector(\'.psa\').textContent=o?\'▼\':\'▶\';"><div style="font-size:13px;font-weight:800;color:#0f2040;">登録情報の変更を依頼</div><span class="psa" style="font-size:11px;color:#94a3b8;">▼</span></div>';
   h+='<div style="display:block;padding:14px 16px;">';
   h+='<div style="font-size:11px;color:#64748b;margin-bottom:10px;line-height:1.6;">上記の登録支援機関情報（基本情報・所在地・連絡先・支援担当者など）に変更・修正が必要な場合は、内容を記入して送信してください。大房側で確認のうえ更新します。</div>';
@@ -9554,9 +9591,9 @@ function renderGuide(){
     ['gd-tutorial','チュートリアル：新規案件依頼'],['gd-flowqa','申請の流れ Q&A'],
     ['gd-login','ログイン'],['gd-screen','画面の見方'],['gd-dash','ダッシュボード'],
     ['gd-list','案件一覧・詳細'],['gd-status','ステータスの見方'],['gd-new','＋ 新規案件依頼'],
-    ['gd-intakes','送信した依頼'],['gd-records','申請記録・審査完了'],['gd-org','登録支援機関情報'],
+    ['gd-intakes','送信した依頼'],['gd-records','申請記録・審査完了']].concat(_CO_MODE?[]:[['gd-org','登録支援機関情報']]).concat([
     ['gd-tools','便利な機能'],['gd-faq','操作のよくあるご質問']
-  ];
+  ]);
   var h=css+'<div class="gd">';
   h+='<div class="gd-hero"><h2>O-Link 使い方ガイド</h2><p>登録支援機関マイページでできることと、基本の操作をまとめています。各章の「この画面を開く」から、そのまま該当画面へ移動できます。<br>各画面の <b>このページの見方</b>・<b>使い方を見る</b> を押すと、画面の上で1ステップずつ案内します。</p></div>';
   h+='<div class="gd-toc">'+toc.map(function(t){return '<button onclick="_gdJump(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div>';
@@ -9572,7 +9609,7 @@ function renderGuide(){
       '<li><b>案件名</b>：所属機関・申請種別・希望在留資格・人材（国籍・人数）を入れると<b>自動で作成</b>されます（例「【第1弾】株式会社〇〇（変更・ベトナム2名）」）。必要なら書き換えもできます。</li>'+
       '<li><b>申請種別</b>：海外から呼ぶ＝<b>認定</b>、日本にいて在留資格を変える＝<b>変更</b>、今の在留資格を延長＝<b>更新</b>。</li>'+
       '<li><b>所属機関</b>：雇用する企業名。<b>希望在留資格</b>（特定技能1号など）と、特定技能の場合は<b>分野</b>も選びます。</li>'+
-      '<li><b>受入れ経験</b>・<b>支援委託費</b>・<b>案件担当者</b>（貴社のご担当者）を入れます。</li></ul></div>'+
+      '<li><b>受入れ経験</b><span class="co-hide">・<b>支援委託費</b></span>・<b>案件担当者</b>（貴社のご担当者）を入れます。</li></ul></div>'+
     '<div class="gd-step"><b class="t">③ 申請する人を入力する（1回で最大30名）</b><ul>'+
       '<li>氏名（パスポートと同じ英語表記）、国籍、現在の在留資格・在留期限、希望在留期間、受取方法を入れます。</li>'+
       '<li><b>変更・更新</b>のときは<b>在留期限が必須</b>です。</li>'+
@@ -9686,7 +9723,7 @@ function renderGuide(){
     '<li><b>審査完了</b>：入管の審査が完了した記録の一覧です（左メニューの「審査完了」から開けます）。</li></ul>'+
     '<p>どちらも、まだ確認していないものが上部の「未確認」に並びます。確認したらチェックを付けてください。同じ案件のお知らせ（）も一緒に確認済みになります。</p>');
 
-  h+=sec('gd-org','登録支援機関情報','orgprofile',
+  if(!_CO_MODE) h+=sec('gd-org','登録支援機関情報','orgprofile',
     '<p>貴社の基本情報（名称・登録番号・所在地・連絡先・代表者・支援責任者など）を確認・更新できます。申請書類の作成に使う情報ですので、変更があったときは更新をお願いします。</p>'+
     '<div class="gd-warn">編集したら必ず保存してください。保存しないまま別の画面へ移ると、確認のメッセージが出ます。</div>');
 
@@ -10416,6 +10453,8 @@ async function init(){
   currentToken=token;
   try{
     var meta=await sbRpc('get_org_meta',{p_token:token});
+    if(!meta && !_DEMO_OFF){ try{ meta=await sbRpc('olink_co_meta',{p_token:token}); }catch(_){ meta=null; } }   // ver.20261203.test08: 自社支援のO-Link
+    if(meta && meta.companyId) window._CO_COMPANY_ID=meta.companyId;
     if(!meta){document.getElementById('main').innerHTML='<div class="error-box">このURLは無効です。担当者にお問い合わせください。</div>';return;}
     orgName=meta.orgName||'';
     if(meta.olinkKind==='company' || (_DEMO_OFF && _CO_MODE_URL)) _coModeOn();
@@ -11540,7 +11579,7 @@ function _ncPrevSummary(r0, rows){
   var a=[];
   if(r0.desired_status){ var fm=''; (rows||[r0]).some(function(r){ var m=String(r.other_support_note||'').match(/^【分野：([^】]*)】/); if(m){ fm=m[1]; return true; } return false; }); a.push('希望在留資格：'+r0.desired_status+(fm?'（'+fm+'）':'')); }
   if(r0.accept_exp) a.push('受入れ経験：'+_ncAeLabel(r0.accept_exp));
-  if(r0.support_fee!=null && r0.support_fee!=='') a.push('委託費：'+Number(r0.support_fee).toLocaleString()+'円');
+  if(!_CO_MODE && r0.support_fee!=null && r0.support_fee!=='') a.push('委託費：'+Number(r0.support_fee).toLocaleString()+'円');
   if(r0.client_staff) a.push('担当者：'+r0.client_staff);
   var to=String(r0.to_email||'').split(',').map(function(s){ return s.trim(); }).filter(Boolean);
   if(_ncBillParse(r0.billing) && _ncBillParse(r0.billing).to!=='unknown') a.push('請求先：'+_ncBillText(r0.billing));   // ver.20261202.test01
@@ -13325,7 +13364,7 @@ function _renderConfirmBody(p){
   }
   h += '<div class="nc-cf-grid">';
   h += '<div><div class="nc-cf-label">受入れ経験</div><div class="nc-cf-value">' + esc(p.desiredStatus==='特定技能1号' && _NC_AE_LBL.ssw[p.acceptExp] ? _NC_AE_LBL.ssw[p.acceptExp]+'（'+p.acceptExp+'）' : p.acceptExp) + '</div></div>';   // ver.20261124.03
-  h += '<div><div class="nc-cf-label">支援委託費（税抜・全員に同額適用）</div><div class="nc-cf-value">' + (p.supportFee ? '¥ ' + Number(p.supportFee).toLocaleString() : '（未入力）') + '</div></div>';
+  if(!_CO_MODE) h += '<div><div class="nc-cf-label">支援委託費（税抜・全員に同額適用）</div><div class="nc-cf-value">' + (p.supportFee ? '¥ ' + Number(p.supportFee).toLocaleString() : '（未入力）') + '</div></div>';
   h += '</div>';
   h += '<div class="nc-cf-label">人材紹介手数料（税抜・1人あたり）</div><div class="nc-cf-value">' + esc(_ncFeeText(p).join(' ／ ')) + '</div>';
   if(p.billing) h += '<div class="nc-cf-label">請求先</div><div class="nc-cf-value"' + (p.billing.to==='unknown'?' style="color:#b45309;font-weight:700;"':'') + '>' + esc(_ncBillText(p.billing)) + '</div>';   // ver.20261202.test01
