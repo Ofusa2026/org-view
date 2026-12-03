@@ -8,6 +8,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <title>所属機関マイページ | 大房行政書士法人</title>
+<!-- ver.20261203.01: 案シスの「国✓」（国交省の許可後にご案内）の入管書類を「提出済」と表示していたのを修正。「⏸ 許可後にご案内」として提出済・未提出には数えず、一覧にも出さず件数だけお知らせ。入管書類がクローズ中（建設×特活で国交省がまだ補正段階前）は書類の一覧そのものを出さない（これまでグレーで一覧が見えていた）。 -->
 <!-- ver.20261119.02: 建設の進捗カードに「📜 国交省の受入計画が認定されました（認定日）」を追加。郵送で届いた認定証のスキャンが会社フォルダ（直下・0.参照など）に入ると「認定証を見る」、まだなら「📮 郵送待ち」。認定証は kokko-nintei-scan が自動で拾う（kokko_nintei_cert）。 -->
 <!-- ver.20261119.01: オープンケア協同組合への「パスワードを共有する」は、その企業に関係するパートナー企業（例：グローバルパートナーズ）にも共有されることを、パートナー名を入れて、共有欄・確認・最初の同意文に明記（共有の承認はパートナーにも引き継ぐ：DB _share_org_id）。 -->
 <!-- ver.20261113.01: 人材詳細の「申請情報」に「📮 在留カードの郵送」を追加。入管へ発送済み → 入管に到着 → カードを返送中 → 到着 の4段階と日付、返りのレターパックの追跡番号（日本郵便の追跡ページが開く）を出す。データは company_view_extra の lp（その人材が入っている最新のレターパック1件だけ。ほかの人の情報は出さない）。 -->
@@ -127,6 +128,7 @@ tr:hover td{background:#fcfcfd;}
 .doc-state{font-size:10px;font-weight:800;padding:2px 9px;border-radius:99px;flex-shrink:0;}
 .s-done{background:#f0fdf4;color:#15803d;border:1px solid #86efac;}
 .s-todo{background:#fef2f2;color:#b91c1c;border:1px solid #fca5a5;font-weight:800;}
+.s-hold{background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;}
 .s-skip{background:#f8fafc;color:#94a3b8;border:1px solid #e2e8f0;}
 .s-na{background:#f1f5f9;color:#94a3b8;border:1px solid #e2e8f0;}
 .s-made{background:#eef4fd;color:#1c3d6e;border:1px solid #b9d0ee;}
@@ -442,7 +444,7 @@ tr:hover td{background:#fcfcfd;}
   <span class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></span>
   <span class="header-logo">大房行政書士法人</span>
   <span class="header-title">所属機関マイページ</span>
-  <span class="header-ver">ver.20261119.02</span>
+  <span class="header-ver">ver.20261203.01</span>
   <button type="button" onclick="_coTour()" style="margin-left:auto;margin-right:10px;padding:6px 12px;background:#fde047;color:#422006;border:none;border-radius:999px;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:inherit;">このページの見方</button>
   <div class="header-org" id="headerOrg">読み込み中...</div>
 </div>
@@ -1164,7 +1166,9 @@ function docInList(d){ return ('ai' in d) || _hasVal(d.staff) || _hasVal(d.date)
 /* 書類ごとの状態を判定: done（提出済 または 不要）/ todo（未提出） */
 /* いずれかのチェック・記入があれば done */
 function docState(d){
-  if(_hasVal(d.ai) || _hasVal(d.staff) || _hasVal(d.date) || _hasVal(d.skip) || _hasVal(d.kokko)) return 'done';
+  if(_hasVal(d.ai) || _hasVal(d.staff) || _hasVal(d.date) || _hasVal(d.skip)) return 'done';
+  // ver.20261203.01: 案シスの「国✓」＝国交省の許可後にご案内（まだ出してもらわない）。提出済ではなく「保留」
+  if(_hasVal(d.kokko)) return 'hold';
   return 'todo';
 }
 function docDate(d){ return _hasVal(d.date) ? d.date : ''; }
@@ -2732,15 +2736,16 @@ function _docRowsHtml(names){
   names.forEach(function(name){
     var st=docState(coDocs[name]);
     var _sk=(st==='done' && _docSkipped(coDocs[name]));   // ver.20261102.02: 不要は提出済と分けて表示
-    var ico = _sk?'➖':(st==='done'?'✅':'⬜');
-    var stTxt = _sk?'不要':(st==='done'?'提出済':'未提出');
-    var stCls = _sk?'s-skip':(st==='done'?'s-done':'s-todo');
+    var _hd=(st==='hold');   // ver.20261203.01: 国✓＝国交省の許可後にご案内
+    var ico = _hd?'⏸':(_sk?'➖':(st==='done'?'✅':'⬜'));
+    var stTxt = _hd?'許可後にご案内':(_sk?'不要':(st==='done'?'提出済':'未提出'));
+    var stCls = _hd?'s-hold':(_sk?'s-skip':(st==='done'?'s-done':'s-todo'));
     var meta=(typeof _nyukanMetaFor==='function')?_nyukanMetaFor(name):null;
     var uid=++_docRowUid;
     s+='<div class="doc-row"'+(meta?' style="cursor:pointer;" onclick="_nyukanToggle('+uid+')"':'')+'>';
     s+='<span class="doc-ico">'+ico+'</span>';
     s+='<div class="doc-name">'+esc(name)+(meta?'<span id="nyuarw_'+uid+'" class="doc-more">説明・見本を見る ▼</span>':'')+'</div>';
-    if(st!=='done'){ s+=_yoteiInputHtml(name); }  // ver.20260928.01: 未提出に取得予定日（ver.20261028.01: 同じ行に）
+    if(st==='todo'){ s+=_yoteiInputHtml(name); }  // ver.20260928.01: 未提出に取得予定日（ver.20261028.01: 同じ行に）
     s+='<span class="doc-state '+stCls+'">'+stTxt+'</span>';
     s+='</div>';
     if(meta){ s+=_nyukanDetailHtml(uid, meta); }
@@ -2953,7 +2958,7 @@ function renderDocs(){
   var names=Object.keys(coDocs).filter(function(n){ return docInList(coDocs[n]); });
   if(!names.length) return '<div class="empty">提出書類リストはまだ登録されていません。</div>';
   // todo（未提出）を上に、done を下に。各内で名前順
-  var order={todo:0,done:1,skip:2};
+  var order={todo:0,hold:1,done:2,skip:3};
   names.sort(function(a,b){
     var sa=docState(coDocs[a]),sb=docState(coDocs[b]);
     if(sa==='done' && _docSkipped(coDocs[a])) sa='skip'; if(sb==='done' && _docSkipped(coDocs[b])) sb='skip';   // ver.20261102.02: 未提出→提出済→不要の順
@@ -2997,15 +3002,17 @@ function renderDocs(){
       +'<b>⏸ 入管書類はまだご提出いただかなくて大丈夫です。</b><br>'
       +'登記事項証明書・住民票・納税証明書などは<b>発行から3ヶ月以内</b>でないと申請に使えないため、先に取得されると期限切れで再提出になります。'
       +'<b>国土交通省の審査が補正段階または完了（許可済）に進むか、担当者が書類のご案内（依頼日の入力）をすると、この欄は自動でオープンし、アップロードボタンが表示されます。</b></div>';
-    if(nyukanNames.length){
-      h+='<div class="doc-co" style="opacity:.45;pointer-events:none;filter:grayscale(60%);">'+_docRowsHtml(nyukanNames)+'</div>';
-    }
+    // ver.20261203.01: クローズ中は書類の一覧を出さない（まだ案内していない書類を見せない）
   } else {
     // ver.20261103.02: 入管書類の提出期限を見出し直下に（未提出があるときだけ）＋「期限内のご提出が難しい場合は担当者までご相談ください」
     if(nyukanNames.some(function(n){ return docState(coDocs[n])==='todo'; })) h+=_nyukanDeadlineHtml();
     if(upUrl){ h+='<div><a class="upload-btn" href="'+esc(upUrl)+'" target="_blank" rel="noopener">📤 入管書類をアップロード</a></div>'; }
-    if(nyukanNames.length){ h+='<div class="doc-co">'+_docRowsHtml(nyukanNames)+'</div>'; }
+    var _nyHold=nyukanNames.filter(function(n){ return docState(coDocs[n])==='hold'; });
+    var _nyShow=nyukanNames.filter(function(n){ return docState(coDocs[n])!=='hold'; });
+    if(_nyShow.length){ h+='<div class="doc-co">'+_docRowsHtml(_nyShow)+'</div>'; }
     else h+='<div class="empty" style="padding:10px 0;">入管書類のご案内はまだありません。</div>';
+    // ver.20261203.01: 国✓（国交省の許可後にご案内）の書類は件数だけお知らせ（一覧には出さない）
+    if(_nyHold.length) h+='<div style="font-size:11.5px;color:#475569;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:8px;padding:7px 12px;margin:6px 0;">⏸ ほか <b>'+_nyHold.length+'件</b> の書類は、国土交通省の許可後にご案内します（いまはご準備いただかなくて大丈夫です）。</div>';
   }
   return h;
 }
@@ -3329,7 +3336,7 @@ init();
 // ver.20261110.01: O-Linkの利用ログ（画面ごとの滞在時間・フォームのどこまで進んだか）を olink_events に送る。画面の表示・動作は一切変えない。
 // 数えるのは「画面が見えていて、90秒以内に操作がある時間」だけ。デモ表示・token無しは記録しない。
 (function(){
-  var PAGE='company', VER='ver.20261119.02';
+  var PAGE='company', VER='ver.20261203.01';
   try{
     var TOKEN=new URLSearchParams(location.search).get('token')||'';
     if(!TOKEN || TOKEN==='demo' || /[?&]demo=1\b/.test(location.search)) return;
