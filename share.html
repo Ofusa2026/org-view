@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261204.03: 1-17号を印刷するとき、用紙の余白にページのアドレス（blob:https://…）が出ないように（用紙の余白を0にして、書類の側で同じ余白を取る）。 -->
 <!-- ver.20261204.02: 案件のPDF欄に「1-17号」。Saysayで大房が共有した支援計画書を、共有した時点の内容で開く（shared_docs／RPC get_org_shared_docs・get_org_shared_doc。本文は開いたときだけ読む）。 -->
 <!-- ver.20261204.01: 自社支援のO-Link（所属機関モード）のサイドバー「会社情報」を、フォームの埋め込みから「登録支援機関情報と同じ見る・直す画面」に変更。項目はヒアリングフォームの【自社支援】と同じ。保存は所属機関の自社支援の内容（案シスの「🤝 自社支援」タブ）に入る（olink_co_self_support／olink_co_save_self_support）。 -->
 <!-- ver.20261203.15: 新規案件依頼の「⑤ 請求先」を、【オープンケア協同組合・グローバルパートナーズ】では出さないようにした（備考が⑤に繰り上がり、使い方の案内からも外す）。請求先は「所属機関（②の会社名）」に固定して送る。intake_requests.billing は {to:company, name:会社名, fixed:true}。_NC_BILL_COMPANY_FIXED_ORGS で追加できる -->
@@ -859,7 +860,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261204.02</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261204.03</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -3715,12 +3716,15 @@ function _sharedDocSafe(html){
     .replace(/<script\b[\s\S]*?<\/script\s*>/gi,'')
     .replace(/<\/?(iframe|object|embed|base|meta|link|form)\b[^>]*>/gi,'')
     .replace(/^[\s\S]*?<head[^>]*>/i,'');
-  var fit="(function(){var H=Math.floor(190*96/25.4*0.88);function fit(){var A=document.getElementById('pageArea');if(!A)return;var P=[].slice.call(A.querySelectorAll('.p17page'));document.documentElement.classList.add('p17measure');P.forEach(function(g){g.style.setProperty('--pzfit','1');});try{P.forEach(function(g){var h=g.getBoundingClientRect().height;if(h>H)g.style.setProperty('--pzfit',String(Math.floor(H/h*1000)/1000));});}finally{document.documentElement.classList.remove('p17measure');}}"
+  var fit="(function(){var H=Math.floor((190*0.88+26)*96/25.4);function fit(){var A=document.getElementById('pageArea');if(!A)return;var P=[].slice.call(A.querySelectorAll('.p17page'));document.documentElement.classList.add('p17measure');P.forEach(function(g){g.style.setProperty('--pzfit','1');});try{P.forEach(function(g){var h=g.getBoundingClientRect().height;if(h>H)g.style.setProperty('--pzfit',String(Math.floor(H/h*1000)/1000));});}finally{document.documentElement.classList.remove('p17measure');}}"
     +"window.addEventListener('beforeprint',fit);"
     +"document.addEventListener('DOMContentLoaded',function(){[].slice.call(document.querySelectorAll('[onclick]')).forEach(function(e){e.removeAttribute('onclick');});var b=document.querySelector('.olsnap button');if(b)b.addEventListener('click',function(){window.print();});fit();});"
     +"if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);})();";
   return '<!DOCTYPE html><html lang=\"ja\"><head><meta charset=\"UTF-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"'+csp+'\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">'
-    +'<style>.p17measure #pageArea{width:'+Math.floor(277*96/25.4)+'px!important;max-width:none!important;padding:0!important;}.p17measure #pageArea .p17page{padding:0!important;margin:0!important;box-shadow:none!important;}</style>'
+    /* ver.20261204.03: 印刷のとき、用紙の余白に「blob:https://…」（ページのアドレス）が入らないよう、用紙の余白を0にして、書類の側で同じ余白（上下13mm・左右11mm）を取る */
+    +'<style>@page{size:A4 landscape;margin:0;}'
+    +'@media print{html,body{margin:0!important;padding:0!important;}html body #pageArea{width:297mm!important;max-width:none!important;padding:0!important;margin:0!important;}html body #pageArea .p17page{padding:13mm 11mm!important;box-sizing:border-box!important;margin:0!important;box-shadow:none!important;}}'
+    +'html.p17measure body #pageArea{width:297mm!important;max-width:none!important;padding:0!important;margin:0!important;}html.p17measure body #pageArea .p17page{padding:13mm 11mm!important;box-sizing:border-box!important;margin:0!important;box-shadow:none!important;}</style>'
     +'<script nonce=\"'+n+'\">'+fit+'<\/script>'
     +body;
 }
