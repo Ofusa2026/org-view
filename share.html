@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261204.05: 特定技能1号の建設で国交省の認定がまだの案件は、ステータスを「雇用条件作成・企業確認」ではなく「国交省 認定待ち」と出す（getExternalStatusC／_kokkoWaitOf。一覧・絞り込み・Excel出力・詳細のバッジ）。 -->
 <!-- ver.20261204.04: 1-17号の印刷で、まだ用紙の端にアドレス（blob:https://…）が出ていたのを直す（書類の中の用紙の余白の指定が、O-Linkの「余白0」に勝っていた）。 -->
 <!-- ver.20261204.03: 1-17号を印刷するとき、用紙の余白にページのアドレス（blob:https://…）が出ないように（用紙の余白を0にして、書類の側で同じ余白を取る）。 -->
 <!-- ver.20261204.02: 案件のPDF欄に「1-17号」。Saysayで大房が共有した支援計画書を、共有した時点の内容で開く（shared_docs／RPC get_org_shared_docs・get_org_shared_doc。本文は開いたときだけ読む）。 -->
@@ -861,7 +862,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261204.04</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261204.05</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -1801,6 +1802,7 @@ var ST_EXTERNAL={
 // ver.20261109.02: 色の見分けをつけやすく（雇用条件＝グレー、サイン＝紫、押印・準備＝オレンジ、審査中＝黄（そのまま）、審査完了＝青緑、発行済み＝緑）
 var ST_EXT_COL={
   '雇用条件作成・企業確認':{bg:'#f1f5f9',col:'#334155',bor:'#cbd5e1'},
+  '国交省 認定待ち':{bg:'#e0f2fe',col:'#0369a1',bor:'#7dd3fc'},
   '申請人サイン対応':{bg:'#fdf4ff',col:'#a21caf',bor:'#e9d5ff'},
   '企業押印ご対応・書類収集・申請準備':{bg:'#fff7ed',col:'#ea580c',bor:'#fed7aa'},
   '審査中':{bg:'#fef3c7',col:'#b45309',bor:'#fcd34d'},
@@ -1808,6 +1810,20 @@ var ST_EXT_COL={
   '新在留カード(または認定証)発行済み':{bg:'#dcfce7',col:'#15803d',bor:'#86efac'}
 };
 function getExternalStatus(s){return ST_EXTERNAL[s]||s||'未着手';}
+// ver.20261204.05: 特定技能1号の建設で、国交省（建設特定技能受入計画）の認定がまだの案件は「雇用条件作成・企業確認」ではなく「国交省 認定待ち」と出す
+//   ・国交省の認定のあとに入管書類のご案内をするため（雇用条件待ちに見えて止まっていると思われないように）
+//   ・対象＝希望在留資格が特定技能1号／国交省申請ありの案件（kokkoSho）か国交省の進捗がある／認定（完了(許可済)）前／外部ステータスが「雇用条件作成・企業確認」
+//   ・スケジュールの工程の判定（_plStage／_plInfo）は今までどおり getExternalStatus を使う
+var EXT_KOKKO_WAIT='国交省 認定待ち';
+function _kokkoWaitOf(c){
+  if(!c || String(c.residenceStatus||'').indexOf('特定技能1号')<0) return false;
+  if(getExternalStatusC(c)!=='雇用条件作成・企業確認') return false;
+  var k=String(c.kokkoStatus||''), m=getMlitStatus(c);
+  if(!k && !m) return false;   // 国交省申請のない案件
+  if(k==='完了(許可済)' || /^完了/.test(m)) return false;
+  return true;
+}
+function getExternalStatusC(c){ return _kokkoWaitOf(c) ? EXT_KOKKO_WAIT : getExternalStatus(c && c.status); }
 
 // ===== ver.20260512: 他機関申請（国交省）ステータスマッピング =====
 // 建設分野の案件にのみ表示。大房側のステータスから自動推定する。
@@ -1896,6 +1912,14 @@ var NOTIF_LABELS={'申請済(番号待)':'申請済（番号待ち）','受付�
 // 新バージョン初見時に右上トーストで通知（localStorage 'share_last_seen_version' で記録）。
 // 軽微な内部変更で通知を出したくない場合は notify: false を指定。履歴モーダルには表示される。
 var WHATS_NEW = [
+  {
+    version: 'ver.20261204.05',
+    date: '2026-12-04',
+    notify: true,
+    items: [
+      '🏗️ 建設の<b>特定技能1号</b>の案件で、<b>国土交通省の認定をお待ちしている間</b>は、ステータスを「雇用条件作成・企業確認」ではなく<b>「国交省 認定待ち」</b>と表示するようにしました。国交省の認定のあとに、入管書類のご案内をいたします。'
+    ]
+  },
   {
     version: 'ver.20261203.11',
     date: '2026-12-03',
@@ -2974,7 +2998,7 @@ function openGpCoModal(companyId, _keep){
   var _coMap=coDocsAll[companyId]||{}, _koMap={}, _nyMap={};
   Object.keys(_coMap).forEach(function(nm){ if(requiredDocsCoKokko.indexOf(nm)>=0) _koMap[nm]=_coMap[nm]; else _nyMap[nm]=_coMap[nm]; });
   var _pl=_coCases.map(function(c){
-    var st=getExternalStatus(c.status)||c.status||'';
+    var st=getExternalStatusC(c)||c.status||'';
     return '<div style="display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid #f1f5f9;">'
       +'<div style="flex:1;min-width:0;"><div style="font-size:12px;font-weight:700;color:#0f2040;">'+esc(c.name||c.applicant||'')+'</div>'
       +'<div style="font-size:10.5px;color:#64748b;">'+esc(c.applicant||'')+(st?'　<span style="color:#4338ca;">'+esc(st)+'</span>':'')+'</div></div>'
@@ -3302,7 +3326,7 @@ function openPersonModal(caseId, _keep){
   h+='<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;margin-bottom:6px;">';
   h+='<div style="font-size:16px;font-weight:900;color:#0f2040;">'+esc(disp)+(p.applicant_name_en?'　<span style="font-size:12px;color:#64748b;font-weight:600;">'+esc(p.applicant_name_en)+'</span>':'')+'</div>';
   h+='<div style="font-size:11.5px;color:#475569;margin-top:3px;">'+esc(c.company||'—')+(c.appType?'　/　'+esc(c.appType):'')+(c.residenceStatus?'　/　'+esc(c.residenceStatus):'')+'</div>';
-  var stExt=getExternalStatus(c.status);
+  var stExt=getExternalStatusC(c);
   if(stExt) h+='<div style="margin-top:6px;"><span class="st-badge" style="background:#eef2ff;color:#4338ca;border-color:#c7d2fe;">'+esc(stExt)+'</span></div>';
   h+='</div>';
   var _hdrHtml=h; h=''; var _panes=[], _cur=null;
@@ -3474,7 +3498,7 @@ function facetCases(gid, skip){
   else if(gid==='madoguchi_uketori'){ base=allCases.filter(_hasMadoguchiUketori); }
   else { base = gid==='all' ? allCases : allCases.filter(function(c){return classify(c)===gid;}); }
   if(searchQuery){ var q=searchQuery.toLowerCase(); base=base.filter(function(c){ return _caseMatchesSearch(c,q); }); }
-  if(filterStatus.length && !skip.status) base=base.filter(function(c){return filterStatus.indexOf(getExternalStatus(c.status))>=0;});
+  if(filterStatus.length && !skip.status) base=base.filter(function(c){return filterStatus.indexOf(getExternalStatusC(c))>=0;});
   if(filterCompany.length && !skip.company) base=base.filter(function(c){return filterCompany.indexOf(c.company)>=0;});
   if(filterClientStaff.length && !skip.clientStaff) base=base.filter(_staffFilterMatch);  // ver.20261124.01: 担当は個人名で絞り込み
   Object.keys(colFilters).forEach(function(k){
@@ -3506,7 +3530,7 @@ function groupCases(gid){
   }
   // ver.20260525.08: ステータスフィルタは「外部ラベル」で比較（内部ステータスは登録支援機関には見せない）
   // ver.20260722.test79: 複数選択対応（配列）
-  if(filterStatus.length) base=base.filter(function(c){return filterStatus.indexOf(getExternalStatus(c.status))>=0;});
+  if(filterStatus.length) base=base.filter(function(c){return filterStatus.indexOf(getExternalStatusC(c))>=0;});
   if(filterCompany.length) base=base.filter(function(c){return filterCompany.indexOf(c.company)>=0;});
   if(filterClientStaff.length) base=base.filter(_staffFilterMatch);  // ver.20261124.01
   // ver.20260618.test52: ヘッダー列フィルタ（ver.20260722.test79: 複数選択・日付範囲対応）
@@ -3665,7 +3689,7 @@ function exportGpCsv(){
       var kMis=(c.gpCoKokkoStats&&c.gpCoKokkoStats.missing)||[];
       var row=!isGpMode ? [
         c.name||'', c.company||'', c.applicant||'', c.appType||'',
-        getExternalStatus(c.status)||c.status||'', c.expire||'', c.requestDate||'', elapsed,
+        getExternalStatusC(c)||c.status||'', c.expire||'', c.requestDate||'', elapsed,
         c.receiptNo||'', (c.deliveryMethod==='window'?'窓口受取':'郵送交付'),
         c._hidePerson?'-':pMis.length, c._hideCoNyukan?'-':cMis.length, c._hideCoKokko?'-':kMis.length,
         pMis.join(' | '), cMis.join(' | '), kMis.join(' | ')
@@ -3675,7 +3699,7 @@ function exportGpCsv(){
         c.company||'',
         c.applicant||'',
         c.appType||'',
-        getExternalStatus(c.status)||c.status||'',
+        getExternalStatusC(c)||c.status||'',
         c.expire||'',
         c.gpKumiaiDate||'',
         c.gpIraiDate||'',
@@ -3838,7 +3862,7 @@ function buildRow(c){
   if(c.status==='審査完了'||c.status==='完了'){
     stHtml='<span class="st-badge" style="background:#f0fdf4;color:#16a34a;border-color:#86efac;">✓ 新在留カード(または認定証)発行済み</span>';
   }else{
-    var extLabel=getExternalStatus(c.status);
+    var extLabel=getExternalStatusC(c);
     var extCol=ST_EXT_COL[extLabel]||{bg:'#f8fafc',col:'#64748b',bor:'#e2e8f0'};
     stHtml='<span class="st-badge" style="background:'+extCol.bg+';color:'+extCol.col+';border-color:'+extCol.bor+';" title="内部ステータス: '+esc(c.status||'')+'">'+esc(extLabel)+'</span>';
   }
@@ -4558,7 +4582,7 @@ var FILTER_DEFS={
   requestDate:{type:'daterange', get:function(c){return c.requestDate||'';}}, // ver.20260722.test79: 日付範囲絞り込み
   appType:    {type:'value', get:function(c){return c.appType||'';}},
   staff:      {type:'value', get:function(c){return c.clientStaff||'';}},
-  status:     {type:'value', get:function(c){return getExternalStatus(c.status)||'';}},
+  status:     {type:'value', get:function(c){return getExternalStatusC(c)||'';}},
   _mlit:      {type:'bool',  get:function(c){return hasAnyOtherAg(c);}},
   receiptNo:  {type:'bool',  get:function(c){return !!(c.receiptNo);}},
   tempReturn: {type:'bool',  get:function(c){return !!(c.tempReturn);}}
@@ -4874,7 +4898,7 @@ function setView(v){currentView=v;_pvClose();renderMain();}
 function renderFilterBar(){
   var baseAll=currentGroup==='all'?allCases:allCases.filter(function(c){return classify(c)===currentGroup;});
   // ver.20260525.08: ステータスは外部ラベルで一意化（内部ステータスは登録支援機関には見せない）
-  var statuses=[...new Set(baseAll.map(function(c){return getExternalStatus(c.status)||'';}).filter(Boolean))].sort();
+  var statuses=[...new Set(baseAll.map(function(c){return getExternalStatusC(c)||'';}).filter(Boolean))].sort();
   var companies=[...new Set(baseAll.map(function(c){return c.company||'';}).filter(Boolean))].sort();
   // ver.20260527.17: アイデム担当者の選択肢
   var clientStaffs=_staffList(baseAll);  // ver.20261124.01: 担当は個人名で一覧
@@ -4889,7 +4913,7 @@ function renderFilterBar(){
   // ver.20260722.test78: ファセット件数（自分以外の絞り込み＋検索を反映）
   // ver.20260722.test79: 複数選択（チェックボックス）化
   var _fbSt=facetCases(currentGroup,{status:true});
-  var _cntSt=_facetCounts(_fbSt,function(c){return getExternalStatus(c.status)||'';});
+  var _cntSt=_facetCounts(_fbSt,function(c){return getExternalStatusC(c)||'';});
   var _lblSt=filterStatus.length?('ステータス: '+filterStatus.length+'件'):('ステータス（全て）('+_fbSt.length+')');
   h+='<span class="ms-btnwrap"><button type="button" id="msb_ms_tb_filterStatus" class="ms-tbbtn'+(filterStatus.length?' active':'')+'" onclick="msTogglePanel(\'ms_tb_filterStatus\',this,event)">'+_lblSt+' ▾</button></span>';
   h+='<div class="ms-panel" id="ms_tb_filterStatus" style="display:none"><div class="ms-actions"><button type="button" onclick="msClearTb(\'filterStatus\')">（全て）に戻す ('+_fbSt.length+')</button></div>'+msItemsHtml('tb','filterStatus',statuses,filterStatus,_cntSt)+'</div>';
@@ -6204,7 +6228,7 @@ function buildTodayHighlights(scope){
     applied.forEach(function(c,idx){
       var aid='case_'+c.id;
       // ver.20260519.32: 外部ステータス変換（getExternalStatus）+ ST_EXT_COL を使う
-      var extLabel=getExternalStatus(c.status);
+      var extLabel=getExternalStatusC(c);
       var extCol=ST_EXT_COL[extLabel]||{bg:ST_BG[c.status]||'#f8fafc',col:ST_COL[c.status]||'#64748b',bor:'#e2e8f0'};
       var stBg=extCol.bg;
       var stCol=extCol.col;
@@ -6470,7 +6494,7 @@ function buildKanbanCol(label,color,colCases){
     h+='<div class="kanban-card-meta">';
     // ver.20260518.15: ステータスバッジも集約ラベルで表示（リストと連動）
     if(c.status){
-      var kExtLabel=getExternalStatus(c.status);
+      var kExtLabel=getExternalStatusC(c);
       var kExtCol=ST_EXT_COL[kExtLabel]||{bg:stBg,col:stCol};
       h+='<span class="kanban-badge" style="background:'+kExtCol.bg+';color:'+kExtCol.col+';">'+esc(kExtLabel)+'</span>';
     }
