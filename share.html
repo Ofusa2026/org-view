@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261204.01: 自社支援のO-Link（所属機関モード）のサイドバー「会社情報」を、フォームの埋め込みから「登録支援機関情報と同じ見る・直す画面」に変更。項目はヒアリングフォームの【自社支援】と同じ。保存は所属機関の自社支援の内容（案シスの「🤝 自社支援」タブ）に入る（olink_co_self_support／olink_co_save_self_support）。 -->
 <!-- ver.20261203.15: 新規案件依頼の「⑤ 請求先」を、【オープンケア協同組合・グローバルパートナーズ】では出さないようにした（備考が⑤に繰り上がり、使い方の案内からも外す）。請求先は「所属機関（②の会社名）」に固定して送る。intake_requests.billing は {to:company, name:会社名, fixed:true}。_NC_BILL_COMPANY_FIXED_ORGS で追加できる -->
 <!-- ver.20261203.14: 新規案件依頼の「⑤ 請求先」で所属機関あてのとき、請求書の送付先メールを［＋ TOを追加］［＋ CCを追加］で何件でも足せるように（1件目のTOは今までどおり必須、足した分は任意・形だけチェック）。intake_requests.billing に to_more（追加のTO）・cc（CC）の配列で保存し、確認画面・控えのメール・送信した依頼の請求先表示にも出す。郵送のときは出さない -->
 <!-- ver.20261203.13: 自社支援のO-Link（所属機関モード）の新規案件依頼で「案件名」欄を出さない（確認画面も）。案件名は裏で自動作成して送る（作れないときは会社名）。あわせて、メール宛先（TO/CC）と案件担当者の欄も出さず空で送る。登録支援機関のO-Linkは今までどおり。 -->
@@ -857,7 +858,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261203.15</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261204.01</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -1446,18 +1447,150 @@ function _coScrub(root){
 var _coObs=null;
 // ver.20261203.test08: 自社支援の「会社情報」= ヒアリングフォームの「自社支援だけ」（支援計画書 1-17号・1-11-2号・1-11-3号・1-20号で使う内容）。
 //   回答は案シス・Saysay が読む所属機関の自社支援の回答として保存される（form_responses）
+// ver.20261204.01: 自社支援のO-Linkのサイドバー「会社情報」＝ 自社支援の内容を、登録支援機関情報と同じように「見る・直す」画面で出す。
+//   項目はヒアリングフォームの【自社支援】（案シスの所属機関「🤝 自社支援」タブ）と同じ。保存先は所属機関の extra.selfSupport（案シス・Saysay がそのまま読む）
+//   読む：olink_co_self_support（まだ取込んでいないフォームの回答があれば、そちらを出す）／保存：olink_co_save_self_support
+var _coSS={loaded:false,loading:false,data:null,at:'',by:'',source:'',edit:false,draft:null,dirty:false,saving:false,msg:''};
+function _coSSGet(o,path){ var v=o; String(path).split('.').forEach(function(k){ v=(v==null)?undefined:v[k]; }); return v; }
+function _coSSPut(root,path,val){ var ks=String(path).split('.'),o=root; for(var i=0;i<ks.length-1;i++){ var k=ks[i],nx=/^\d+$/.test(ks[i+1]); if(o[k]==null||typeof o[k]!=='object') o[k]=nx?[]:{}; o=o[k]; } o[ks[ks.length-1]]=val; }
+function _coSSSet(path,val,rerender){ if(!_coSS.edit||!_coSS.draft) return; _coSSPut(_coSS.draft,path,val); _coSS.dirty=true; var b=document.getElementById('coSSSaveBtn'); if(b) b.disabled=false; if(rerender) _coRenderSelfSupport(); }
+function _coSSSetList(path,val){ _coSSSet(path,String(val||'').split(/[,、\s]+/).map(function(s){ return s.trim(); }).filter(Boolean)); }
+function _coSSAddRow(path,tmpl){ if(!_coSS.edit) return; var a=_coSSGet(_coSS.draft,path); if(!Array.isArray(a)){ a=[]; _coSSPut(_coSS.draft,path,a); } a.push(JSON.parse(JSON.stringify(tmpl||{}))); _coSS.dirty=true; _coRenderSelfSupport(); }
+function _coSSDelRow(path,i){ if(!_coSS.edit) return; var a=_coSSGet(_coSS.draft,path); if(!Array.isArray(a)) return; if(!confirm('この行を削除しますか？')) return; a.splice(i,1); _coSS.dirty=true; _coRenderSelfSupport(); }
+async function _coSSLoad(){
+  if(_coSS.loading) return; _coSS.loading=true;
+  try{
+    var r=await sbRpc('olink_co_self_support',{p_token:currentToken,p_pass:(currentPass||null)});
+    if(r && r.ok){ _coSS.data=(r.selfSupport && typeof r.selfSupport==='object')?r.selfSupport:null; _coSS.at=r.at||''; _coSS.by=r.by||''; _coSS.source=r.source||''; _coSS.msg=''; }
+    else if(r && r.demo){ _coSS.data=null; }
+    else _coSS.msg='読み込めませんでした（'+esc((r&&r.error)||'エラー')+'）。ページを開き直してください。';
+  }catch(e){ _coSS.msg='読み込めませんでした。通信の状態を確かめて、ページを開き直してください。'; }
+  _coSS.loaded=true; _coSS.loading=false;
+  if(currentGroup==='orgprofile') _coRenderSelfSupport();
+}
+function _coSSStartEdit(){ _coSS.draft=JSON.parse(JSON.stringify(_coSS.data||{})); _coSS.edit=true; _coSS.dirty=false; _coSS.msg=''; _coRenderSelfSupport(); }
+function _coSSCancel(){ if(_coSS.dirty && !confirm('直した内容を保存せずに戻しますか？')) return; _coSS.edit=false; _coSS.draft=null; _coSS.dirty=false; _coRenderSelfSupport(); }
+async function _coSSSave(){
+  if(_coSS.saving) return;
+  if(_DEMO_OFF){ alert('サンプル表示では保存しません。'); return; }
+  _coSS.saving=true; var b=document.getElementById('coSSSaveBtn'); if(b){ b.disabled=true; b.textContent='保存しています…'; }
+  try{
+    var r=await sbRpc('olink_co_save_self_support',{p_token:currentToken,p_pass:(currentPass||null),p_data:_coSS.draft||{}});
+    if(r && r.ok){ _coSS.data=_coSS.draft; _coSS.at=r.at||''; _coSS.by='O-Link'; _coSS.source='company'; _coSS.edit=false; _coSS.draft=null; _coSS.dirty=false; _coSS.msg='✅ 保存しました。弊社の書類（支援計画書など）にもこの内容が使われます。'; }
+    else { alert('保存できませんでした（'+((r&&r.error)||'エラー')+'）。もう一度お試しください。'); }
+  }catch(e){ alert('保存できませんでした。通信の状態を確かめて、もう一度お試しください。'); }
+  _coSS.saving=false; _coRenderSelfSupport();
+}
 function _coRenderSelfSupport(){
   var fb=document.getElementById('filter-bar'); if(fb) fb.innerHTML='';
+  var main=document.getElementById('main'); if(!main) return;
+  if(!_coSS.loaded){ main.innerHTML='<div class="loading">読み込み中...</div>'; _coSSLoad(); return; }
+  var ed=_coSS.edit, ss=ed?_coSS.draft:_coSS.data, DIS=ed?'':' disabled';
   var cid=window._CO_COMPANY_ID||'';
-  var u='https://ofusa2026.github.io/form/form.html?case='+encodeURIComponent('co_'+(cid||'demo'))+'&type=company&part=ss&name='+encodeURIComponent(orgName||'');
-  var h='<div style="max-width:980px;">'
-   +'<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px 16px;margin-bottom:12px;font-size:13px;line-height:1.7;color:#1e3a5f;">'
-   +'<b style="font-size:15px;">会社情報（支援計画書の内容）</b><br>支援計画書（参考様式第1-17号）などの作成に使う、御社の支援の内容です。'
-   +'内容が変わったときは、下のフォームで直して「送信」を押してください。弊社の書類に反映されます。'
-   +'<div style="margin-top:6px;"><a href="'+u+'" target="_blank" rel="noopener" style="font-weight:800;color:#1d4ed8;">別のタブで大きく開く ↗</a></div></div>';
-  if(_DEMO_OFF) h+='<div style="font-size:12px;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 12px;margin-bottom:10px;">サンプル表示では、フォームを開いて見るだけにしてください（送信しないでください）。</div>';
-  h+='<iframe src="'+u+'" style="width:100%;height:1800px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;" loading="lazy"></iframe></div>';
-  document.getElementById('main').innerHTML=h;
+  var formU='https://ofusa2026.github.io/form/form.html?case='+encodeURIComponent('co_'+(cid||'demo'))+'&type=company&part=ss&name='+encodeURIComponent(orgName||'');
+  var E=function(v){ return esc(v==null?'':String(v)); };
+  var J=function(s){ return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"); };
+  var G=function(p){ return ss?_coSSGet(ss,p):undefined; };
+  var lab='font-size:10.5px;font-weight:700;color:#64748b;display:block;margin-bottom:2px;';
+  var inS='width:100%;font-size:12.5px;padding:6px 8px;border:1.5px solid #e2e8f0;border-radius:6px;outline:none;box-sizing:border-box;background:'+(ed?'#fff':'#f8fafc')+';color:#1e293b;';
+  var inp=function(p,label,ph,wide){ var v=G(p); return '<div style="'+(wide?'grid-column:1/-1;':'')+'"><label style="'+lab+'">'+label+'</label><input type="text" value="'+E(v)+'" placeholder="'+E(ed?(ph||''):'（未入力）')+'"'+DIS+' onchange="_coSSSet(\''+J(p)+'\',this.value)" style="'+inS+'"></div>'; };
+  var cb=function(p,label){ return '<label style="display:inline-flex;align-items:center;gap:4px;font-size:12.5px;margin-right:12px;'+(ed?'cursor:pointer;':'')+'"><input type="checkbox"'+(G(p)?' checked':'')+DIS+' onchange="_coSSSet(\''+J(p)+'\',this.checked)">'+label+'</label>'; };
+  var rad=function(p,opts){ var cur=String(G(p)==null?'':G(p)), nm='_coSSr_'+p.replace(/\W/g,'_'); return opts.map(function(o){ return '<label style="display:inline-flex;align-items:center;gap:4px;font-size:12.5px;margin-right:14px;'+(ed?'cursor:pointer;':'')+'"><input type="radio" name="'+nm+'"'+(cur===o[0]?' checked':'')+DIS+' onchange="_coSSSet(\''+J(p)+'\',\''+J(o[0])+'\',true)">'+o[1]+'</label>'; }).join('')+(!ed&&!cur?'<span style="font-size:11.5px;color:#94a3b8;">（未選択）</span>':''); };
+  var sec=function(title,body){ return '<div style="background:#fff;border:1.5px solid #e2e8f0;border-radius:10px;margin-bottom:10px;overflow:hidden;"><div style="padding:10px 14px;background:#f8fafc;font-size:13.5px;font-weight:800;color:#1e293b;border-bottom:1px solid #e2e8f0;">'+title+'</div><div style="padding:10px 14px;">'+body+'</div></div>'; };
+  var grid=function(inner,cols){ return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-bottom:8px;">'+inner+'</div>'; };
+  var sub=function(t){ return '<div style="font-size:11.5px;font-weight:800;color:#475569;margin:10px 0 6px;">'+t+'</div>'; };
+  var table=function(path,cols,tmpl,addLabel){
+    var rows=G(path); if(!Array.isArray(rows)) rows=[];
+    var t='<div style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;font-size:12px;"><thead><tr>'+cols.map(function(c){ return '<th style="text-align:left;font-size:10.5px;color:#64748b;padding:4px;white-space:nowrap;">'+c[1]+'</th>'; }).join('')+(ed?'<th></th>':'')+'</tr></thead><tbody>';
+    rows.forEach(function(r,i){
+      t+='<tr>'+cols.map(function(c){ var p=path+'.'+i+'.'+c[0], v=_coSSGet(ss,p), isL=(c[3]==='list');
+        return '<td style="padding:2px 3px;"><input type="text" value="'+E(isL&&Array.isArray(v)?v.join(', '):v)+'"'+DIS+' onchange="'+(isL?'_coSSSetList':'_coSSSet')+'(\''+J(p)+'\',this.value)" style="'+inS+'padding:4px 6px;min-width:'+(c[2]||80)+'px;"></td>'; }).join('')
+        +(ed?'<td style="padding:2px 3px;"><button onclick="_coSSDelRow(\''+J(path)+'\','+i+')" title="この行を削除" style="font-size:10.5px;padding:3px 7px;background:#fff;color:#dc2626;border:1px solid #fca5a5;border-radius:5px;cursor:pointer;">✕</button></td>':'')+'</tr>';
+    });
+    if(!rows.length) t+='<tr><td colspan="'+(cols.length+1)+'" style="padding:6px;color:#94a3b8;font-size:11.5px;">（なし）</td></tr>';
+    t+='</tbody></table></div>';
+    if(ed) t+='<button onclick="_coSSAddRow(\''+J(path)+'\','+E(JSON.stringify(tmpl||{}))+')" style="margin-top:6px;font-size:11.5px;padding:4px 12px;background:#2563eb;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:700;">＋ '+(addLabel||'行を追加')+'</button>';
+    return t;
+  };
+  var btn=function(label,fn,primary,id){ return '<button'+(id?' id="'+id+'"':'')+' onclick="'+fn+'" style="font-size:12.5px;padding:7px 16px;border-radius:8px;cursor:pointer;font-weight:800;'+(primary?'background:#2563eb;color:#fff;border:none;':'background:#fff;color:#1e293b;border:1.5px solid #cbd5e1;')+'">'+label+'</button>'; };
+  var h='<div style="max-width:980px;">';
+  h+='<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px 16px;margin-bottom:12px;font-size:13px;line-height:1.7;color:#1e3a5f;">'
+    +'<b style="font-size:15px;">会社情報（自社支援の内容）</b><br>支援計画書（参考様式第1-17号）・概要書（1-11号）・履歴書（1-20号・1-22号）などの作成に使う、御社の支援の内容です。'
+    +(ed?'直したら「保存する」を押してください。':'内容が変わったときは「✏️ 編集する」から直せます。')+'</div>';
+  if(_coSS.msg) h+='<div style="font-size:12.5px;padding:8px 12px;margin-bottom:10px;border-radius:8px;'+(/^✅/.test(_coSS.msg)?'background:#f0fdf4;border:1px solid #86efac;color:#166534;':'background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;')+'">'+_coSS.msg+'</div>';
+  // 操作バー
+  h+='<div style="position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1.5px solid '+(ed?'#93c5fd':'#e2e8f0')+';border-radius:10px;padding:8px 12px;margin-bottom:10px;">';
+  if(ed){ h+=btn('保存する','_coSSSave()',true,'coSSSaveBtn')+btn('やめる','_coSSCancel()',false)+'<span style="font-size:11.5px;color:#2563eb;font-weight:700;">編集中</span>'; }
+  else {
+    h+=btn('✏️ 編集する','_coSSStartEdit()',true);
+    var at=''; if(_coSS.at){ var _d=new Date(_coSS.at); at=isNaN(_d.getTime())?String(_coSS.at).replace('T',' ').slice(0,16):(_d.getFullYear()+'/'+(_d.getMonth()+1)+'/'+_d.getDate()+' '+('0'+_d.getHours()).slice(-2)+':'+('0'+_d.getMinutes()).slice(-2)); }
+    if(at) h+='<span style="font-size:11.5px;color:#64748b;">最終更新：'+E(at)+(_coSS.by==='O-Link'?'（このページで保存）':(_coSS.by==='form'||_coSS.source==='form_pending')?'（ヒアリングフォームの回答）':'')+'</span>';
+  }
+  h+='<a href="'+formU+'" target="_blank" rel="noopener" style="margin-left:auto;font-size:11.5px;font-weight:700;color:#1d4ed8;">ヒアリングフォームで回答する ↗</a></div>';
+  if(!ss && !ed){
+    h+='<div style="background:#f8fafc;border:1.5px dashed #cbd5e1;border-radius:10px;padding:18px;font-size:13px;color:#475569;line-height:1.8;">自社支援の内容は、まだ登録されていません。<br>「✏️ 編集する」からこの画面で入力するか、「ヒアリングフォームで回答する」からまとめて回答してください。</div></div>';
+    main.innerHTML=h; return;
+  }
+  ss=ss||{};
+  if(!ed && _coSS.source==='form_pending') h+='<div style="font-size:11.5px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:7px 12px;margin-bottom:10px;">フォームでいただいた回答を表示しています（弊社で確認中です）。</div>';
+  // 支援責任者・体制
+  h+=sec('支援責任者・体制',
+    grid(inp('supportManagerName','支援責任者 氏名')+inp('supportManagerKana','ふりがな')+inp('supportManagerTitle','役職')+inp('supportManagerTitleEn','役職（英語）')+inp('supportManagerDept','所属部署')+inp('supporterCount','支援中の1号特定技能外国人数')+inp('supportLanguages','実施言語','例：ベトナム語',true))
+    +sub('支援の中立性を確保していることの有無')+rad('neutrality',[['有','有'],['無','無']]));
+  // 対応時間・相談方法・緊急時
+  var DAYS=[['mon','月'],['tue','火'],['wed','水'],['thu','木'],['fri','金'],['sat','土'],['sun','日'],['hol','祝']];
+  var hrs='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:6px 14px;margin-bottom:10px;">';
+  DAYS.forEach(function(d){
+    var p='supportHours.'+d[0], v=G(p)||{}, dis=(v.none||!ed)?' disabled':'', st='padding:4px;border:1px solid #e2e8f0;border-radius:6px;font-size:12.5px;width:112px;'+(v.none?'opacity:.4;':'');
+    hrs+='<div style="display:flex;align-items:center;gap:6px;"><span style="font-size:12.5px;font-weight:700;color:#475569;width:18px;">'+d[1]+'</span>'
+      +'<input type="time" value="'+E(v.from)+'"'+dis+' onchange="_coSSSet(\''+p+'.from\',this.value)" style="'+st+'"><span style="color:#94a3b8;">〜</span>'
+      +'<input type="time" value="'+E(v.to)+'"'+dis+' onchange="_coSSSet(\''+p+'.to\',this.value)" style="'+st+'">'
+      +'<label style="font-size:11px;color:#64748b;white-space:nowrap;"><input type="checkbox"'+(v.none?' checked':'')+DIS+' onchange="_coSSSet(\''+p+'.none\',this.checked,true)">対応なし</label></div>';
+  });
+  hrs+='</div>';
+  var meth=function(k,title){ return sub(title)+cb(k+'.f2f','直接面談')+cb(k+'.tel','電話')+cb(k+'.mail','メール')+grid(inp(k+'.telNo','電話番号')+inp(k+'.mailAddr','メールアドレス')+inp(k+'.other','その他','LINE 等',true)); };
+  h+=sec('対応時間・相談方法・緊急時対応', sub('対応時間（曜日別）')+hrs+meth('consultMethods','相談方法')+meth('emergencyContact','緊急時対応'));
+  // 支援担当者・通訳者
+  h+=sec('支援担当者・通訳者',
+    sub('支援担当者')+table('attachments.support_staff',[['name','氏名',110],['kana','ふりがな',110],['dept','所属部署',100],['title','役職',90],['name_en','氏名（英語）',120],['title_en','役職（英語）',100],['tel','電話',110]],{name:'',kana:'',dept:'',title:'',name_en:'',title_en:'',tel:''},'支援担当者を追加')
+    +sub('通訳者')+table('attachments.interpreters',[['name','氏名',110],['kana','ふりがな',110],['language_codes','言語（カンマ区切り）',140,'list'],['language_other','その他の言語',110]],{name:'',kana:'',language_codes:[],language_other:''},'通訳者を追加'));
+  // 定期面談・実施方法・予定
+  var SCH=[['guidance','①事前ガイダンス'],['escort','②出入国する際の送迎'],['housing','③住居確保・生活に必要な契約'],['orientation','④生活オリエンテーション'],['procedures','⑤公的手続等への同行'],['japanese','⑥日本語学習の機会の提供'],['consultation','⑦相談・苦情への対応'],['exchange','⑧日本人との交流促進'],['jobchange','⑨転職支援']];
+  h+=sec('定期面談・支援の実施方法・実施予定',
+    sub('定期面談の実施方法')+rad('regularMeeting.method',[['face','対面'],['faceOnline','対面とオンライン'],['radio','無線・船舶電話']])
+    +grid(inp('regularMeeting.schedule','定期面談の予定','例：1月、4月、7月、10月に実施',true))
+    +sub('実施方法')+'<div style="font-size:12.5px;line-height:2.1;">事前ガイダンス：'+cb('implMethods.guidance.face','対面')+cb('implMethods.guidance.video','テレビ電話')+cb('implMethods.guidance.other','その他')
+    +'<br>生活オリエンテーション：'+cb('implMethods.orientation.face','対面')+cb('implMethods.orientation.video','テレビ電話')
+    +'<br>住居確保・生活に必要な契約：'+cb('implMethods.lifeContract.info','情報提供')+cb('implMethods.lifeContract.accompany','同行')+cb('implMethods.lifeContract.other','その他')+'</div>'
+    +grid(inp('implHours.guidance','事前ガイダンス 合計時間（時間）')+inp('implHours.orientation','生活オリエンテーション 合計時間（時間）'))
+    +sub('実施予定')+grid(SCH.map(function(s){ return inp('implSchedules.'+s[0],s[1]); }).join(''))
+    +sub('住居確保支援の標準方針')+'<div style="font-size:12.5px;line-height:2.1;">a：'+rad('housingPolicy.a',[['有','有'],['無','無']])+'<br>b：'+rad('housingPolicy.b',[['有','有'],['無','無']])+'<br>c：'+rad('housingPolicy.c',[['有','有'],['無','無']])+'</div>'
+    +grid(inp('housingPolicy.note','住居の補足','',true))
+    +sub('共生施策の確認')+cb('symbiosisCheck.hp','ホームページで確認')+grid(inp('symbiosisCheck.other','その他','',true)));
+  // 支援事業所
+  h+=sec('支援を行う事業所', table('offices',[['officeName','事業所名',120],['officeZip','郵便番号',90],['officePref','都道府県',80],['officeCity','市区町村',100],['officeAddressDetail','町名・番地',140],['officeAddressEn','住所（英語）',160],['officeTel','電話',110]],{officeName:'',officeZip:'',officePref:'',officeCity:'',officeAddressDetail:'',officeAddressEn:'',officeTel:''},'事業所を追加'));
+  // 選任の根拠
+  var basis=String(G('basis')||'');
+  var cons=function(k,title){ var cv=G('consult.'+k+'.contents'); return sub(title)+grid(inp('consult.'+k+'.from','期間（から）')+inp('consult.'+k+'.to','期間（まで）')+inp('consult.'+k+'.orgName','機関名')+inp('consult.'+k+'.orgAddr','機関の所在地')+'<div style="grid-column:1/-1;"><label style="'+lab+'">相談の内容（カンマ区切り）</label><input type="text" value="'+E(Array.isArray(cv)?cv.join(', '):cv)+'"'+DIS+' onchange="_coSSSetList(\'consult.'+k+'.contents\',this.value)" style="'+inS+'"></div>'+inp('consult.'+k+'.other','その他の内容')+inp('consult.'+k+'.paid','報酬（有／無）')); };
+  var rk=function(base,title){ return sub(title)+grid(inp(base+'.gender','性別')+inp(base+'.birth','生年月日')+inp(base+'.licenses','資格・免許','',true))+table(base+'.hist',[['y','年',60],['m','月',40],['text','学歴・職歴',260]],{y:'',m:'',text:''},'履歴を追加'); };
+  var b='<div style="font-size:11.5px;color:#64748b;margin-bottom:6px;">外国人の受入経験が「なし」のときにご記入ください。</div>'
+    +sub('支援責任者・支援担当者の選任の根拠')+rad('basis',[['1','1：受入れ実績（1-11-2号）'],['2','2：生活相談の経験（1-11-3号・1-20号・1-22号）']])
+    +grid(inp('corrective','過去5年間の労働基準監督署からの是正勧告','',true));
+  if(basis==='1'){
+    b+=sub('受入れ実績（1-11-2号）')+grid(inp('accept.y1','受入れ年数1')+inp('accept.y2','受入れ年数2')+inp('accept.law','法令遵守','',true))+cb('accept.exempt','免除')
+      +table('accept.list',[['nameEn','氏名（英語）',140],['gender','性別',50],['birth','生年月日',100],['nat','国籍',90],['card','在留カード番号',130],['from','期間（から）',90],['to','期間（まで）',90],['report','報告（有／無）',70]],{nameEn:'',gender:'',birth:'',nat:'',card:'',from:'',to:'',report:''},'受入れ実績を追加');
+  } else if(basis==='2'){
+    b+=cons('mgr','生活相談の経験：支援責任者（1-11-3号）')+cons('staff','生活相談の経験：支援担当者')
+      +sub('相談を受けた外国人')+table('consult.list',[['nameEn','氏名（英語）',140],['gender','性別',50],['birth','生年月日',100],['nat','国籍',90],['card','在留カード番号',130],['from','期間（から）',90],['to','期間（まで）',90],['org','機関',120]],{nameEn:'',gender:'',birth:'',nat:'',card:'',from:'',to:'',org:''},'外国人を追加')
+      +rk('rireki.mgr','履歴書：支援責任者（1-20号）');
+    var stf=G('rireki.staff'); if(!Array.isArray(stf)) stf=[];
+    stf.forEach(function(_,i){ b+=rk('rireki.staff.'+i,'履歴書：支援担当者'+(i+1)+'（1-22号）'); });
+    if(ed) b+='<button onclick="_coSSAddRow(\'rireki.staff\','+E(JSON.stringify({gender:'',birth:'',licenses:'',hist:[]}))+')" style="margin-top:6px;font-size:11.5px;padding:4px 12px;background:#fff;color:#1e293b;border:1.5px solid #cbd5e1;border-radius:6px;cursor:pointer;font-weight:700;">＋ 支援担当者の履歴書を追加</button>';
+  }
+  h+=sec('選任の根拠（受入経験なしのとき）', b);
+  if(ed) h+='<div style="display:flex;gap:8px;margin:12px 0 30px;">'+btn('保存する','_coSSSave()',true)+btn('やめる','_coSSCancel()',false)+'</div>';
+  h+='</div>';
+  main.innerHTML=h;
 }
 function _coModeOn(){
   if(_CO_MODE) return; _CO_MODE=true;
@@ -10086,6 +10219,10 @@ function switchGroup(gid){
   if(_orgEditMode && currentGroup==='orgprofile' && gid!=='orgprofile' && _orgDirtyCount()>0){
     if(!confirm('登録支援機関情報に保存していない変更が'+_orgDirtyCount()+'件あります。\n保存せずに移動しますか？（変更は破棄されます）')) return;
     _orgEditMode=false; _orgEditBuf={};
+  }
+  if(typeof _coSS!=='undefined' && _coSS.edit && currentGroup==='orgprofile' && gid!=='orgprofile'){   // ver.20261204.01: 自社支援の会社情報を編集中
+    if(_coSS.dirty && !confirm('会社情報に保存していない変更があります。\n保存せずに移動しますか？（変更は破棄されます）')) return;
+    _coSS.edit=false; _coSS.draft=null; _coSS.dirty=false;
   }
   currentGroup=gid;
   if(gid==='news') markNewsSeen();
