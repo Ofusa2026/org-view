@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261204.02: 案件のPDF欄に「1-17号」。Saysayで大房が共有した支援計画書を、共有した時点の内容で開く（shared_docs／RPC get_org_shared_docs・get_org_shared_doc。本文は開いたときだけ読む）。 -->
 <!-- ver.20261204.01: 自社支援のO-Link（所属機関モード）のサイドバー「会社情報」を、フォームの埋め込みから「登録支援機関情報と同じ見る・直す画面」に変更。項目はヒアリングフォームの【自社支援】と同じ。保存は所属機関の自社支援の内容（案シスの「🤝 自社支援」タブ）に入る（olink_co_self_support／olink_co_save_self_support）。 -->
 <!-- ver.20261203.15: 新規案件依頼の「⑤ 請求先」を、【オープンケア協同組合・グローバルパートナーズ】では出さないようにした（備考が⑤に繰り上がり、使い方の案内からも外す）。請求先は「所属機関（②の会社名）」に固定して送る。intake_requests.billing は {to:company, name:会社名, fixed:true}。_NC_BILL_COMPANY_FIXED_ORGS で追加できる -->
 <!-- ver.20261203.14: 新規案件依頼の「⑤ 請求先」で所属機関あてのとき、請求書の送付先メールを［＋ TOを追加］［＋ CCを追加］で何件でも足せるように（1件目のTOは今までどおり必須、足した分は任意・形だけチェック）。intake_requests.billing に to_more（追加のTO）・cc（CC）の配列で保存し、確認画面・控えのメール・送信した依頼の請求先表示にも出す。郵送のときは出さない -->
@@ -858,7 +859,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261204.01</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261204.02</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -3703,6 +3704,37 @@ function exportGpCsv(){
   }catch(e){ alert('CSV出力エラー: '+e.message); }
 }
 
+var allSharedDocs={};   // ver.20261204.01
+/* ver.20261204.02: 共有書類はO-Linkと同じ場所（オリジン）で開くので、書類の中の文字（ヒアリング回答など）に仕掛けがあっても動かないようにする。
+   ・書類にあるスクリプトはすべて外し、O-Linkが入れる処理（印刷ボタン・紙に収める）だけを、合言葉（nonce）付きで入れる
+   ・CSP（Content-Security-Policy）で、それ以外のスクリプト・通信・外部の読み込み・フォーム送信を止める */
+function _sharedDocSafe(html){
+  var n=''; try{ var a=new Uint8Array(16); crypto.getRandomValues(a); n=Array.prototype.map.call(a,function(x){ return ('0'+x.toString(16)).slice(-2); }).join(''); }catch(e){ n=String(Math.random()).slice(2)+String(Date.now()); }
+  var csp="default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; script-src 'nonce-"+n+"'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'";
+  var body=String(html||'')
+    .replace(/<script\b[\s\S]*?<\/script\s*>/gi,'')
+    .replace(/<\/?(iframe|object|embed|base|meta|link|form)\b[^>]*>/gi,'')
+    .replace(/^[\s\S]*?<head[^>]*>/i,'');
+  var fit="(function(){var H=Math.floor(190*96/25.4*0.88);function fit(){var A=document.getElementById('pageArea');if(!A)return;var P=[].slice.call(A.querySelectorAll('.p17page'));document.documentElement.classList.add('p17measure');P.forEach(function(g){g.style.setProperty('--pzfit','1');});try{P.forEach(function(g){var h=g.getBoundingClientRect().height;if(h>H)g.style.setProperty('--pzfit',String(Math.floor(H/h*1000)/1000));});}finally{document.documentElement.classList.remove('p17measure');}}"
+    +"window.addEventListener('beforeprint',fit);"
+    +"document.addEventListener('DOMContentLoaded',function(){[].slice.call(document.querySelectorAll('[onclick]')).forEach(function(e){e.removeAttribute('onclick');});var b=document.querySelector('.olsnap button');if(b)b.addEventListener('click',function(){window.print();});fit();});"
+    +"if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);})();";
+  return '<!DOCTYPE html><html lang=\"ja\"><head><meta charset=\"UTF-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"'+csp+'\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">'
+    +'<style>.p17measure #pageArea{width:'+Math.floor(277*96/25.4)+'px!important;max-width:none!important;padding:0!important;}.p17measure #pageArea .p17page{padding:0!important;margin:0!important;box-shadow:none!important;}</style>'
+    +'<script nonce=\"'+n+'\">'+fit+'<\/script>'
+    +body;
+}
+async function openSharedDoc(id){
+  var w=window.open('','_blank');
+  try{
+    if(w) w.document.write('<p style="font-family:sans-serif;padding:20px;color:#475569;">読み込み中…</p>');
+    var r=await sbRpc('get_org_shared_doc',{p_token:currentToken,p_pass:(currentPass||null),p_id:id});
+    if(!r || r.error || !r.html) throw new Error(r&&r.error==='not_found' ? 'この書類は共有が取り消されました。画面を再読み込みしてください。' : '書類を読み込めませんでした。');
+    var url=URL.createObjectURL(new Blob([_sharedDocSafe(r.html)],{type:'text/html;charset=utf-8'}));
+    if(w) w.location.replace(url); else location.href=url;
+    setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} }, 120000);
+  }catch(e){ if(w) w.close(); alert(e.message||e); }
+}
 function buildDownloadCell(c){
   var receipts=allReceipts.filter(function(r){return r.case_id===c.id;});
   var shinsa=allShinsa.filter(function(r){return r.case_id===c.id;});
@@ -3764,6 +3796,11 @@ function buildDownloadCell(c){
         html+='<span style="'+baseStyle+'background:#f1f5f9;color:#94a3b8;" title="認定証PDFはまだ発行されていません">— 認定証PDF</span>';
       }
     });
+  }
+  // ver.20261204.01: Saysayで作って大房が共有した支援計画書（1-17号）。共有した時点の内容で固定したもの（一番新しいものだけ出す）
+  var sd=allSharedDocs[c.id];
+  if(sd && sd['1-17']){
+    html+='<a href="#" onclick="openSharedDoc(\''+esc(sd['1-17'].id)+'\');return false;" style="'+baseStyle+'background:#0f766e;color:white;" title="支援計画書（参考様式第1-17号）を開く（'+esc(String(sd['1-17'].created_at||'').slice(0,10))+' 共有）">1-17号</a>';
   }
   html+='</div>';
   return html;
@@ -11261,6 +11298,12 @@ async function loadData(){
     });
 
     // ver.20261116.03: 発行手数料の決済リンク（支払依頼メール）。同じ案件に支払完了メールがあれば支払済み
+    // ver.20261204.01: 共有された書類（1-17号）の一覧。本文は開いたときだけ読む（軽くするため）
+    allSharedDocs={};
+    try{
+      var _sdr=await sbRpc('get_org_shared_docs',{p_token:currentToken,p_pass:(currentPass||null)});
+      ((_sdr&&_sdr.docs)||[]).forEach(function(d){ if(!d||!d.case_id) return; var m=allSharedDocs[d.case_id]=allSharedDocs[d.case_id]||{}; if(!m[d.doc_key] || String(d.created_at)>String(m[d.doc_key].created_at)) m[d.doc_key]=d; });
+    }catch(eSd){ console.warn('[sharedDocs]', eSd); allSharedDocs={}; }
     allFeePays=[];
     try{
       var _fm=data.feeMails||[], _paidBy={};
