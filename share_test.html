@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261204.test04: 発行手数料の支払に「✓ 支払完了を報告」ボタンを追加（JAMのみ）。押すと「支払済み」へ移り、アンシスの入管記録にも支払完了（fee_report_via=olink）として入る。取り消しもできる。支払済みの判定はアンシスの入管記録と同じにした（アンシスで支払完了になった分もO-Linkで支払済みに出る）。 -->
 <!-- ver.20261204.test03: 1-17号の印刷で、まだ用紙の端にアドレス（blob:https://…）が出ていたのを直す（書類の中の用紙の余白の指定が、O-Linkの「余白0」に勝っていた）。 -->
 <!-- ver.20261204.test02: 1-17号を印刷するとき、用紙の余白にページのアドレス（blob:https://…）が出ないように（用紙の余白を0にして、書類の側で同じ余白を取る）。 -->
 <!-- ver.20261204.test01: 案件のPDF欄に「1-17号」。Saysayで大房が共有した支援計画書を、共有した時点の内容で開く（shared_docs／RPC get_org_shared_docs・get_org_shared_doc。本文は開いたときだけ読む）。 -->
@@ -858,7 +859,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261204.test03</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261204.test04</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -4772,6 +4773,22 @@ function _buildReceiptTable(rows, dimmed){
 
 // ver.20261116.03: 発行手数料の支払（2026年10月1日以降の申請の決済リンク）。まずJAMのみ表示
 function _feePayOrg(){ return String(orgName||'').replace(/[ 　]/g,'')==='株式会社JAM'; }
+// 20261204.test04: 支払完了の報告（入管の支払完了メールは弊社に届かないため、機関が報告→すぐ「支払済み」へ）
+// 支払済みの判定はアンシスの入管記録（shinsa_archive）と同じ。報告は olink_fee_report でアンシスに書く（fee_report_via='olink'）
+var _FEE_VIA={olink:'貴社からの報告', form:'支払者からの報告', proxy:'大房で確認', manual:'大房で確認'};
+async function _feeReportPaid(id, on){
+  var r=allFeePays.find(function(x){return x.id===id;}); if(!r) return;
+  var nm=(r.caseName||r.applicant||'この案件');
+  if(on){ if(!confirm('「'+nm+'」の発行手数料の支払いが完了したことを報告します。\n「支払済み」に移動し、大房にも伝わります。よろしいですか？')) return; }
+  else { if(!confirm('「'+nm+'」の支払完了の報告を取り消して、未払いに戻しますか？')) return; }
+  try{
+    var res=(currentToken==='demo')?{ok:true}:await sbRpc('olink_fee_report',{p_token:currentToken,p_pass:(currentPass||null),p_fee_mail_id:r.feeMailId,p_on:!!on});
+    if(!res||!res.ok) throw new Error((res&&res.msg)||'保存できませんでした');
+    if(on){ if(!res.already){ r.paidAt=new Date(Date.now()+9*3600000).toISOString().slice(0,10); r.reportVia='olink'; } else { r.paidAt=r.paidAt||String(res.paid_at||'').slice(0,10)||new Date(Date.now()+9*3600000).toISOString().slice(0,10); r.reportVia=res.via||r.reportVia; } }
+    else { r.paidAt=''; r.reportVia=''; }
+  }catch(e){ alert('保存できませんでした: '+e.message); return; }
+  renderSidebar(); renderCurrent();
+}
 function _feeCopy(id){
   var r=allFeePays.find(function(x){return x.id===id;}); if(!r||!r.payUrl) return;
   var done=function(){ var b=document.querySelector('[data-feecopy="'+id+'"]'); if(b){ var o=b.textContent; b.textContent='コピーしました'; setTimeout(function(){ b.textContent=o; },1500); } };
@@ -4805,16 +4822,18 @@ function _buildFeePayTable(rows, dimmed){
     h+='<td>'+_feePayerBadge(r)+'</td>';
     if(r.paidAt){
       h+='<td style="font-size:11px;color:#64748b;">'+esc(r.deadline||'—')+'</td>';
-      h+='<td><span class="st-badge" style="background:#f0fdf4;color:#16a34a;border-color:#86efac;">✓ 支払済み（'+esc(r.paidAt.slice(5).replace('-','/'))+'）</span></td>';
+      h+='<td><span class="st-badge" style="background:#f0fdf4;color:#16a34a;border-color:#86efac;">✓ 支払済み（'+esc(r.paidAt.slice(5).replace('-','/'))+'）</span>'
+        +(_FEE_VIA[r.reportVia]?'<div style="font-size:9.5px;color:#64748b;margin-top:3px;">'+_FEE_VIA[r.reportVia]+(r.reportVia==='olink'?' <button type="button" data-feeid="'+esc(r.id)+'" onclick="_feeReportPaid(this.dataset.feeid,false)" style="background:none;border:none;color:#94a3b8;font-size:9.5px;text-decoration:underline;cursor:pointer;padding:0;">取り消す</button>':'')+'</div>':'')+'</td>';
     }else{
       var lt=left===null?'':(left<0?'期限切れ':(left===0?'今日まで':'残り'+left+'日'));
       h+='<td><div style="font-size:11.5px;font-weight:800;color:'+(urgent?'#c2410c':'#0f2040')+';">'+esc(r.deadline||'—')+'</div>'+(lt?'<div style="font-size:10px;font-weight:700;color:'+(urgent?'#ea580c':'#64748b')+';">'+lt+'</div>':'')+'</td>';
       if(r.payUrl){
         h+='<td><div style="display:flex;gap:5px;flex-wrap:wrap;"><a href="'+esc(r.payUrl)+'" target="_blank" rel="noopener" style="background:#ea580c;color:#fff;font-size:11px;font-weight:800;border-radius:6px;padding:5px 10px;text-decoration:none;">💳 決済ページを開く</a>'
           +'<button type="button" data-feecopy="'+esc(r.id)+'" onclick="_feeCopy(this.dataset.feecopy)" style="background:#fff;color:#334155;border:1px solid #cbd5e1;font-size:10.5px;font-weight:700;border-radius:6px;padding:4px 8px;cursor:pointer;">リンクをコピー</button></div>'
-          +'<div style="font-size:9.5px;color:#94a3b8;margin-top:3px;">支払者へ転送してください</div></td>';
+          +'<div style="font-size:9.5px;color:#94a3b8;margin-top:3px;">支払者へ転送してください</div>'
+          +'<button type="button" data-feeid="'+esc(r.id)+'" onclick="_feeReportPaid(this.dataset.feeid,true)" style="margin-top:5px;background:#16a34a;color:#fff;border:none;font-size:10.5px;font-weight:800;border-radius:6px;padding:4px 9px;cursor:pointer;">✓ 支払完了を報告</button></td>';
       }else{
-        h+='<td><span style="font-size:10.5px;color:#94a3b8;">リンク準備中</span></td>';
+        h+='<td><span style="font-size:10.5px;color:#94a3b8;">リンク準備中</span><br><button type="button" data-feeid="'+esc(r.id)+'" onclick="_feeReportPaid(this.dataset.feeid,true)" style="margin-top:5px;background:#16a34a;color:#fff;border:none;font-size:10.5px;font-weight:800;border-radius:6px;padding:4px 9px;cursor:pointer;">✓ 支払完了を報告</button></td>';
       }
     }
     h+='</tr>';
@@ -4831,7 +4850,7 @@ function renderFeePay(){
   var h='<div style="background:#fff7ed;border:1px solid #fdba74;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:12px;color:#7c2d12;line-height:1.7;">'
     +'<div style="font-size:13.5px;font-weight:800;margin-bottom:4px;">💳 在留カード発行手数料のお支払い（2026年10月1日以降の申請）</div>'
     +'許可が出ると、入管から発行手数料の<b>支払依頼メール（決済リンク）</b>が弊社に届きます。届いたリンクをこちらに表示しますので、<b>「支払者」の方へ転送するか、「決済ページを開く」からお支払いください</b>。<br>'
-    +'<span style="font-size:11px;color:#9a3412;">※ 支払期限までにお支払いください。入管から支払完了の連絡が届くと、自動で「支払済み」に移ります。</span></div>';
+    +'<span style="font-size:11px;color:#9a3412;">※ 支払期限までにお支払いください。お支払いが済んだら、各行の<b>「✓ 支払完了を報告」</b>を押してください。「支払済み」に移り、弊社にも伝わります（間違えたときは「取り消す」で戻せます）。</span></div>';
   h+='<div style="margin-bottom:12px;display:flex;align-items:center;gap:10px;"><span style="font-size:13px;font-weight:700;color:#0f2040;">未払いの発行手数料</span><span style="font-size:11px;color:#fff;background:#ea580c;padding:1px 8px;border-radius:99px;font-weight:700;">'+un.length+'</span></div>';
   h+= un.length ? _buildFeePayTable(un,false) : '<div style="background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:12px;color:#15803d;font-size:12px;font-weight:600;margin-bottom:20px;">未払いの発行手数料はありません</div>';
   h+='<div style="margin-top:28px;margin-bottom:12px;display:flex;align-items:center;gap:10px;border-top:1px solid #e2e8f0;padding-top:20px;"><span style="font-size:14px;">✔</span><span style="font-size:13px;font-weight:700;color:#64748b;">支払済み</span><span style="font-size:11px;color:#64748b;background:#e2e8f0;padding:1px 8px;border-radius:99px;font-weight:700;">'+pd.length+'</span></div>';
@@ -10890,7 +10909,7 @@ async function loadData(){
       allFeePays=_fm.filter(function(f){ return f.kind==='link'; }).map(function(f){
         var lc=allCases.find(function(c){return c.id===f.case_id;})||null;
         return {id:'fee_'+f.id, case_id:f.case_id||'', date:String(f.received_at||'').slice(0,10), amount:f.amount, payUrl:f.pay_url||'', deadline:f.deadline||'', receiptNo:f.receipt_no||'',
-          payer:f.payer||'', payerNote:f.payer_note||'', paidAt:_paidBy[f.case_id]?String(_paidBy[f.case_id]).slice(0,10):'',
+          payer:f.payer||'', payerNote:f.payer_note||'', feeMailId:f.id, reportVia:f.report_via||'', paidAt:(function(){ var p=f.paid_at||_paidBy[f.case_id]||''; return p?new Date(new Date(p).getTime()+9*3600000).toISOString().slice(0,10):''; })(),
           caseName:lc?(lc.name||''):'', applicant:lc?(lc.applicant||''):'', company:lc?(lc.company||''):'', appType:lc?(lc.appType||''):'', staff:lc?(lc.staff||''):'', clientStaff:lc?(lc.clientStaff||''):''};
       });
     }catch(eF){ console.warn('[feeMails]', eF); allFeePays=[]; }
