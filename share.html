@@ -883,7 +883,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261209.02</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261209.03</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -1759,7 +1759,9 @@ function olDownloadDoc(fileId){
   });
 }
 function getParam(k){return new URLSearchParams(location.search).get(k);}
-function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+// ver.20261209: リンク先は http/https（と同じサイト内）だけにする（javascript: などを止める）
+function safeUrl(u){var t=String(u==null?'':u).trim();if(!t)return '';if(/^(https?:)?\/\//i.test(t)||/^[\/?#.]/.test(t))return t;if(/^[a-z][a-z0-9+.-]*:/i.test(t))return '#';return t;}
 
 var ST_BG={'未着手':'#f8fafc','★ヒアリングフォーム送付':'#ede9fe','ヒアリングフォーム回答待ち(送付済)':'#f8fafc','1-6作成':'#eff6ff','★1-6企業送付':'#ede9fe','1-6企業確認待ち(送付済)':'#f8fafc','1-6修正':'#fff7ed','★1-6修正送付':'#ede9fe','サイン書類作成':'#eff6ff','★サイン書類送付':'#ede9fe','サイン書類返送待ち(送付済)':'#f8fafc','★企業押印送付':'#ede9fe','企業押印返送待ち(送付済)':'#f8fafc','スキャン書類作成':'#eff6ff','★申請':'#f0fdf4','申請済(番号待)':'#f0fdf4','審査中':'#fef3c7','特活審査中':'#fef3c7','許可済 受取方法調整中':'#f0f9ff','★要追完':'#fff7ed','要追完 企業不足書類待ち':'#fff7ed','要追完 人材不足書類待ち':'#fff7ed','郵送交付':'#f0f9ff','★郵送交付':'#f0f9ff','窓口受取':'#f0f9ff','★窓口受取':'#f0f9ff','入管受取ステータス変更中':'#e0f2fe'};
 var ST_COL={'未着手':'#64748b','★ヒアリングフォーム送付':'#7c3aed','ヒアリングフォーム回答待ち(送付済)':'#94a3b8','1-6作成':'#2563eb','★1-6企業送付':'#7c3aed','1-6企業確認待ち(送付済)':'#94a3b8','1-6修正':'#ea580c','★1-6修正送付':'#7c3aed','サイン書類作成':'#2563eb','★サイン書類送付':'#7c3aed','サイン書類返送待ち(送付済)':'#94a3b8','★企業押印送付':'#7c3aed','企業押印返送待ち(送付済)':'#94a3b8','スキャン書類作成':'#2563eb','★申請':'#16a34a','申請済(番号待)':'#059669','審査中':'#d97706','特活審査中':'#d97706','許可済 受取方法調整中':'#0369a1','★要追完':'#ea580c','要追完 企業不足書類待ち':'#ea580c','要追完 人材不足書類待ち':'#ea580c','郵送交付':'#0369a1','★郵送交付':'#0369a1','窓口受取':'#0369a1','★窓口受取':'#0369a1','入管受取ステータス変更中':'#0284c7'};
@@ -3810,7 +3812,7 @@ function buildDownloadCell(c){
   if(receipts.length){
     receipts.forEach(function(r){
       if(r.driveUrl){
-        html+='<a href="'+esc(r.driveUrl)+'" target="_blank" rel="noopener" style="'+baseStyle+'background:#dc2626;color:white;" title="申請受付番号通知PDFを開く">受付番号PDF</a>';
+        html+='<a href="'+esc(safeUrl(r.driveUrl))+'" target="_blank" rel="noopener" style="'+baseStyle+'background:#dc2626;color:white;" title="申請受付番号通知PDFを開く">受付番号PDF</a>';
       }else if(r.pdfDone){
         html+='<span style="'+baseStyle+'background:#fef3c7;color:#a16207;" title="受付番号PDFをアップロード中">受付番号PDF</span>';
       }else{
@@ -3825,7 +3827,7 @@ function buildDownloadCell(c){
   if(shinsa.length){
     shinsa.forEach(function(s){
       if(s.driveUrl){
-        html+='<a href="'+esc(s.driveUrl)+'" target="_blank" rel="noopener" style="'+baseStyle+'background:#16a34a;color:white;" title="審査完了通知PDFを開く">審査完了PDF</a>';
+        html+='<a href="'+esc(safeUrl(s.driveUrl))+'" target="_blank" rel="noopener" style="'+baseStyle+'background:#16a34a;color:white;" title="審査完了通知PDFを開く">審査完了PDF</a>';
       }else if(s.pdfDone){
         html+='<span style="'+baseStyle+'background:#fef3c7;color:#a16207;" title="審査完了PDFをアップロード中">審査完了PDF</span>';
       }else{
@@ -3838,13 +3840,13 @@ function buildDownloadCell(c){
   }
   // === 申請中証明書 (ver.20260527.14) ===
   if(c.applicationCertPdfUrl){
-    html+='<a href="'+esc(c.applicationCertPdfUrl)+'" target="_blank" rel="noopener" style="'+baseStyle+'background:#2563eb;color:white;" title="申請中証明書PDFを開く">申請中証明PDF</a>';
+    html+='<a href="'+esc(safeUrl(c.applicationCertPdfUrl))+'" target="_blank" rel="noopener" style="'+baseStyle+'background:#2563eb;color:white;" title="申請中証明書PDFを開く">申請中証明PDF</a>';
   }else{
     html+='<span style="'+baseStyle+'background:#f1f5f9;color:#94a3b8;" title="申請中証明書PDFはまだ作成されていません">— 申請中証明PDF</span>';
   }
   // === 預かり証 (ver.20260527.14) ===
   if(c.custodyReceiptPdfUrl){
-    html+='<a href="'+esc(c.custodyReceiptPdfUrl)+'" target="_blank" rel="noopener" style="'+baseStyle+'background:#7c3aed;color:white;" title="預かり証PDFを開く">預かり証PDF</a>';
+    html+='<a href="'+esc(safeUrl(c.custodyReceiptPdfUrl))+'" target="_blank" rel="noopener" style="'+baseStyle+'background:#7c3aed;color:white;" title="預かり証PDFを開く">預かり証PDF</a>';
   }else{
     html+='<span style="'+baseStyle+'background:#f1f5f9;color:#94a3b8;" title="預かり証PDFはまだ作成されていません">— 預かり証PDF</span>';
   }
@@ -3854,7 +3856,7 @@ function buildDownloadCell(c){
   if(certs.length){
     certs.forEach(function(r){
       if(r.driveUrl){
-        html+='<a href="'+esc(r.driveUrl)+'" target="_blank" rel="noopener" style="'+baseStyle+'background:#0891b2;color:white;" title="認定証PDFを開く">認定証PDF</a>';
+        html+='<a href="'+esc(safeUrl(r.driveUrl))+'" target="_blank" rel="noopener" style="'+baseStyle+'background:#0891b2;color:white;" title="認定証PDFを開く">認定証PDF</a>';
       } else if(r.pdfDone){
         html+='<span style="'+baseStyle+'background:#fef3c7;color:#a16207;" title="認定証PDFをアップロード中">認定証PDF</span>';
       } else {
@@ -4221,7 +4223,7 @@ function _kyoRender(){
     h+='<span style="font-size:9px;font-weight:800;color:'+bd.c+';background:'+bd.b+';border-radius:4px;padding:1px 6px;flex-shrink:0;">'+bd.t+'</span>';
     h+='<span style="font-size:11px;color:#94a3b8;min-width:62px;">'+esc(c.pref)+'</span>';
     h+='<span style="font-size:13px;font-weight:700;color:#0f2040;flex:1;min-width:100px;">'+esc(c.city)+'</span>';
-    if(c.url) h+='<a href="'+esc(c.url)+'" target="_blank" rel="noopener" style="font-size:10px;font-weight:700;color:#2563eb;text-decoration:none;white-space:nowrap;">公式サイト</a>';
+    if(c.url) h+='<a href="'+esc(safeUrl(c.url))+'" target="_blank" rel="noopener" style="font-size:10px;font-weight:700;color:#2563eb;text-decoration:none;white-space:nowrap;">公式サイト</a>';
     h+='<a href="'+g+'" target="_blank" rel="noopener" style="font-size:10px;font-weight:700;color:#dc2626;text-decoration:none;white-space:nowrap;">協力確認書を探す</a>';
     h+='</div>';
   });
@@ -4992,7 +4994,7 @@ function renderFilterBar(){
 // ver.20260518.11: PDFセル表示（drive_url無し&pdf_done=trueなら準備中、それ以外は—）
 function _buildPdfCell(r, color){
   if(r.driveUrl){
-    return '<a href="'+esc(r.driveUrl)+'" target="_blank" rel="noopener" style="display:inline-block;padding:2px 10px;background:'+color+';color:white;border-radius:4px;font-size:10px;font-weight:700;text-decoration:none;">PDF</a>';
+    return '<a href="'+esc(safeUrl(r.driveUrl))+'" target="_blank" rel="noopener" style="display:inline-block;padding:2px 10px;background:'+color+';color:white;border-radius:4px;font-size:10px;font-weight:700;text-decoration:none;">PDF</a>';
   }
   if(r.pdfDone){
     return '<span style="display:inline-block;padding:2px 8px;background:#fef3c7;color:#a16207;border-radius:4px;font-size:10px;font-weight:700;" title="PDFをドライブにアップロード中。少々お待ちください">準備中</span>';
@@ -5003,7 +5005,7 @@ function _buildPdfCell(r, color){
 // ver.20260518.11: 本日セクション用のPDF表示（インラインボタン形式）
 function _buildPdfButton(r, color){
   if(r.driveUrl){
-    return '<a href="'+esc(r.driveUrl)+'" target="_blank" rel="noopener" style="font-size:10px;padding:2px 8px;background:'+color+';color:white;border-radius:4px;font-weight:700;text-decoration:none;flex-shrink:0;">PDF</a>';
+    return '<a href="'+esc(safeUrl(r.driveUrl))+'" target="_blank" rel="noopener" style="font-size:10px;padding:2px 8px;background:'+color+';color:white;border-radius:4px;font-weight:700;text-decoration:none;flex-shrink:0;">PDF</a>';
   }
   if(r.pdfDone){
     return '<span style="font-size:10px;padding:2px 8px;background:#fef3c7;color:#a16207;border-radius:4px;font-weight:700;flex-shrink:0;" title="PDFをドライブにアップロード中">準備中</span>';
@@ -5197,7 +5199,7 @@ function _buildReceiptTable(rows, dimmed){
       else if(days<=30)expStyle='color:#d97706;font-weight:700;';
       var tokStr=r.tokureiDate||'';
       if(!tokStr && !isNaN(expD.getTime())){var t2=new Date(expD);t2.setMonth(t2.getMonth()+2);tokStr=t2.toISOString().split('T')[0];}
-      expHtml='<div style="'+expStyle+'font-size:10px;white-space:nowrap;"><div>'+r.expire+'</div><div style="color:#9ca3af;font-size:9px;">特例 '+(tokStr||'—')+'</div>';
+      expHtml='<div style="'+expStyle+'font-size:10px;white-space:nowrap;"><div>'+esc(r.expire)+'</div><div style="color:#9ca3af;font-size:9px;">特例 '+(tokStr||'—')+'</div>';
       if(days<=14&&days>0)expHtml+='<div style="color:#ea580c;font-size:9px;">あと'+days+'日</div>';
       else if(days<=0)expHtml+='<div style="color:#dc2626;font-size:9px;">期限切れ</div>';
       expHtml+='</div>';
@@ -5285,7 +5287,7 @@ function _buildFeePayTable(rows, dimmed){
       var lt=left===null?'':(left<0?'期限切れ':(left===0?'今日まで':'残り'+left+'日'));
       h+='<td><div style="font-size:11.5px;font-weight:800;color:'+(urgent?'#c2410c':'#0f2040')+';">'+esc(r.deadline||'—')+'</div>'+(lt?'<div style="font-size:10px;font-weight:700;color:'+(urgent?'#ea580c':'#64748b')+';">'+lt+'</div>':'')+'</td>';
       if(r.payUrl){
-        h+='<td><div style="display:flex;gap:5px;flex-wrap:wrap;"><a href="'+esc(r.payUrl)+'" target="_blank" rel="noopener" style="background:#ea580c;color:#fff;font-size:11px;font-weight:800;border-radius:6px;padding:5px 10px;text-decoration:none;">💳 決済ページを開く</a>'
+        h+='<td><div style="display:flex;gap:5px;flex-wrap:wrap;"><a href="'+esc(safeUrl(r.payUrl))+'" target="_blank" rel="noopener" style="background:#ea580c;color:#fff;font-size:11px;font-weight:800;border-radius:6px;padding:5px 10px;text-decoration:none;">💳 決済ページを開く</a>'
           +'<button type="button" data-feecopy="'+esc(r.id)+'" onclick="_feeCopy(this.dataset.feecopy)" style="background:#fff;color:#334155;border:1px solid #cbd5e1;font-size:10.5px;font-weight:700;border-radius:6px;padding:4px 8px;cursor:pointer;">リンクをコピー</button></div>'
           +'<div style="font-size:9.5px;color:#94a3b8;margin-top:3px;">支払者へ転送してください</div>'
           +'<button type="button" data-feeid="'+esc(r.id)+'" onclick="_feeReportPaid(this.dataset.feeid,true)" style="margin-top:5px;background:#16a34a;color:#fff;border:none;font-size:10.5px;font-weight:800;border-radius:6px;padding:4px 9px;cursor:pointer;">✓ 支払完了を報告</button></td>';
@@ -5487,7 +5489,7 @@ function _buildShinsaTable(rows, dimmed){
       var tokStr=r.tokureiDate||'';
       var expD=new Date(r.expire);
       if(!tokStr && !isNaN(expD.getTime())){var t2=new Date(expD);t2.setMonth(t2.getMonth()+2);tokStr=t2.toISOString().split('T')[0];}
-      expHtml='<div style="font-size:10px;white-space:nowrap;"><div>'+r.expire+'</div><div style="color:#9ca3af;font-size:9px;">特例 '+(tokStr||'—')+'</div></div>';
+      expHtml='<div style="font-size:10px;white-space:nowrap;"><div>'+esc(r.expire)+'</div><div style="color:#9ca3af;font-size:9px;">特例 '+(tokStr||'—')+'</div></div>';
     }
     h+='<td style="font-size:10px;white-space:nowrap;">'+expHtml+'</td>';
     // === 受付番号 ===

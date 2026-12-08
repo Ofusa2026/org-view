@@ -288,7 +288,7 @@ details.doc-help-d[open]>summary::after{content:' ▲';}
   <span class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;flex:none;white-space:nowrap;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></span>
   <span class="header-logo">大房行政書士法人</span>
   <span class="header-title" id="hdrTitle">申請人マイページ</span>
-  <span class="header-ver">ver.20261209.01</span>
+  <span class="header-ver">ver.20261209.02</span>
   <div class="header-right">
     <button type="button" id="apTourBtn" onclick="_apTour()" style="padding:5px 11px;background:#fde047;color:#422006;border:none;border-radius:999px;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:inherit;">？</button>
     <div id="langSwitch" class="lang-switch"></div>
@@ -351,7 +351,9 @@ function _demoRpc(fn,args){
 function callRpc(fn,args){ if(_DEMO){ var _d=_demoRpc(fn,args); if(_d!==undefined) return Promise.resolve(JSON.parse(JSON.stringify(_d))); } return _callRpcLive(fn,args); }
 function _callRpcLive(fn,args){return fetch(SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify(args||{})}).then(function(r){return r.json();});}
 function getParam(k){return new URLSearchParams(location.search).get(k);}
-function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+// ver.20261209: リンク先は http/https（と同じサイト内）だけにする（javascript: などを止める）
+function safeUrl(u){var t=String(u==null?'':u).trim();if(!t)return '';if(/^(https?:)?\/\//i.test(t)||/^[\/?#.]/.test(t))return t;if(/^[a-z][a-z0-9+.-]*:/i.test(t))return '#';return t;}
 
 /* ===================== ver.20260615.test33: 多言語化(8言語)＋ふりがな ===================== */
 var curLang='ja';
@@ -1139,7 +1141,7 @@ function _bkCardHtml(){
   var tail=n<0? t('exp_expired',{n:-n}) : t('exp_remain',{n:n});
   var h='<div class="bk-card" id="bkCard"><div class="bk-top"><div class="bk-tt">⚠️ '+_apTx(_BK_TX.title)+'</div><span class="bk-days">'+t('exp_zairyu')+' '+(d.getMonth()+1)+'/'+d.getDate()+'（'+tail+'）</span></div>';
   h+='<div class="bk-body">'+_apTx(_BK_TX.c1)+'<ul><li>'+_apTx(_BK_TX.li1)+'</li><li>'+_apTx(_BK_TX.li2)+'</li><li>'+_apTx(_BK_TX.li3)+'</li></ul><div class="bk-acts">';
-  if(pdfCert) h+='<a class="bk-btn" href="'+esc(pdfCert)+'" target="_blank" rel="noopener">🪪 '+_apTx(_BK_TX.btn)+'</a>';
+  if(pdfCert) h+='<a class="bk-btn" href="'+esc(safeUrl(pdfCert))+'" target="_blank" rel="noopener">🪪 '+_apTx(_BK_TX.btn)+'</a>';
   else h+='<span class="bk-none">'+_apTx(_BK_TX.none)+'</span>';
   h+='<button class="bk-link" onclick="_bkPopup()">'+_apTx(_BK_TX.more)+'</button></div></div></div>';
   return h;
@@ -1359,7 +1361,7 @@ function renderSendBar(){
   if(!bar){ bar=document.createElement('div'); bar.id='sendBar'; bar.className='send-bar hide'; document.body.appendChild(bar); }
   var up=buildUploadUrl();
   var show=!!up && docDisplayList().length>0 && !docsAllDone() && (currentTab==='status'||currentTab==='docs');
-  if(show){ bar.innerHTML='<a href="'+esc(up)+'" target="_blank" rel="noopener">'+t('bar_upload',{n:missingDocCount})+'</a>'; bar.classList.remove('hide'); document.body.classList.add('has-send-bar'); }
+  if(show){ bar.innerHTML='<a href="'+esc(safeUrl(up))+'" target="_blank" rel="noopener">'+t('bar_upload',{n:missingDocCount})+'</a>'; bar.classList.remove('hide'); document.body.classList.add('has-send-bar'); }
   else { bar.classList.add('hide'); bar.innerHTML=''; document.body.classList.remove('has-send-bar'); }
 }
 
@@ -2096,7 +2098,7 @@ function renderDocs(){
   h+='<div class="section-title">'+t('docs_title')+'</div>';
   h+='<div class="note">'+t('docs_note')+'</div>';
   var upUrl=buildUploadUrl();
-  if(upUrl){ h+='<div><a class="upload-btn" href="'+esc(upUrl)+'" target="_blank" rel="noopener">'+t('btn_upload')+'</a></div>'; }
+  if(upUrl){ h+='<div><a class="upload-btn" href="'+esc(safeUrl(upUrl))+'" target="_blank" rel="noopener">'+t('btn_upload')+'</a></div>'; }
   var list=docDisplayList();
   if(!list.length){ h+='<div class="empty">'+t('docs_empty')+'</div>'; return h; }
   list=list.slice().sort(function(a,b){ var da=isDocDone(a)?1:0, db=isDocDone(b)?1:0; if(da!==db)return da-db; return String(a.l).localeCompare(String(b.l),'ja'); });
@@ -2118,7 +2120,7 @@ function _docItemsHtml(list, upUrl){
     var nameHtml=(curLang==='ja')?fz(d.l):esc(d.l);
     var hd=getDocHelp(d.l);
     h+='<div class="doc-item">';
-    var _sendB=(!done && upUrl)?'<a class="doc-send" href="'+esc(upUrl)+'" target="_blank" rel="noopener">'+t('btn_send_doc')+'</a>':'';
+    var _sendB=(!done && upUrl)?'<a class="doc-send" href="'+esc(safeUrl(upUrl))+'" target="_blank" rel="noopener">'+t('btn_send_doc')+'</a>':'';
     h+='<div class="doc-row"><span class="doc-ico">'+ico+'</span><div class="doc-name">'+nameHtml+reqMark+'</div>'+(_sendB||'<span class="doc-state '+stCls+'">'+stTxt+'</span>')+'</div>';
     // ver.20260928.01: 未提出の書類に「取得予定日」入力を表示
     if(!done){
@@ -2150,7 +2152,7 @@ function saveYotei(doc, val, el){
   }).catch(function(){ if(msg){ msg.textContent='⚠ '+t('yotei_failed'); msg.style.color='#dc2626'; } });
 }
 function _pdfBtn(label,url,color,icon){
-  if(url) return '<a class="pdf-btn" style="background:'+color+';" href="'+esc(url)+'" target="_blank" rel="noopener">'+icon+' '+label+'</a>';
+  if(url) return '<a class="pdf-btn" style="background:'+color+';" href="'+esc(safeUrl(url))+'" target="_blank" rel="noopener">'+icon+' '+label+'</a>';
   return '<span class="pdf-btn pdf-none">'+icon+' '+label+'（'+t('pdf_unissued')+'）</span>';
 }
 function _signDone(s){ return !!(s && (s.signed_at || s.status==='signed' || s.status==='confirmed')); }
@@ -2175,11 +2177,11 @@ function renderSign(){
       h+='<div class="sign-act">';
       _sdocs.forEach(function(d){
         var _lbl=(_sdocs.length>1&&d.name)?('📄 '+esc(d.name)):('📄 '+t('sign_view_pdf'));
-        h+='<a class="sign-btn view" href="'+esc(d.signed_pdf_url)+'" target="_blank" rel="noopener" style="margin-right:6px;margin-bottom:6px;">'+_lbl+'</a>';
+        h+='<a class="sign-btn view" href="'+esc(safeUrl(d.signed_pdf_url))+'" target="_blank" rel="noopener" style="margin-right:6px;margin-bottom:6px;">'+_lbl+'</a>';
       });
       h+='</div>';
     } else if(s.signed_pdf_url){
-      h+='<div class="sign-act"><a class="sign-btn view" href="'+esc(s.signed_pdf_url)+'" target="_blank" rel="noopener">📄 '+t('sign_view_pdf')+'</a></div>';
+      h+='<div class="sign-act"><a class="sign-btn view" href="'+esc(safeUrl(s.signed_pdf_url))+'" target="_blank" rel="noopener">📄 '+t('sign_view_pdf')+'</a></div>';
     } else {
       h+='<div class="sign-act"><span class="sign-saving">⏳ '+t('sign_saving')+'</span></div>';
     }
