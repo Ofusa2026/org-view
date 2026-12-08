@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261208.test01: 請求書の送付先メールの形を自動で直す（全角の＠・空白・「名前<アドレス>」・mailto: など）。利用ログに、送信前の確認画面（在留期間の手数料確認を含む）と案件を開いたときに、どこを見ていたか・何を押したかを足した -->
 <!-- ver.20261204.test04: 発行手数料の支払に「✓ 支払完了を報告」ボタンを追加（JAMのみ）。押すと「支払済み」へ移り、アンシスの入管記録にも支払完了（fee_report_via=olink）として入る。取り消しもできる。支払済みの判定はアンシスの入管記録と同じにした（アンシスで支払完了になった分もO-Linkで支払済みに出る）。 -->
 <!-- ver.20261204.test03: 1-17号の印刷で、まだ用紙の端にアドレス（blob:https://…）が出ていたのを直す（書類の中の用紙の余白の指定が、O-Linkの「余白0」に勝っていた）。 -->
 <!-- ver.20261204.test02: 1-17号を印刷するとき、用紙の余白にページのアドレス（blob:https://…）が出ないように（用紙の余白を0にして、書類の側で同じ余白を取る）。 -->
@@ -859,7 +860,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261204.test04</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261208.test01</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -12714,6 +12715,34 @@ function _ncToast(msg){
   document.body.appendChild(t); setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); }, 3500);
 }
 if(typeof window.showToast!=='function') window.showToast=_ncToast;
+// ver.20261208.test01: 請求書の送付先メールの形を自動で直す。全角→半角、空白・改行を取る、「名前<アドレス>」「名前(アドレス)」「mailto:」からアドレスだけ取り出す、末尾の句読点を取る。
+//   直した結果がメールの形になったときだけ入れ直す（ならないときは触らず、今までどおり「形」のエラーを出す）
+function _ncNormMail(v){
+  var raw=String(v==null?'':v); if(!raw.trim()) return raw;
+  var t=raw; try{ t=t.normalize('NFKC'); }catch(e){}
+  t=t.replace(/[\u200B-\u200D\uFEFF]/g,'').replace(/[＠]/g,'@').replace(/^\s*mailto:/i,'');
+  if((t.match(/@/g)||[]).length>1) return raw;   // 2件以上入っているときは、ここでは直さない（1件を落とさないため）
+  var m=t.match(/<\s*([^<>\s]+@[^<>\s]+)\s*>/) || t.match(/[（(]\s*([^()（）\s]+@[^()（）\s]+)\s*[)）]/);
+  if(m) t=m[1];
+  t=t.replace(/\s+/g,'').replace(/^["'「『【\[]+|["'」』】\]。、,，;；:：.．]+$/g,'');
+  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t) ? t : raw;
+}
+function _ncNormBillMails(){
+  var els=[document.getElementById('nc_billEmail')].concat(typeof _ncBillMoreInputs==='function'?_ncBillMoreInputs():[]);
+  els.forEach(function(el){ if(!el) return; var nv=_ncNormMail(el.value); if(nv!==el.value) el.value=nv; });
+  // 1つの欄に複数のアドレスが入っているとき：アドレスの部分だけ取り出し、1つ目をTOに残して、残りは「追加のTO」に移す（追加欄がある画面だけ。無い画面は今までどおりエラー）
+  var m0=document.getElementById('nc_billEmail');
+  if(m0 && typeof _ncBillMoreSet==='function' && typeof _ncBillMoreGet==='function'){
+    var v0=String(m0.value||''); try{ v0=v0.normalize('NFKC'); }catch(e){}
+    var parts=(v0.replace(/[\u200B-\u200D\uFEFF]/g,'').match(/[^\s<>()（）,;、，；「」『』"'\[\]]+@[^\s<>()（）,;、，；「」『』"'\[\]]+/g)||[]).map(function(x){ return x.replace(/^mailto:/i,'').replace(/[。.．:：]+$/,''); }).filter(function(x){ return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x); });
+    if(parts.length>1){
+      var to=_ncBillMoreGet('to'), cc=_ncBillMoreGet('cc'), seen={}; seen[parts[0].toLowerCase()]=1; to.concat(cc).forEach(function(x){ seen[x.toLowerCase()]=1; });
+      m0.value=parts[0]; parts.slice(1).forEach(function(x){ if(!seen[x.toLowerCase()]){ to.push(x); seen[x.toLowerCase()]=1; } });
+      _ncBillMoreSet(to, cc);
+    }
+  }
+}
+document.addEventListener('change',function(e){ var el=e.target; if(!el || el.tagName!=='INPUT') return; if(el.id==='nc_billEmail'){ _ncNormBillMails(); } else if(el.closest && el.closest('#nc_billMoreRows')){ var nv=_ncNormMail(el.value); if(nv!==el.value) el.value=nv; } },true);
 function _ncV(id){ var e=document.getElementById(id); return e?String(e.value||'').trim():''; }
 function _ncDataRows(){ return Array.prototype.slice.call(document.querySelectorAll('#ncJinzaiBody > tr:not([id$="_noteRow"])')); }
 // 人の行が空か（氏名・国籍・現在の在留資格・在留期限がどれも空）。空の行は送るときに飛ばす
@@ -12752,7 +12781,7 @@ function _ncPrecheckAll(){
   var _bt=_ncBillTo();
   if(_ncBillOff()){}
   else if(!_bt) add($('nc_billOpts'),'請求先');
-  else if(_bt==='company'){ if(!_ncV('nc_billName')) add($('nc_billName'),'請求書の宛名'); var _be=_ncV('nc_billEmail'); if(_ncBillIsPost()){ if(!_ncV('nc_billAddr')) add($('nc_billAddr'),'請求書の送付先住所'); } else if(!_be) add($('nc_billEmail'),'請求書の送付先メール'); if(_be && !_ncBillIsPost() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(_be)) add($('nc_billEmail'),'請求書の送付先メールの形'); }
+  else if(_bt==='company'){ if(!_ncV('nc_billName')) add($('nc_billName'),'請求書の宛名'); _ncNormBillMails(); var _be=_ncV('nc_billEmail'); if(_ncBillIsPost()){ if(!_ncV('nc_billAddr')) add($('nc_billAddr'),'請求書の送付先住所'); } else if(!_be) add($('nc_billEmail'),'請求書の送付先メール'); if(_be && !_ncBillIsPost() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(_be)) add($('nc_billEmail'),'請求書の送付先メールの形'); }
   var sf=_CO_MODE?'0':_ncV('nc_supportFee').replace(/[,，円\s]/g,'');
   if(!sf) add($('nc_supportFee'),'支援委託費（無い場合は 0）'); else if(!/^\d+$/.test(sf)) add($('nc_supportFee'),'支援委託費は数字だけ');
   var nPeople=0;
@@ -14196,7 +14225,7 @@ function closeFlowModal(){
 // ver.20261110.02: O-Linkの利用ログ（画面ごとの滞在時間・フォームのどこまで進んだか）を olink_events に送る。画面の表示・動作は一切変えない。
 // 数えるのは「画面が見えていて、90秒以内に操作がある時間」だけ。デモ表示・token無しは記録しない。
 (function(){
-  var PAGE='share', VER='ver.20261110.02';
+  var PAGE='share', VER='ver.20261208.test01';
   try{
     var TOKEN=new URLSearchParams(location.search).get('token')||'';
     if(!TOKEN || TOKEN==='demo' || /[?&]demo=1\b/.test(location.search)) return;
@@ -14221,7 +14250,7 @@ function closeFlowModal(){
     }
     // 開いているモーダル（画面に重なって出る入力画面など）のidを、開いた順に返す
     function openModals(){
-      var out=[], c=document.querySelectorAll('[id*="Modal"],[id*="modal"],[id*="Overlay"],[id*="overlay"]');
+      var out=[], c=document.querySelectorAll('[id*="Modal"],[id*="modal"],[id*="Overlay"],[id*="overlay"],[id*="Confirm"]');
       for(var i=0;i<c.length;i++){ var el=c[i]; if(!el.id) continue; var s=getComputedStyle(el); if(s.position==='fixed' && shown(el)) out.push(el.id); }
       return out;
     }
@@ -14243,6 +14272,10 @@ function closeFlowModal(){
     function closeForm(id,extra){
       var f=forms[id]; if(!f) return; delete forms[id];
       var d={modal:id,fields:f.n,last:f.last,submitted:f.submitted,errors:f.errors}; if(extra) for(var k in extra) d[k]=extra[k];
+      // ver.20261208.test01: どこを見ていたか（見出し・タブごとの秒数、多い順に10個）と、どこまでスクロールしたか（%）
+      var lk=Object.keys(f.look||{}).sort(function(a,b){ return f.look[b]-f.look[a]; }).slice(0,10);
+      if(lk.length){ d.look={}; lk.forEach(function(k){ d.look[k]=Math.round(f.look[k]/1000); }); }
+      if(f.scr!=null) d.scroll=f.scr; if(f.clicks) d.clicks=f.clicks;
       push('form_close',f.screen,Date.now()-f.open,d);
     }
     function endScreen(){ if(cur!==null && acc>=1000) push('view',cur,acc,null); acc=0; }
@@ -14252,11 +14285,47 @@ function closeFlowModal(){
       lastTick=now;
       var ms=openModals(), base=baseScreen();
       Object.keys(forms).forEach(function(id){ if(ms.indexOf(id)<0) closeForm(id); });
-      ms.forEach(function(id){ if(!forms[id]) forms[id]={screen:base+' > '+id,open:now,fields:{},last:'',n:0,submitted:false,errors:0}; });
+      ms.forEach(function(id){ if(!forms[id]) forms[id]={screen:base+' > '+id,open:now,fields:{},last:'',n:0,submitted:false,errors:0,look:{},scr:null,clicks:0}; });
+      if(ms.length && active) lookTick(ms[ms.length-1], Math.min(now-(lastLook||now),5000)); lastLook=now;
       var s=base+(ms.length?(' > '+ms[ms.length-1]):'');
       if(s!==cur){ endScreen(); cur=s; }
     }
     function markAct(){ lastAct=Date.now(); }
+    // ver.20261208.test01: いちばん上に開いているモーダルで、今どこを見ているか（1秒ごと・操作がある間だけ）
+    //   案件（人材）の画面＝選んでいるタブ名、確認画面など＝画面の真ん中より上で一番近い見出し（.nc-cf-label 等）。名前などの中身は記録しない
+    var lastLook=0;
+    function scroller(m){ var c=[m].concat(Array.prototype.slice.call(m.querySelectorAll('*'))); for(var i=0;i<c.length;i++){ var e=c[i]; if(e.scrollHeight>e.clientHeight+20){ var o=getComputedStyle(e).overflowY; if(o==='auto'||o==='scroll') return e; } } return null; }
+    function lookTick(id,dt){
+      try{
+        var f=forms[id], m=document.getElementById(id); if(!f||!m||dt<=0) return;
+        var key='', tab=m.querySelectorAll('.pm-pane');
+        if(tab.length){ var tb=m.querySelectorAll('.pm-tab'); for(var i=0;i<tab.length;i++){ if(shown(tab[i])){ key='タブ:'+String((tb[i]&&tb[i].innerText)||i).replace(/[0-9０-９]+/g,'').replace(/\s+/g,'').slice(0,20); break; } } }
+        var sc=scroller(m);
+        if(sc){ var p=Math.round(100*(sc.scrollTop+sc.clientHeight)/sc.scrollHeight); if(f.scr==null||p>f.scr) f.scr=Math.min(100,p); }
+        if(!key){
+          var hs=m.querySelectorAll('.nc-cf-label,h2,h3,h4,.nc-section-title'), mid=(sc?sc.getBoundingClientRect().top+sc.clientHeight*0.5:window.innerHeight*0.5), best=null;
+          for(var j=0;j<hs.length;j++){ var h=hs[j]; if(h.closest('td') || /Title$/.test(h.id||'')) continue; var r=h.getBoundingClientRect(); if(r.height>0 && r.top<=mid) best=h; }
+          if(best) key=String(best.innerText||'').replace(/（[^）]*）|\([^)]*\)/g,'').replace(/[0-9０-９]+名?/g,'').replace(/\s+/g,'').slice(0,20);
+          else if(sc) key='位置'+(Math.floor(Math.min(99,100*sc.scrollTop/Math.max(1,sc.scrollHeight-sc.clientHeight))/25)*25)+'%';
+        }
+        if(key) f.look[key]=(f.look[key]||0)+dt;
+      }catch(e){}
+    }
+    // ver.20261208.test01: 何を押したか（ボタン・リンク・タブ）。表の中のものは列の見出しだけを記録し、名前・番号・メールアドレスは残さない
+    var lastClick='', lastClickAt=0;
+    document.addEventListener('click',function(e){
+      try{
+        var el=e.target && e.target.closest && e.target.closest('button,a,[role="button"],[onclick],.pm-tab'); if(!el || /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return;
+        var t='', td=el.closest('td'), tbl=el.closest('table');
+        if(td && tbl){ var th=tbl.querySelectorAll('thead th')[td.cellIndex]; t='列:'+(th?th.innerText:'?'); }
+        else t=el.getAttribute('aria-label')||el.title||el.innerText||el.value||el.id||'';
+        t=String(t).replace(/[（(]\s*[0-9０-９]+\s*(件|名|人)?\s*[)）]/g,'').replace(/\S+@\S+/g,'(メール)').replace(/[0-9０-９][0-9０-９,./:-]{2,}/g,'#').replace(/\s+/g,' ').trim();
+        if(/^[A-Z][A-Z .,'-]{4,}$/.test(t) || !t) return;   // ローマ字の氏名らしいもの・空は残さない
+        t=t.slice(0,30); var now=Date.now(); if(t===lastClick && now-lastClickAt<800) return; lastClick=t; lastClickAt=now;
+        var ms=openModals(), top=ms.length?ms[ms.length-1]:'', f=top?forms[top]:null; if(f) f.clicks=(f.clicks||0)+1;
+        push('click',cur,f?now-f.open:null,{t:t,m:top||null});
+      }catch(_){ }
+    },true);
     ['pointerdown','keydown','scroll','touchstart','mousemove','wheel'].forEach(function(t){ document.addEventListener(t,markAct,{capture:true,passive:true}); });
 
     // フォーム項目に初めて触れた順番と、開いてからの時間
