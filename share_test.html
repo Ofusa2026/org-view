@@ -645,6 +645,10 @@ body.gp-mode .type-badge{font-size:11px;padding:3px 8px;}
 .nc-hp-chips button.on{background:#0f766e;border-color:#0f766e;color:#fff;}
 .nc-card-btn{margin-left:6px;padding:4px 12px;border:1.5px dashed #3b82f6;border-radius:8px;background:#eff6ff;color:#1d4ed8;font-size:11.5px;font-weight:800;cursor:pointer;}
 .nc-auto-tag{display:block;margin-top:2px;font-size:10px;font-weight:800;color:#0e7490;line-height:1.3;white-space:nowrap;}
+/* 「申請する人」の見出し：ボタンが増えても見出しの文字が縦に崩れないよう、狭い画面では折り返す */
+.nc-section-title:has(.nc-card-btn){flex-wrap:wrap;row-gap:6px;white-space:nowrap;}
+.nc-section-title:has(.nc-card-btn)>.nc-stepno{flex-shrink:0;}
+.nc-section-title:has(.nc-card-btn) .nc-paste-btn,.nc-card-btn,.nc-section-title:has(.nc-card-btn) .nc-jinzai-count{white-space:nowrap;}
 .nc-auto-legend{display:none;margin:6px 0 2px;padding:6px 10px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;font-size:11px;color:#475569;line-height:1.7;}
 .nc-auto-legend i{font-style:normal;display:inline-block;padding:0 6px;border-radius:4px;margin:0 2px;}
 .nc-err-mark{border-color:#dc2626!important;background:#fef2f2!important;box-shadow:0 0 0 2px rgba(220,38,38,.18)!important;border-radius:6px;}
@@ -14330,7 +14334,13 @@ function _ncApplyOrgDefaults(){
 function _ncRowDefaults(tr){
   if(!tr || window._ncEditIds || window._ncAutoOff) return;
   var o=_ncOrgUsual(), u=_ncUkeDefault(), sel=tr.querySelector('.nc-j-uke');
-  if(sel && u && !sel.disabled && !tr.dataset.ukeTouched && (sel.value!==u.v || !sel.dataset.auto)){ sel.value=u.v; _ncAutoMark(sel,'often','この機関でよく使う受取方法（'+Math.round(u.share*100)+'%）'); }
+  // 受取方法の既定値は、その行に1回だけ入れる。そのあと別の処理（貼り付け・引き継ぎ・AIなど）で変わっていたら、本人の値として扱い二度と書き換えない
+  var _uk=function(){ sel.value=u.v; sel.dataset.autoVal=u.v; _ncAutoMark(sel,'often','この機関でよく使う受取方法（'+Math.round(u.share*100)+'%）'); };
+  if(sel && u && !sel.disabled && !tr.dataset.ukeTouched){
+    if(!tr.dataset.ukeInit){ tr.dataset.ukeInit='1'; _uk(); }
+    else if(sel.dataset.auto){ if(sel.value!==sel.dataset.autoVal){ _ncAutoUnmark(sel); tr.dataset.ukeTouched='1'; } }
+    else if(tr.dataset.ukeAutoWas==='1'){ delete tr.dataset.ukeAutoWas; _uk(); }   // 認定→変更・更新に戻したとき（元の処理で郵送交付になる）
+  }
   var hs=tr.querySelector('.nc-j-hoped');
   if(hs && o.hp.length && !hs.parentNode.querySelector('.nc-hp-chips')){
     var d=document.createElement('div'); d.className='nc-hp-chips';
@@ -14381,8 +14391,11 @@ function _ncCardPick(){ window._ncCardAuto=true; var f=document.getElementById('
   // 「＋ 人材を追加」は上の人の受取方法などを引き継ぐ。引き継いだ値は本人が選んだものなので、色を消して既定値で上書きしない
   var _inh=window._ncAddRowInherit;
   if(typeof _inh==='function') window._ncAddRowInherit=function(){ var r=_inh.apply(this,arguments); try{ var rows=document.querySelectorAll('#ncJinzaiBody tr[id^="ncJ_"]:not([id$="_noteRow"])'), tr=rows[rows.length-1], u=_ncUkeDefault(), sel=tr&&tr.querySelector('.nc-j-uke'); if(sel && (!u || sel.value!==u.v)){ _ncAutoUnmark(sel); tr.dataset.ukeTouched='1'; } }catch(_){} return r; };
+  // まとめて貼り付け：貼った受取方法が既定値と違うときは、色を消して本人の値として扱う
+  var _pst=window.applyPasteData;
+  if(typeof _pst==='function') window.applyPasteData=function(){ var r=_pst.apply(this,arguments); try{ var u=_ncUkeDefault(); document.querySelectorAll('#ncJinzaiBody tr[id^="ncJ_"]:not([id$="_noteRow"])').forEach(function(tr){ var sel=tr.querySelector('.nc-j-uke'); if(sel && sel.dataset.auto && (!u || sel.value!==u.v)){ _ncAutoUnmark(sel); tr.dataset.ukeTouched='1'; } }); }catch(_){} return r; };
   var _uke=window._ncApplyUkeRule;
-  window._ncApplyUkeRule=function(){ var r=_uke.apply(this,arguments); try{ document.querySelectorAll('#ncJinzaiBody tr[id^="ncJ_"]:not([id$="_noteRow"])').forEach(function(tr){ var s=tr.querySelector('.nc-j-uke'); if(s && s.disabled) _ncAutoUnmark(s); else _ncRowDefaults(tr); }); }catch(_){} return r; };
+  window._ncApplyUkeRule=function(){ var r=_uke.apply(this,arguments); try{ document.querySelectorAll('#ncJinzaiBody tr[id^="ncJ_"]:not([id$="_noteRow"])').forEach(function(tr){ var s=tr.querySelector('.nc-j-uke'); if(s && s.disabled){ if(s.dataset.auto) tr.dataset.ukeAutoWas='1'; _ncAutoUnmark(s); } else _ncRowDefaults(tr); }); }catch(_){} return r; };
   var _jump=window._ncJumpErr;
   if(typeof _jump==='function') window._ncJumpErr=function(k, first){ var e=(window._ncErrList||[])[k], d=document.getElementById('ncAtSeg'); if(e && e.el && e.el.id==='nc_appType' && d){ _ncAppTypeSync(); try{ d.scrollIntoView({behavior:'smooth',block:'center',inline:'center'}); }catch(_){} setTimeout(function(){ try{ d.querySelector('button').focus({preventScroll:true}); }catch(_){} }, first?350:250); return; } return _jump.apply(this,arguments); };
   var _hint=window._ncCoHintRefresh;
