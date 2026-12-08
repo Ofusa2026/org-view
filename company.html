@@ -444,7 +444,7 @@ tr:hover td{background:#fcfcfd;}
   <span class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></span>
   <span class="header-logo">大房行政書士法人</span>
   <span class="header-title">所属機関マイページ</span>
-  <span class="header-ver">ver.20261209.01</span>
+  <span class="header-ver">ver.20261209.02</span>
   <button type="button" onclick="_coTour()" style="margin-left:auto;margin-right:10px;padding:6px 12px;background:#fde047;color:#422006;border:none;border-radius:999px;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:inherit;">このページの見方</button>
   <div class="header-org" id="headerOrg">読み込み中...</div>
 </div>
@@ -547,7 +547,7 @@ function buildCompanyUploadUrl(){
   var fid=extractDriveFolderId(companyDrive);
   if(!fid) return '';
   return 'https://ofusa2026.github.io/upload/company_dataup.html?folder='+fid
-    +'&company='+encodeURIComponent(companyId)
+    +'&company='+encodeURIComponent(companyId)+_fkq((String(companyId).indexOf('co_')===0?'':'co_')+companyId)
     +(companyName?'&name='+encodeURIComponent(companyName):'')
     +'&v=20260525.60';
 }
@@ -2705,7 +2705,7 @@ function buildKokkoUploadUrl(){
   var fid=extractDriveFolderId(companyDrive);
   if(!fid) return '';
   return 'https://ofusa2026.github.io/upload/kokko_dataup.html?folder='+fid
-    +'&company='+encodeURIComponent(companyId)
+    +'&company='+encodeURIComponent(companyId)+_fkq((String(companyId).indexOf('co_')===0?'':'co_')+companyId)
     +(companyName?'&name='+encodeURIComponent(companyName):'');
 }
 // ver.20260925.01: URL をリンク化（取得方法・説明文内の申請URL等）
