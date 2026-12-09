@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261209.test03: 看板（カンバン）表示に「申請ステイ」「他社申請中」などが出てこなかったのを直す（外に見せる名前と同じ列に入れる。どの列にも入らないものは「その他」） -->
 <!-- ver.20261209.test02: 新規案件依頼で申請種別が「更新」のときは、受入れ経験を自動で「有」にし、「無」は選べなくした（更新以外に戻すと選べる）。WHATS_NEW なし -->
 <!-- ver.20261208.test02: 新規案件依頼を速く入れるための試作（テスト版だけ）。①所属機関を選ぶと、その会社のいつもの支援委託費・人材紹介手数料（1人あたり）・分野が入る（水色）②この機関でよく使う希望在留資格・受取方法を最初から選ぶ（緑）、希望在留期間はよく使う期間のボタン ③申請種別を［認定］［変更］［更新］の大きなボタンに ④「申請する人」に「在留カードの写真から入れる」ボタン。自動で入れた欄は確認画面にも一覧で出す。触った欄は色が消える。金額は直近2回の依頼が同じ金額のときだけ入れる。AI読み取りは自動で入れた欄を上書きする。申請種別のエラーはボタンを赤くしてそこへ移動 -->
 <!-- ver.20261208.test01: 請求書の送付先メールの形を自動で直す（全角の＠・空白・「名前<アドレス>」・mailto: など）。利用ログに、送信前の確認画面（在留期間の手数料確認を含む）と案件を開いたときに、どこを見ていたか・何を押したかを足した -->
@@ -879,7 +880,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261209.test02</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261209.test03</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -2164,6 +2165,9 @@ var STATUS_COLS=[
   ]},
   {label:'新在留カード(または認定証)発行済み',color:'#15803d',statuses:['完了','審査完了']}
 ];
+// ver.20261209.test03: ST_EXTERNAL（外に見せる名前）に書いてあるのに、上の列に無いステータスを、同じ名前の列へ足す。
+//   看板（カンバン）と現在地の段階は STATUS_COLS で探すので、無いと出てこなかった（申請ステイ・他社申請中・申請・★申請(不足あり) など）
+(function(){ try{ STATUS_COLS.forEach(function(col){ Object.keys(ST_EXTERNAL).forEach(function(st){ if(ST_EXTERNAL[st]===col.label && col.statuses.indexOf(st)<0) col.statuses.push(st); }); }); }catch(e){ console.warn('[STATUS_COLS]', e); } })();
 
 // ver.20260519.17: 窓口申請/窓口受取（アイデム専用サイドバー用）
 // 判定はステータスではなく、cases.madoguchi_date / madoguchi_receive_date に
@@ -6109,6 +6113,9 @@ function renderKanban(cases){
     if(!colCases.length) return;
     h+=buildKanbanCol(col.label,col.color,colCases);
   });
+  // ver.20261209.test03: どの列にも入らないステータスの案件は「その他」に出す（看板から消えないように）
+  var _rest=cases.filter(function(c){ return allColStatuses.indexOf(c.status)<0; });
+  if(_rest.length) h+=buildKanbanCol('その他','#64748b',_rest);
 
   h+='</div>';
   return h;
