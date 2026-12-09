@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261209.06: 新規案件依頼で申請種別が「更新」のときは、受入れ経験を自動で「有」にし、「無」は選べなくした（更新以外に戻すと選べる）。WHATS_NEW なし -->
 <!-- ver.20261208.02: 新規案件依頼を速く入れるための試作。①所属機関を選ぶと、その会社のいつもの支援委託費・人材紹介手数料（1人あたり）・分野が入る（水色）②この機関でよく使う希望在留資格・受取方法を最初から選ぶ（緑）、希望在留期間はよく使う期間のボタン ③申請種別を［認定］［変更］［更新］の大きなボタンに ④「申請する人」に「在留カードの写真から入れる」ボタン。自動で入れた欄は確認画面にも一覧で出す。触った欄は色が消える。金額は直近2回の依頼が同じ金額のときだけ入れる。AI読み取りは自動で入れた欄を上書きする。申請種別のエラーはボタンを赤くしてそこへ移動 What's New（全機関・通知あり）を追加。 -->
 <!-- ver.20261208.01: 請求書の送付先メールの形を自動で直す（全角の＠・空白・「名前<アドレス>」・mailto: など）。利用ログに、送信前の確認画面（在留期間の手数料確認を含む）と案件を開いたときに、どこを見ていたか・何を押したかを足した -->
 <!-- ver.20261204.07: 発行手数料の支払に「✓ 支払完了を報告」ボタンを追加（JAMのみ）。押すと「支払済み」へ移り、アンシスの入管記録にも支払完了（fee_report_via=olink）として入る。取り消しもできる。支払済みの判定はアンシスの入管記録と同じにした（アンシスで支払完了になった分もO-Linkで支払済みに出る）。 -->
@@ -885,7 +886,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261209.05</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261209.06</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -12559,6 +12560,13 @@ function _ncAeRefresh(){
   document.querySelectorAll('input[name="nc_acceptExp"]').forEach(function(r){
     var lb=r.closest('label'), sp=lb?lb.querySelector('.nc-ae-txt'):null; if(sp) sp.textContent=_ncAeLabel(r.value);
     if(lb) lb.title=ssw?(r.value==='有'?'同一年度内（'+_ncAeFy()+'）に特定技能外国人を既に受け入れている':'同一年度内（'+_ncAeFy()+'）はまだ受け入れていない'):'';
+  });
+  // ver.20261209.06: 更新は、その会社ですでに受け入れている人の申請なので、受入れ経験は必ず「有」。「無」は選べなくする（更新以外に戻したら選べるように戻す）
+  var _atU=((document.getElementById('nc_appType')||{}).value||'')==='更新';
+  document.querySelectorAll('input[name="nc_acceptExp"]').forEach(function(r){
+    var lb=r.closest('label');
+    if(r.value==='無'){ if(_atU && r.checked) r.checked=false; r.disabled=_atU; if(lb){ lb.style.opacity=_atU?'0.4':''; lb.style.pointerEvents=_atU?'none':''; if(_atU) lb.title='更新の申請は受入れ経験「有」になります'; } }
+    else if(r.value==='有' && _atU && !r.checked){ r.checked=true; }
   });
   var chk=document.querySelector('input[name="nc_acceptExp"]:checked'), n=document.getElementById('nc_aeNotice');
   var _at=((document.getElementById('nc_appType')||{}).value||'');   // 更新のときは出さない
