@@ -36,6 +36,7 @@
 <!-- ver.20261201.02: 事業所ごとの対応時間・相談方法・緊急時対応（1-17号用）。別紙情報の事業所タブで「この事業所だけの値にする」→共通の値をコピーして直す。「共通に戻す」で消す。空なら共通の値。共通の欄に、事業所ごとはタブで入れる案内。 -->
 <!-- ver.20261201.01: 別紙情報の事業所タブで、支援担当者名簿が空のときの説明を「1-17号では支援責任者が兼ねる形で記載」に（1-17号の作り方に合わせた）。画面のバージョン表示を直した（ver.20261130.02 で更新もれ）。 -->
 <!-- ver.20261130.02: 事業所ごとの名簿（支援計画書 1-17号用）。名簿は「全部か、なしか」（1人でも入れた事業所は3つの名簿ともそのタブの名簿だけ）。タブの中に、いまどちらの名簿で作るかを表示。支援事業所が2件以上の機関は、別紙情報（1-17号の添付名簿）に［共通］［事業所1］［事業所2］…のタブが出て、事業所ごとに支援責任者・支援担当者・通訳者の名簿と、支援責任者・人数を作れる。事業所の名簿が空なら共通の名簿を使う。「共通の名簿からコピー」で共通の名簿の人を入れられる。 -->
+<!-- ver.20261209.05: 新規案件依頼の「現在の在留期間」を任意に戻した（変更・更新でも空で送れる。見出しの * を外し「（任意）」に、使い方の案内も変更）。空のときはヒアリングフォーム（form.html）で本人に聞く（ver.20261028.02の仕組み）。 -->
 <!-- ver.20261209.04: 個人情報保護方針を情報セキュリティ対策実施状況報告書（SRS様向け）と整合させた。6. 安全管理措置を「組織的（責任者・6か月ごとの自己点検）／人的（守秘義務・誓約書・採用時と年1回以上の研修）／取扱場所（日本国内の事務所）／アクセス制御（ログイン必須・行単位のアクセス制御）／端末・媒体の管理／漏えい等への対応」に分けて記載。5. 委託に「クラウド以外の委託なし」、7. 保管及び廃棄に「返還又は復元できない方法で削除・廃棄」を追記。改定日 2026年12月9日 -->
 <!-- ver.20261130.01: 個人情報保護方針の「6. 安全管理措置」に「外的環境の把握」（利用している外国事業者のクラウドサービス：Supabase〔米国・サーバは大韓民国〕／Google Workspace〔米国・サーバ所在国は特定不可〕と講じている措置）を追加。人的安全管理措置を「組織的・人的安全管理措置」とし、情報セキュリティ基本規程・責任者・研修を記載。改定日（2026年11月30日）を追加 -->
 <!-- ver.20261127.02: 「手数料について」をダッシュボードの上から、ヘッダーの「＋ 新規案件依頼」の左へ移動（白の細枠で目立たせない。スマホは小さく）。 -->
@@ -884,7 +885,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261209.04</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261209.05</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -1259,7 +1260,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
               <th style="width:120px;">国籍 <span style="color:#dc2626;">*</span><button type="button" class="nc-all-btn" style="display:none;" onclick="_ncFillAll('nc-j-nat')" title="1人目と同じ値を、2人目以降に入れます">全員に</button></th>
               <th style="width:155px;">現在の在留資格<span class="nc-exp-req" style="color:#dc2626;"> *</span><button type="button" class="nc-all-btn" style="display:none;" onclick="_ncFillAll('nc-j-current')" title="1人目と同じ値を、2人目以降に入れます">全員に</button></th>
               <th style="width:140px;">在留期限<span class="nc-exp-req" style="color:#dc2626;"> *</span></th>
-              <th style="width:150px;">現在の在留期間<span class="nc-exp-req" style="color:#dc2626;"> *</span></th>
+              <th style="width:150px;">現在の在留期間<span style="color:#94a3b8;font-weight:400;font-size:10px;">（任意）</span></th>
               <th style="width:150px;">希望在留期間 <span style="color:#dc2626;">*</span><button type="button" class="nc-all-btn" style="display:none;" onclick="_ncFillAll('nc-j-hoped')" title="1人目と同じ値を、2人目以降に入れます">全員に</button></th><!-- ver.20261102.01: 1月〜5年の1ヶ月刻みに合わせ列幅調整 -->
               <th style="width:120px;">受取方法 <span style="color:#dc2626;">*</span><button type="button" class="nc-all-btn" style="display:none;" onclick="_ncFillAll('nc-j-uke')" title="1人目と同じ値を、2人目以降に入れます">全員に</button></th>
               <th style="width:80px;text-align:center;">推薦票</th>
@@ -1939,6 +1940,15 @@ var NOTIF_LABELS={'申請済(番号待)':'申請済（番号待ち）','受付�
 // 新バージョン初見時に右上トーストで通知（localStorage 'share_last_seen_version' で記録）。
 // 軽微な内部変更で通知を出したくない場合は notify: false を指定。履歴モーダルには表示される。
 var WHATS_NEW = [
+  {
+    version: 'ver.20261209.05',
+    date: '2026-12-09',
+    audience: 'all',
+    notify: true,
+    items: [
+      '📝 新規案件依頼の「現在の在留期間」は任意になりました。分からないときは空欄のまま送れます（あとで申請人ご本人のヒアリングで確認します）。'
+    ]
+  },
   {
     version: 'ver.20261208.02',
     date: '2026-12-08',
@@ -13083,7 +13093,7 @@ function _ncFeeText(p){
 var _NC_GUIDE=[
   {no:'①', t:'AIで読み取り', opt:true, d:'LINE・メール・画像を貼って<b>読み取って入力する</b>', body:'企業様からのLINE・メールの文章や、求人票・在留カードのスクリーンショットを貼り付けて<b>読み取って入力する</b>を押すと、下の欄に自動で入ります。入った欄は黄色になるので、必ず確認してください。', go:'#ncAiBox', side:'L'},
   {no:'②', t:'案件の情報', d:'会社名・<b>申請種別</b>・<b>希望在留資格</b>（*は必須）', body:'所属機関（会社名）・<b>申請種別</b>・<b>希望在留資格</b>などを入れます。<span style="color:#dc2626">*</span> は必須です。表は横にスクロールできます。案件名は自動で作られます。', go:2, side:'R'},
-  {no:'③', t:'申請する人', d:'1行に1人。氏名は<b>英字</b>。変更・更新は<b>在留期限</b>も', body:'1行に1人入れます。氏名はパスポートと同じ<b>英字</b>です。変更・更新のときは<b>在留期限</b>と<b>現在の在留期間</b>も必須です。Excelの一覧があれば<b>まとめて貼り付け</b>が便利です。', go:3, side:'L'},
+  {no:'③', t:'申請する人', d:'1行に1人。氏名は<b>英字</b>。変更・更新は<b>在留期限</b>も', body:'1行に1人入れます。氏名はパスポートと同じ<b>英字</b>です。変更・更新のときは<b>在留期限</b>も必須です（<b>現在の在留期間</b>は任意。分からなければ空欄でOKです）。Excelの一覧があれば<b>まとめて貼り付け</b>が便利です。', go:3, side:'L'},
   {no:'④', t:'人材紹介手数料', opt:true, d:'<b>1人あたり</b>の金額', body:'金額は<b>1人あたり</b>で入れます。全員同じ／人ごとに違う／なし・未定 から選びます。合計しか分からないときは<b>合計しか分からない</b>を押すと人数で割って入ります。', go:4, side:'R'},
   {no:'⑤', t:'請求先', d:'請求書の宛先。わからないときは<b>大房より確認</b>', body:'申請費用の請求書を<b>登録支援機関（自社）</b>・<b>所属機関</b>のどちらに出すか選びます。所属機関あてで宛名・送付先がわからないときは<b>大房行政書士法人より所属機関へ請求先を確認する</b>を選ぶと、大房から会社に確認します。同じ会社の2回目からは、前回の依頼と請求の実績から提案が出ます。', go:5, side:'L'},
   {no:'⑥', t:'備考 → 登録する', last:true, d:'<b>登録する</b> → 確認して<b>送信する</b>', body:'伝えたいことがあれば備考に書き、<b>登録する</b>を押します。確認画面で見直して<b>送信する</b>で完了です。足りない所があると赤いメッセージでお知らせします。', go:'#ncSubmitBtn', side:'R'}
@@ -13323,7 +13333,6 @@ function _ncPrecheckAll(){
     if(appType!=='認定'){
       if(!val('.nc-j-current')) add(q('.nc-j-current'),no+'現在の在留資格');
       if(!val('.nc-j-expire')) add(q('.nc-j-expire'),no+'在留期限');
-      if(!val('.nc-j-curperiod')) add(q('.nc-j-curperiod'),no+'現在の在留期間');
     }
     if(val('.nc-j-current')==='その他'){ var nt=document.querySelector('#'+tr.id+'_noteRow .nc-j-current-note'); if(nt && !String(nt.value||'').trim()) add(nt,no+'現在の在留資格（その他）の詳細'); }
     if(!val('.nc-j-hoped')) add(q('.nc-j-hoped'),no+'希望在留期間');
@@ -13910,12 +13919,7 @@ async function _submitNewCaseInner(){
         return;
       }
     }
-    // ver.20261020.test01: 変更・更新は現在の在留期間も必須に（認定は空でもよい）
-    if(appType !== '認定' && !currentStayPeriod){
-      showNcError((i+1) + '人目の現在の在留期間を選択してください（変更・更新のときは必須です）');
-      try{ _cpEl.focus(); }catch(e){}
-      return;
-    }
+    // ver.20261209.05: 現在の在留期間は任意に戻した（空のときはヒアリングフォームで本人に聞く）
     // ver.20260828.03: 希望在留期間を必須化
     if(!hopedStayPeriod){ showNcError((i+1) + '人目の希望在留期間を選択してください'); return; }
     if(!uke){ showNcError((i+1) + '人目の受取方法を選択してください'); return; }
