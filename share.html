@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261210.07: 【西武・プリンスホテルズワールドワイド（企業単独）】特定技能の案件が無いので、左メニューの特定技能クイズ・会社情報・随時届出チェッカー・協議会案内と、使い方ガイドの「便利な機能」を出さない -->
 <!-- ver.20261210.06: 新規案件依頼の「④ 人材紹介手数料」を【株式会社Linolaだけ】必須にした（受入れ経験の有・無、申請種別にかかわらず。無い場合は 0。「なし・未定」は出さない） -->
 <!-- ver.20261210.05: 【西武・プリンスホテルズワールドワイド（企業単独）】事業所ごとの請求先マスタ。左メニュー「事業所・請求先マスタ」と新規案件依頼の⑤から登録でき、DBに保存（olink_co_bill_sites／olink_co_save_bill_sites） -->
 <!-- ver.20261210.04: 【西武・プリンスホテルズワールドワイド（企業単独）】の技人国：就業先ごとの請求先を［登録］して、依頼のときは選ぶだけにした。登録の保存は _ncBillRegLoad／_ncBillRegSave（今はこのブラウザだけ。DBへのつなぎはまだ） -->
@@ -893,7 +894,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261210.06</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261210.07</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -4509,7 +4510,7 @@ function renderSidebar(){
   h+='<div class="sb-divider"></div>';
   // ver.20260612.test07: 新規案件依頼関連を全orgで表示
   h+='<div class="sb-item'+(currentGroup==='intakes'?' active':'')+'" onclick="switchGroup(\'intakes\')">送信した依頼 <span class="sb-badge">'+allIntakes.filter(function(x){return x.status==='pending'||x.status==='rejected';}).length+'</span></div>';
-  h+='<div class="sb-item'+(currentGroup==='orgprofile'?' active':'')+'" onclick="switchGroup(\'orgprofile\')">登録支援機関情報</div>';   // ver.20261203.test07: 自社支援では「会社情報」（支援計画書で聞く内容だけ）   // ver.20261203.test07: 自社支援では「会社情報」（支援計画書で聞く内容だけ）
+  if(!_noTokutei()) h+='<div class="sb-item'+(currentGroup==='orgprofile'?' active':'')+'" onclick="switchGroup(\'orgprofile\')">登録支援機関情報</div>';   // ver.20261203.test07: 自社支援では「会社情報」（支援計画書で聞く内容だけ）   // ver.20261203.test07: 自社支援では「会社情報」（支援計画書で聞く内容だけ）
   if(_ncBillJoinCo()) h+='<div class="sb-item'+(currentGroup==='billsites'?' active':'')+'" onclick="switchGroup(\'billsites\')">事業所・請求先マスタ</div>';   // ver.20261210.05
   // ver.20261027.test01: 送り出し機関情報（独立ページ）
   if(!_CO_MODE) h+='<div class="sb-item'+(currentGroup==='senddashi'?' active':'')+'" onclick="switchGroup(\'senddashi\')">送り出し機関情報</div>';   // ver.20261203.test08
@@ -4562,11 +4563,13 @@ function renderSidebar(){
   // 協力確認書 提出先検索
   h+='<div class="sb-divider"></div>';
   if(!_CO_MODE) h+='<div class="sb-item'+(currentGroup==='kyoryoku'?' active':'')+'" onclick="switchGroup(\'kyoryoku\')">協力確認書作成</div>';   // ver.20261203.test08: 自社支援は企業マイページ側で作る
+  if(!_noTokutei()){
   h+='<div class="sb-divider"></div>';
   h+='<div class="sb-item'+(currentGroup==='zuiji'?' active':'')+'" onclick="switchGroup(\'zuiji\')">随時届出チェッカー</div>';
   // ver.20261106.01: 協議会案内を本番に再掲（テスト版の最新内容を反映）
   h+='<div class="sb-divider"></div>';
   h+='<div class="sb-item'+(currentGroup==='kyogikai'?' active':'')+'" onclick="switchGroup(\'kyogikai\')">協議会案内</div>';
+  }
   // ver.20261013.test04: 使い方ガイド
 
   if(isSidebarItemVisible('flow')){
@@ -4576,6 +4579,7 @@ function renderSidebar(){
   // ver.20261107.01: 個人情報保護方針（方針の表示）
   h+='<div class="sb-divider"></div>';
   h+='<div class="sb-item sb-policy" onclick="openPolicyModal()"><span>個人情報保護方針</span></div>';
+  if(_noTokutei()) h=h.replace(/(<div class="sb-divider"><\/div>){2,}/g,'<div class="sb-divider"></div>');   // 項目が減って重なった区切り線をまとめる
   document.getElementById('sidebar').innerHTML=h;
 }
 
@@ -6020,7 +6024,11 @@ function _qzShuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.ran
 function _qzLoadHist(){
   return sbRpc('quiz_history',{p_token:currentToken,p_pass:(currentPass||null)}).then(function(r){ _qzHist=(r&&r.ok)?r.attempts:[]; }).catch(function(){ _qzHist=[]; });
 }
+// ver.20261210.07: 特定技能の案件が無い会社（企業用O-Linkのみ）。特定技能むけのメニューを出さない
+function _noTokutei(){ return _ncBillJoinCo(); }
+var _NO_TOKUTEI_GROUPS=['quiz','orgprofile','zuiji','kyogikai'];
 function _qzSbItem(){
+  if(_noTokutei()) return '';
   if(typeof isSidebarItemVisible==='function' && !isSidebarItemVisible('quiz')) return '';
   return '<div class="sb-item'+(currentGroup==='quiz'?' active':'')+'" onclick="switchGroup(\'quiz\')"><span>特定技能クイズ</span></div>';
 }
@@ -10190,7 +10198,7 @@ function renderGuide(){
     ['gd-list','案件一覧・詳細'],['gd-status','ステータスの見方'],['gd-new','＋ 新規案件依頼'],
     ['gd-intakes','送信した依頼'],['gd-records','申請記録・審査完了']].concat(_CO_MODE?[]:[['gd-org','登録支援機関情報']]).concat([
     ['gd-tools','便利な機能'],['gd-faq','操作のよくあるご質問']
-  ]);
+  ]).filter(function(t){ return !(t[0]==='gd-tools' && _noTokutei()); });
   var h=css+'<div class="gd">';
   h+='<div class="gd-hero"><h2>O-Link 使い方ガイド</h2><p>登録支援機関マイページでできることと、基本の操作をまとめています。各章の「この画面を開く」から、そのまま該当画面へ移動できます。<br>各画面の <b>このページの見方</b>・<b>使い方を見る</b> を押すと、画面の上で1ステップずつ案内します。</p></div>';
   h+='<div class="gd-toc">'+toc.map(function(t){return '<button onclick="_gdJump(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div>';
@@ -10324,7 +10332,7 @@ function renderGuide(){
     '<p>貴社の基本情報（名称・登録番号・所在地・連絡先・代表者・支援責任者など）を確認・更新できます。申請書類の作成に使う情報ですので、変更があったときは更新をお願いします。</p>'+
     '<div class="gd-warn">編集したら必ず保存してください。保存しないまま別の画面へ移ると、確認のメッセージが出ます。</div>');
 
-  h+=sec('gd-tools','便利な機能','',
+  if(!_noTokutei()) h+=sec('gd-tools','便利な機能','',
     '<ul>'+
     '<li><b>ニュース等</b>：大房行政書士法人からのお知らせや、制度に関するニュースが届きます。新着があると数字が付きます。 <a href="javascript:void(0)" onclick="_gdGo(\'news\')">開く</a></li>'+
     '<li><b>協力確認書作成</b>：所属機関（企業）と提出先の市区町村を選ぶと、協力確認書の様式を作成できます。ブラウザの印刷からPDF保存・印刷できます。 <a href="javascript:void(0)" onclick="_gdGo(\'kyoryoku\')">開く</a></li>'+
@@ -10397,6 +10405,7 @@ function switchGroup(gid){
     if(_coSS.dirty && !confirm('会社情報に保存していない変更があります。\n保存せずに移動しますか？（変更は破棄されます）')) return;
     _coSS.edit=false; _coSS.draft=null; _coSS.dirty=false;
   }
+  if(_noTokutei() && _NO_TOKUTEI_GROUPS.indexOf(gid)>=0) gid='dashboard';   // ver.20261210.07
   currentGroup=gid;
   if(gid==='news') markNewsSeen();
   _pvClose();  // ver.20261029.test09
