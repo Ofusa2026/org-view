@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261210.01: 新規案件依頼の「⑤ 請求先」で所属機関を選んだときの送り方（メール／郵送）を、アールビー・ライズでも選べるようにした（_NC_BILL_POST_ORGS に追加） -->
 <!-- ver.20261209.07: 看板（カンバン）表示に「申請ステイ」「他社申請中」などが出てこなかったのを直す（外に見せる名前と同じ列に入れる。どの列にも入らないものは「その他」） -->
 <!-- ver.20261209.06: 新規案件依頼で申請種別が「更新」のときは、受入れ経験を自動で「有」にし、「無」は選べなくした（更新以外に戻すと選べる）。WHATS_NEW なし -->
 <!-- ver.20261208.02: 新規案件依頼を速く入れるための試作。①所属機関を選ぶと、その会社のいつもの支援委託費・人材紹介手数料（1人あたり）・分野が入る（水色）②この機関でよく使う希望在留資格・受取方法を最初から選ぶ（緑）、希望在留期間はよく使う期間のボタン ③申請種別を［認定］［変更］［更新］の大きなボタンに ④「申請する人」に「在留カードの写真から入れる」ボタン。自動で入れた欄は確認画面にも一覧で出す。触った欄は色が消える。金額は直近2回の依頼が同じ金額のときだけ入れる。AI読み取りは自動で入れた欄を上書きする。申請種別のエラーはボタンを赤くしてそこへ移動 What's New（全機関・通知あり）を追加。 -->
@@ -887,7 +888,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261209.07</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261210.01</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -1942,6 +1943,15 @@ var NOTIF_LABELS={'申請済(番号待)':'申請済（番号待ち）','受付�
 // 新バージョン初見時に右上トーストで通知（localStorage 'share_last_seen_version' で記録）。
 // 軽微な内部変更で通知を出したくない場合は notify: false を指定。履歴モーダルには表示される。
 var WHATS_NEW = [
+  {
+    version: 'ver.20261210.01',
+    date: '2026-12-10',
+    orgs: ['アールビー・ライズ株式会社','株式会社アールビー・ライズ'],
+    notify: true,
+    items: [
+      '新規案件依頼の<b>「⑤ 請求先」</b>で「所属機関」を選んだとき、請求書の<b>送り方（メール／郵送）</b>を選べるようになりました。最初は「メール」になっています。「郵送」を選ぶと、送付先の住所（必須）と郵便番号を入れる欄が出ます。'
+    ]
+  },
   {
     version: 'ver.20261209.05',
     date: '2026-12-09',
@@ -11582,7 +11592,7 @@ function _ncPickAddr(rawEnc, kind){
 // ===== ver.20261202.01: 請求先（登録支援機関／所属機関／わからない）と宛先(TO/CC)の提案 =====
 // ver.20261202.01: 申請人（本人）あてを出す組み合わせ（登録支援機関名 × 所属機関名。名前は空白・（株）を無視して比べる）
 var _NC_BILL_APPLICANT_RULES=[{org:'株式会社明光キャリアパートナーズ', company:'株式会社ペッパーフードサービス'}];
-var _NC_BILL_POST_ORGS=['株式会社バンブーコネクト','株式会社GTNキャリア'];   // ver.20261203.01: 所属機関あての請求書を郵送する機関（住所必須・メール任意）
+var _NC_BILL_POST_ORGS=['株式会社バンブーコネクト','株式会社GTNキャリア','アールビー・ライズ株式会社','株式会社アールビー・ライズ'];   // ver.20261203.01: 所属機関あての請求書を郵送する機関（住所必須・メール任意）
 var _NC_BILL_AGENCY_FIXED_ORGS=['中央キャリアネット株式会社','株式会社トラスト','株式会社ランファー'];   // ver.20261203.03: 請求先を「登録支援機関（自社）」に固定する機関（選び直せない）
 function _ncBillFixedAgency(){ var o=_ncAeNormCo(String(orgName||'').replace(/[（(]旧[^）)]*[）)]/g,''));   // 「（旧：〇〇）」は外して比べる
   return !!o && !_ncBillOff() && _NC_BILL_AGENCY_FIXED_ORGS.some(function(n){ return _ncAeNormCo(n)===o; }); }
