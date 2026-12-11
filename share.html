@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261211.01: 新規案件依頼の「⑤ 請求先」で所属機関を選んだとき、【株式会社JAMだけ】請求書の宛名と送付先メール（TO）を任意にした（請求先の選択は必須のまま。入れたメールは形だけチェック）。_NC_BILL_OPT_ORGS で追加できる。WHATS_NEW なし -->
 <!-- ver.20261210.08: 【西武・プリンスホテルズワールドワイド（企業単独）】事業所と請求先を先に手入力して、「マスタに登録しますか？」から登録できるように（依頼の途中のボタン・送信後の確認）。企業用O-Link（所属機関モード）は新規案件依頼の所属機関名を自動で入れる -->
 <!-- ver.20261210.07: 【西武・プリンスホテルズワールドワイド（企業単独）】特定技能の案件が無いので、左メニューの特定技能クイズ・会社情報・随時届出チェッカー・協議会案内と、使い方ガイドの「便利な機能」を出さない -->
 <!-- ver.20261210.06: 新規案件依頼の「④ 人材紹介手数料」を【株式会社Linolaだけ】必須にした（受入れ経験の有・無、申請種別にかかわらず。無い場合は 0。「なし・未定」は出さない） -->
@@ -895,7 +896,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261210.08</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261211.01</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -1340,7 +1341,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
               請求書の送り方　<label style="font-weight:600;margin-right:12px;cursor:pointer;"><input type="radio" name="nc_billSend" value="mail" checked onchange="_ncBillSync()"> メール</label><label style="font-weight:600;cursor:pointer;"><input type="radio" name="nc_billSend" value="post" onchange="_ncBillSync()"> 郵送</label>
             </div>
             <div class="nc-bill-grid">
-              <label><span>請求書の宛名 <span style="color:#dc2626;">*</span></span><input type="text" class="nc-input" id="nc_billName" placeholder="例：株式会社〇〇" oninput="this.dataset.manual='1'"></label>
+              <label><span>請求書の宛名 <span id="nc_billNameReq" style="color:#dc2626;">*</span></span><input type="text" class="nc-input" id="nc_billName" placeholder="例：株式会社〇〇" oninput="this.dataset.manual='1'"></label>
               <label><span>部署・ご担当者</span><input type="text" class="nc-input" id="nc_billPerson" placeholder="例：経理部 佐藤 様" oninput="_ncAddrSugRefresh()"></label>
               <div id="nc_billEmailCol" style="display:flex;flex-direction:column;gap:6px;min-width:0;"><!-- ver.20261203.14: TO欄の下に追加のTO・CCを並べる -->
                 <label id="nc_billEmailLbl"><span>請求書の送付先メール（TO） <span id="nc_billEmailReq" style="color:#dc2626;">*</span></span><input type="email" class="nc-input" id="nc_billEmail" list="nc_addrMailList" placeholder="例：keiri@example.co.jp" oninput="_ncAddrSugRefresh();_ncBillMailSugRefresh()"></label>
@@ -11634,6 +11635,8 @@ var _NC_BILL_COMPANY_FIXED_ORGS=['オープンケア協同組合','グローバ�
 function _ncBillFixedCompany(){ var o=String(orgName||'').replace(/^\s+/,''); try{ if(_isAidemViewer()) return false; }catch(_){}
   return !!o && _NC_BILL_COMPANY_FIXED_ORGS.some(function(n){ return o.indexOf(n)===0; }); }
 function _ncBillPostOrg(){ var o=_ncAeNormCo(orgName); return !!o && _NC_BILL_POST_ORGS.some(function(n){ return _ncAeNormCo(n)===o; }); }
+var _NC_BILL_OPT_ORGS=['株式会社JAM'];   // ver.20261211.01: 所属機関あてでも宛名・送付先メールを任意にする機関（請求先の選択だけ必須）
+function _ncBillOptOrg(){ var o=_ncAeNormCo(orgName); return !!o && _NC_BILL_OPT_ORGS.some(function(n){ return _ncAeNormCo(n)===o; }); }
 function _ncBillIsPost(){ if(!_ncBillPostOrg()) return false; var r=document.querySelector('input[name="nc_billSend"]:checked'); return !!r && r.value==='post'; }   // ver.20261203.02: 送り方（メール／郵送）
 function _ncBillSetSend(v){ document.querySelectorAll('input[name="nc_billSend"]').forEach(function(x){ x.checked=(x.value===(v==='post'?'post':'mail')); }); }
 function _ncBillApplicantAllowed(){
@@ -11919,6 +11922,7 @@ function _ncBillSync(){
   }
   if($('nc_billTitle')) $('nc_billTitle').style.display=_off?'none':'';
   if($('nc_billBox')) $('nc_billBox').style.display=_off?'none':'';
+  var _opt=_ncBillOptOrg(); if($('nc_billNameReq')) $('nc_billNameReq').style.display=_opt?'none':''; if($('nc_billEmailReq')) $('nc_billEmailReq').style.display=_opt?'none':'';   // ver.20261211.01: JAMは宛名・送付先メール任意
   if($('nc_billSendRow')) $('nc_billSendRow').style.display=_ncBillPostOrg()?'':'none'; var _post=_ncBillIsPost(); if($('nc_billAddrRow')) $('nc_billAddrRow').style.display=_post?'':'none'; if($('nc_billEmailLbl')) $('nc_billEmailLbl').style.display=_post?'none':''; if($('nc_billMoreMail')) $('nc_billMoreMail').style.display=_post?'none':'';   // ver.20261203.02: 郵送ならメール欄を出さない if($('nc_billEmailReq')) $('nc_billEmailReq').style.display=_post?'none':'';   // ver.20261203.01: 住所はバンブーコネクトだけ
   var _apOk=_ncBillApplicantAllowed(), _apEl=$('nc_billApplicantOpt');
   if(_apEl) _apEl.style.display=_apOk?'':'none';
@@ -13572,7 +13576,7 @@ function _ncPrecheckAll(){
   if(_ncBillOff() || _ncBillFixedCompany()){}   // ver.20261203.15
   else if(_ncBillJoinOn() && !_ncBillJoinKey()){ if(!_ncBillSite()) add(($('nc_billSiteSel')||{}).value==='__other'?$('nc_billSiteOther'):$('nc_billSiteSel'),'事業所（就業先）'); if(!_ncBillJoin()) add($('nc_billJoinOpts'),'入社の区分（新卒入社／転職入社）'); }   // ver.20261210.03
   else if(!_bt) add($('nc_billOpts'),'請求先');
-  else if(_bt==='company'){ if(!_ncV('nc_billName')) add($('nc_billName'),'請求書の宛名'); _ncNormBillMails(); var _be=_ncV('nc_billEmail'); if(_ncBillIsPost()){ if(!_ncV('nc_billAddr')) add($('nc_billAddr'),'請求書の送付先住所'); } else if(!_be) add($('nc_billEmail'),'請求書の送付先メール'); if(_be && !_ncBillIsPost() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(_be)) add($('nc_billEmail'),'請求書の送付先メールの形'); if(!_ncBillIsPost()) _ncBillMoreInputs().forEach(function(_mi){ var _mv=String(_mi.value||'').trim(); if(_mv && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(_mv)) add(_mi,'請求書の送付先メール（追加の'+(_mi.parentNode.dataset.kind==='cc'?'CC':'TO')+'）の形'); }); }
+  else if(_bt==='company'){ var _bopt=_ncBillOptOrg(); if(!_bopt && !_ncV('nc_billName')) add($('nc_billName'),'請求書の宛名'); _ncNormBillMails(); var _be=_ncV('nc_billEmail'); if(_ncBillIsPost()){ if(!_ncV('nc_billAddr')) add($('nc_billAddr'),'請求書の送付先住所'); } else if(!_be && !_bopt) add($('nc_billEmail'),'請求書の送付先メール');   /* ver.20261211.01: JAMは任意 */ if(_be && !_ncBillIsPost() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(_be)) add($('nc_billEmail'),'請求書の送付先メールの形'); if(!_ncBillIsPost()) _ncBillMoreInputs().forEach(function(_mi){ var _mv=String(_mi.value||'').trim(); if(_mv && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(_mv)) add(_mi,'請求書の送付先メール（追加の'+(_mi.parentNode.dataset.kind==='cc'?'CC':'TO')+'）の形'); }); }
   var sf=_CO_MODE?'0':_ncV('nc_supportFee').replace(/[,，円\s]/g,'');
   if(!sf) add($('nc_supportFee'),'支援委託費（無い場合は 0）'); else if(!/^\d+$/.test(sf)) add($('nc_supportFee'),'支援委託費は数字だけ');
   // ver.20261210.06: 人材紹介手数料（Linolaのみ必須）
