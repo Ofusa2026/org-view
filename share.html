@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261214.01: 自社支援のO-Link（所属機関モード）の一覧（案件一覧・受付番号・審査完了・窓口/郵送・今日の動き・お急ぎのまとめ・カンバン・企業詳細の案件リスト）で、「案件名／申請者」を逆にした。申請者名を上に大きく太字、案件名を下に小さく。列の見出しも「申請者 / 案件名」。登録支援機関のO-Linkは今までどおり。 -->
 <!-- ver.20261211.01: 新規案件依頼の「⑤ 請求先」で所属機関を選んだとき、【株式会社JAMだけ】請求書の宛名と送付先メール（TO）を任意にした（請求先の選択は必須のまま。入れたメールは形だけチェック）。_NC_BILL_OPT_ORGS で追加できる。WHATS_NEW なし -->
 <!-- ver.20261210.08: 【西武・プリンスホテルズワールドワイド（企業単独）】事業所と請求先を先に手入力して、「マスタに登録しますか？」から登録できるように（依頼の途中のボタン・送信後の確認）。企業用O-Link（所属機関モード）は新規案件依頼の所属機関名を自動で入れる -->
 <!-- ver.20261210.07: 【西武・プリンスホテルズワールドワイド（企業単独）】特定技能の案件が無いので、左メニューの特定技能クイズ・会社情報・随時届出チェッカー・協議会案内と、使い方ガイドの「便利な機能」を出さない -->
@@ -896,7 +897,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261211.01</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261214.01</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -1653,6 +1654,7 @@ function _coModeOn(){
   // 支援委託費は無いので 0 を入れておく（欄は隠す）
   var sf=document.getElementById('nc_supportFee'); if(sf){ sf.value='0'; }
   // 請求先の「登録支援機関（自社）」は出さない
+  try{ COLS.forEach(function(x){ if(x.key==='name') x.label='申請者 / 案件名'; }); }catch(_){}   // ver.20261214.01
   var ag=document.querySelector('input[name="nc_billTo"][value="agency"]'); if(ag){ var lb=ag.closest('label'); if(lb) lb.style.display='none'; }
   var bd=document.getElementById('nc_billDefSel'); if(bd && bd.parentNode) bd.parentNode.style.display='none';   // いつもの請求先は使わない
   var bg=document.getElementById('nc_billGuide'); if(bg) bg.innerHTML='迷ったら：申請費用を<b>御社が払う</b>なら「所属機関（受入れ企業）」。宛名・送付先が分からなければ「大房行政書士法人より所属機関へ請求先を確認する」を選んでください。';
@@ -2472,6 +2474,12 @@ function _getStaffByCaseId(caseId){
   }
   return '';
 }
+// ver.20261214.01: 自社支援のO-Link（所属機関モード）では、一覧の「案件名／申請者」を逆にする（申請者名を上に大きく、案件名を下に小さく）
+function _nmCo(caseName, app, dot){
+  return '<div style="font-size:13.5px;font-weight:800;color:#0f2040;white-space:normal;word-break:break-word;line-height:1.35;">'+(dot||'')+esc(app)+'</div>'
+    +'<div style="font-size:10px;color:#6b7280;white-space:normal;word-break:break-word;line-height:1.35;margin-top:1px;" title="'+esc(caseName||'')+'">'+esc(caseName||'')+'</div>';
+}
+function _nmHdr(){ return _CO_MODE?'申請者 / 案件名':'案件名 / 申請者'; }
 // ver.20260615.test13: 人材詳細モーダルを開くボタン
 function _personBtn(cid){
   return '<button type="button" onclick="event.stopPropagation();openPersonModal(\''+cid+'\')" style="margin-top:3px;display:inline-flex;align-items:center;gap:3px;font-size:9.5px;font-weight:700;color:#2563eb;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:2px 7px;cursor:pointer;line-height:1.4;" title="人材詳細・書類チェックリストを表示">人材詳細</button>';
@@ -3087,8 +3095,8 @@ function openGpCoModal(companyId, _keep){
   var _pl=_coCases.map(function(c){
     var st=getExternalStatusC(c)||c.status||'';
     return '<div style="display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid #f1f5f9;">'
-      +'<div style="flex:1;min-width:0;"><div style="font-size:12px;font-weight:700;color:#0f2040;">'+esc(c.name||c.applicant||'')+'</div>'
-      +'<div style="font-size:10.5px;color:#64748b;">'+esc(c.applicant||'')+(st?'　<span style="color:#4338ca;">'+esc(st)+'</span>':'')+'</div></div>'
+      +'<div style="flex:1;min-width:0;"><div style="font-size:'+((_CO_MODE&&c.applicant)?'13.5px;font-weight:800':'12px;font-weight:700')+';color:#0f2040;">'+esc((_CO_MODE&&c.applicant)?c.applicant:(c.name||c.applicant||''))+'</div>'
+      +'<div style="font-size:10.5px;color:#64748b;">'+esc((_CO_MODE&&c.applicant)?(c.name||''):(c.applicant||''))+(st?'　<span style="color:#4338ca;">'+esc(st)+'</span>':'')+'</div></div>'
       +'<button onclick="closeGpCoModal();openPersonModal(\''+esc(c.id)+'\')" style="flex-shrink:0;background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;border-radius:6px;font-size:10.5px;font-weight:800;padding:3px 9px;cursor:pointer;">人材詳細</button></div>';
   }).join('');
   var _panes=[{label:'概要',html:_ov}];
@@ -4040,7 +4048,7 @@ function buildRow(c){
     } else { _shinseiHtml='<span style="color:#cbd5e1;font-size:12px;">—</span>'; }
     h+='<td data-col-key="gpShinseiElapsed" style="white-space:nowrap;text-align:center;min-width:100px;">'+_shinseiHtml+'</td>';
   } else {
-    h+='<td data-col-key="name" style="min-width:110px;max-width:170px;"><div style="font-size:11px;font-weight:700;color:#0f2040;white-space:normal;word-break:break-word;line-height:1.4;" title="'+esc(displayName)+'">'+notifDot+esc(displayName)+'</div><div style="font-size:10px;color:#6b7280;word-break:break-word;">'+esc(c.applicant||'')+'</div>'+_personBtn(cid)+_gpCoBtn(c)+_planBtn(c)+'</td>'; // ver.20260612.test05: 幅を半分に＋折り返し ver.20260921.11b: 企業詳細ボタン追加
+    h+='<td data-col-key="name" style="min-width:110px;max-width:170px;">'+((_CO_MODE&&c.applicant)?_nmCo(displayName,c.applicant,notifDot):('<div style="font-size:11px;font-weight:700;color:#0f2040;white-space:normal;word-break:break-word;line-height:1.4;" title="'+esc(displayName)+'">'+notifDot+esc(displayName)+'</div><div style="font-size:10px;color:#6b7280;word-break:break-word;">'+esc(c.applicant||'')+'</div>'))+_personBtn(cid)+_gpCoBtn(c)+_planBtn(c)+'</td>'; // ver.20260612.test05: 幅を半分に＋折り返し ver.20260921.11b: 企業詳細ボタン追加
   }
   h+='<td data-col-key="company" style="min-width:110px;max-width:170px;"><div style="font-size:10px;font-weight:600;white-space:normal;word-break:break-word;line-height:1.4;">'+esc(c.company||'—')+'</div></td>'; // ver.20260612.test05: 折り返して全文表示
   h+='<td data-col-key="requestDate" style="font-size:10px;white-space:nowrap;color:#475569;min-width:88px;">'+(c.requestDate?'<span title="'+_DT_TIP_REQ+'" style="cursor:help;">'+esc(c.requestDate)+'</span>':'<span style="color:#d1d5db;">—</span>')+(function(){ var sd=_caseSentDate(c.id); return sd?'<div style="font-size:9.5px;color:#94a3b8;margin-top:2px;cursor:help;" title="'+_DT_TIP_SENT+'">送信 '+esc(sd)+'</div>':''; })()+'</td>'; // ver.20260617.test47: 案件受領日
@@ -4928,6 +4936,7 @@ function _wtPlace(){
 var _PV_DESC={
   '確認':'確認したらチェック',
   '受注ID':'グローバルパートナーズの受注ID',
+  '申請者 / 案件名':'申請人の名前と案件名です。赤い点は、まだ確認していない動きがある案件です。',
   '案件名 / 申請者':'案件名と申請人の名前です。赤い点は、まだ貴社で確認していない動きがある案件です。',
   '所属機関':'雇用する会社',
   '案件受領日':'大房が依頼の内容を確認して、案件として登録した日（O-Linkから送った依頼は、その下に小さく送信日も表示）',
@@ -4953,7 +4962,7 @@ function _pvItems(){
   });
   // ボタン類（1行目）
   var b1=Array.prototype.filter.call(tbl.querySelectorAll('tbody button'),function(b){ return /人材詳細/.test(b.textContent); })[0];
-  var _ni=0; out.forEach(function(x,k){ if(x.t==='案件名 / 申請者') _ni=k+1; });
+  var _ni=0; out.forEach(function(x,k){ if(x.t==='案件名 / 申請者'||x.t==='申請者 / 案件名') _ni=k+1; });
   if(b1) out.splice(_ni++,0,{el:b1,t:'人材詳細',d:'押すと人材・提出書類・申請スケジュールが見られます'});
   var b2=Array.prototype.filter.call(tbl.querySelectorAll('tbody button'),function(b){ return /企業詳細/.test(b.textContent); })[0];
   if(b2) out.splice(_ni++,0,{el:b2,t:'企業詳細',d:'押すと会社の提出書類・人材一覧が見られます'});
@@ -5186,7 +5195,7 @@ function _buildReceiptTable(rows, dimmed){
   h+='<col style="width:140px;">';    // PDF
   h+='</colgroup>';
   h+='<thead><tr>';
-  h+='<th style="text-align:center;" title="確認したらチェック">確認</th><th style="text-align:center;" title="収入印紙代の支払いが完了したらチェック"><span style="font-size:9px;font-weight:700;">印紙代</span></th><th>受付日</th><th>案件名 / 申請者</th><th>所属機関</th><th>種別</th>'+(_showTanto?'<th>担当</th>':'')+'<th>ステータス</th><th>在留期限 / 特例</th><th>受付番号</th><th>受取方法</th><th style="text-align:center;">PDF</th>';
+  h+='<th style="text-align:center;" title="確認したらチェック">確認</th><th style="text-align:center;" title="収入印紙代の支払いが完了したらチェック"><span style="font-size:9px;font-weight:700;">印紙代</span></th><th>受付日</th><th>'+_nmHdr()+'</th><th>所属機関</th><th>種別</th>'+(_showTanto?'<th>担当</th>':'')+'<th>ステータス</th><th>在留期限 / 特例</th><th>受付番号</th><th>受取方法</th><th style="text-align:center;">PDF</th>';
   h+='</tr></thead><tbody>';
   rows.forEach(function(r){
     var extLabel=getExternalStatus(r.status);
@@ -5222,8 +5231,10 @@ function _buildReceiptTable(rows, dimmed){
     // === 案件名 / 申請者（メインと同じ2行表示） ===
     var displayName=r.caseName||r.name||'（未設定）';
     h+='<td style="min-width:200px;max-width:320px;">';
+    if(_CO_MODE&&(r.applicant||r.name)){ h+=_nmCo(displayName,(r.applicant||r.name)); }else{
     h+='<div style="font-size:11px;font-weight:700;color:#0f2040;white-space:normal;word-break:break-word;line-height:1.4;" title="'+esc(displayName)+'">'+esc(displayName)+'</div>';
     h+='<div style="font-size:10px;color:#6b7280;">'+esc(r.applicant||r.name||'')+'</div>';
+    }
     h+='</td>';
     // === 所属機関 ===
     h+='<td style="min-width:90px;max-width:120px;"><div style="font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:115px;">'+esc(r.company||'—')+'</div></td>';
@@ -5317,7 +5328,7 @@ function _buildFeePayTable(rows, dimmed){
   var today=new Date(Date.now()+9*3600*1000).toISOString().slice(0,10);
   var h='<div class="tbl-wrap"'+(dimmed?' style="opacity:.65;"':'')+'><table style="table-layout:fixed;min-width:1120px;"><colgroup>'
     +'<col style="width:60px;"><col style="width:90px;"><col style="width:240px;"><col style="width:140px;"><col style="width:56px;"><col style="width:100px;"><col style="width:100px;"><col style="width:120px;"><col style="width:110px;"><col style="width:190px;"></colgroup>';
-  h+='<thead><tr><th style="text-align:center;" title="確認したらチェック">確認</th><th>届いた日</th><th>案件名 / 申請者</th><th>所属機関</th><th>種別</th><th>担当</th><th>発行手数料</th><th>支払者</th><th>支払期限</th><th>決済リンク</th></tr></thead><tbody>';
+  h+='<thead><tr><th style="text-align:center;" title="確認したらチェック">確認</th><th>届いた日</th><th>'+_nmHdr()+'</th><th>所属機関</th><th>種別</th><th>担当</th><th>発行手数料</th><th>支払者</th><th>支払期限</th><th>決済リンク</th></tr></thead><tbody>';
   rows.forEach(function(r){
     var isChecked=!!orgChecks[r.id];
     var left=null; if(r.deadline){ left=Math.round((new Date(r.deadline+'T00:00:00Z')-new Date(today+'T00:00:00Z'))/86400000); }
@@ -5326,7 +5337,7 @@ function _buildFeePayTable(rows, dimmed){
     h+='<td style="text-align:center;white-space:nowrap;"><input type="checkbox" data-aid="'+esc(r.id)+'" onchange="toggleOrgCheck(this.dataset.aid,this.checked)"'+(isChecked?' checked':'')+' style="width:18px;height:18px;cursor:pointer;accent-color:#16a34a;"></td>';
     h+='<td style="white-space:nowrap;font-size:11px;color:#6b7280;">'+esc(r.date||'—')+'</td>';
     var dn=r.caseName||r.applicant||'（未設定）';
-    h+='<td><div style="font-size:11px;font-weight:700;color:#0f2040;white-space:normal;word-break:break-word;line-height:1.4;">'+esc(dn)+'</div><div style="font-size:10px;color:#6b7280;">'+esc(r.applicant||'')+'</div></td>';
+    h+='<td>'+((_CO_MODE&&r.applicant)?_nmCo(r.caseName||'',r.applicant):('<div style="font-size:11px;font-weight:700;color:#0f2040;white-space:normal;word-break:break-word;line-height:1.4;">'+esc(dn)+'</div><div style="font-size:10px;color:#6b7280;">'+esc(r.applicant||'')+'</div>'))+'</td>';
     h+='<td><div style="font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+esc(r.company||'—')+'</div></td>';
     var tCls=r.appType==='認定'?'type-nintei':r.appType==='更新'?'type-koshin':r.appType==='変更'?'type-henkou':'type-other';
     h+='<td>'+(r.appType?'<span class="type-badge '+tCls+'">'+esc(r.appType)+'</span>':'—')+'</td>';
@@ -5502,7 +5513,7 @@ function _buildShinsaTable(rows, dimmed){
   h+='<col style="width:140px;">';    // PDF
   h+='</colgroup>';
   h+='<thead><tr>';
-  h+='<th style="text-align:center;" title="確認したらチェック">確認</th><th>完了日</th><th>案件名 / 申請者</th><th>所属機関</th><th>種別</th>'+(_showTantoShinsa?'<th>担当</th>':'')+'<th>ステータス</th><th>在留期限 / 特例</th><th>受付番号</th><th>受取方法</th><th style="text-align:center;">PDF</th>';
+  h+='<th style="text-align:center;" title="確認したらチェック">確認</th><th>完了日</th><th>'+_nmHdr()+'</th><th>所属機関</th><th>種別</th>'+(_showTantoShinsa?'<th>担当</th>':'')+'<th>ステータス</th><th>在留期限 / 特例</th><th>受付番号</th><th>受取方法</th><th style="text-align:center;">PDF</th>';
   h+='</tr></thead><tbody>';
   rows.forEach(function(r){
     var isChecked=!!orgChecks[r.id];
@@ -5514,8 +5525,10 @@ function _buildShinsaTable(rows, dimmed){
     // === 案件名 / 申請者 ===
     var displayName=r.caseName||r.name||'（未設定）';
     h+='<td style="min-width:200px;max-width:320px;">';
+    if(_CO_MODE&&(r.applicant||r.name)){ h+=_nmCo(displayName,(r.applicant||r.name)); }else{
     h+='<div style="font-size:11px;font-weight:700;color:#0f2040;white-space:normal;word-break:break-word;line-height:1.4;" title="'+esc(displayName)+'">'+esc(displayName)+'</div>';
     h+='<div style="font-size:10px;color:#6b7280;">'+esc(r.applicant||r.name||'')+'</div>';
+    }
     h+='</td>';
     // === 所属機関 ===
     h+='<td style="min-width:90px;max-width:120px;"><div style="font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:115px;">'+esc(r.company||'—')+'</div></td>';
@@ -5775,7 +5788,7 @@ function _buildMadoguchiTable(rows, dimmed, dateField, dateLabel, checkPrefix, h
   h+='</colgroup>';
   if(!hideHeader){
     h+='<thead><tr>';
-    h+='<th style="text-align:center;" title="完了/受取済みでチェック">確認</th><th>案件名 / 申請者</th><th>所属機関</th><th>申請種別</th>'+(_showTantoMado?'<th>担当者</th>':'');
+    h+='<th style="text-align:center;" title="完了/受取済みでチェック">確認</th><th>'+_nmHdr()+'</th><th>所属機関</th><th>申請種別</th>'+(_showTantoMado?'<th>担当者</th>':'');
     h+='</tr></thead>';
   }
   h+='<tbody>';
@@ -5787,8 +5800,10 @@ function _buildMadoguchiTable(rows, dimmed, dateField, dateLabel, checkPrefix, h
     h+='<td style="text-align:center;white-space:nowrap;"><input type="checkbox" data-aid="'+esc(checkKey)+'" onchange="toggleOrgCheck(this.dataset.aid,this.checked)"'+(isChecked?' checked':'')+' style="width:18px;height:18px;cursor:pointer;accent-color:#16a34a;">'+(isChecked&&orgChecks[checkKey]?'<div style="font-size:9px;color:#16a34a;margin-top:2px;white-space:nowrap;">'+esc((orgChecks[checkKey]||'').slice(0,10))+'</div>':'')+'</td>';
     // 案件名 / 申請者（2行：案件名を上、申請者を下）
     h+='<td style="min-width:200px;max-width:320px;">';
+    if(_CO_MODE&&c.applicant){ h+=_nmCo(c.name,c.applicant); }else{
     h+='<div style="font-size:11px;font-weight:700;color:#0f2040;white-space:normal;word-break:break-word;line-height:1.4;">'+esc(c.name||'')+'</div>';
     h+='<div style="font-size:10px;color:#6b7280;">'+esc(c.applicant||'')+'</div>';
+    }
     h+='</td>';
     // 所属機関
     h+='<td style="font-size:11px;color:#374151;white-space:normal;word-break:break-word;line-height:1.4;">'+esc(c.company||'')+'</td>';
@@ -6353,8 +6368,10 @@ function buildTodayHighlights(scope){
       rh+='<td style="white-space:nowrap;font-size:10px;color:#d97706;font-weight:700;">番号待ち</td>';
       // 案件名 / 申請者（2行）
       rh+='<td style="min-width:200px;max-width:320px;">';
+      if(_CO_MODE&&c.applicant){ rh+=_nmCo(c.name,c.applicant); }else{
       rh+='<div style="font-size:11px;font-weight:700;color:#0f2040;white-space:normal;word-break:break-word;line-height:1.4;">'+esc(c.name||'')+'</div>';
       rh+='<div style="font-size:10px;color:#6b7280;">'+esc(c.applicant||'')+'</div>';
+      }
       rh+='</td>';
       // 所属機関
       rh+='<td style="font-size:11px;color:#374151;white-space:normal;word-break:break-word;line-height:1.4;">'+esc(c.company||'')+'</td>';
@@ -6395,8 +6412,10 @@ function buildTodayHighlights(scope){
       rh+='<td style="white-space:nowrap;font-size:11px;color:#6b7280;">'+(r.date?r.date.slice(0,10):'&mdash;')+'</td>';
       // 案件名 / 申請者（2行）
       rh+='<td style="min-width:200px;max-width:320px;">';
+      if(_CO_MODE&&r.name){ rh+=_nmCo(r.caseName,r.name); }else{
       rh+='<div style="font-size:11px;font-weight:700;color:#0f2040;white-space:normal;word-break:break-word;line-height:1.4;">'+esc(r.caseName||'')+'</div>';
       rh+='<div style="font-size:10px;color:#6b7280;">'+esc(r.name||'')+'</div>';
+      }
       rh+='</td>';
       // 所属機関
       rh+='<td style="font-size:11px;color:#374151;white-space:normal;word-break:break-word;line-height:1.4;">'+esc(r.company||'')+'</td>';
@@ -6436,8 +6455,10 @@ function buildTodayHighlights(scope){
       rh+='<td style="white-space:nowrap;font-size:11px;color:#6b7280;">'+(s.date?s.date.slice(0,10):'&mdash;')+'</td>';
       // 案件名 / 申請者（2行）
       rh+='<td style="min-width:200px;max-width:320px;">';
+      if(_CO_MODE&&s.name){ rh+=_nmCo(s.caseName,s.name); }else{
       rh+='<div style="font-size:11px;font-weight:700;color:#0f2040;white-space:normal;word-break:break-word;line-height:1.4;">'+esc(s.caseName||'')+'</div>';
       rh+='<div style="font-size:10px;color:#6b7280;">'+esc(s.name||'')+'</div>';
+      }
       rh+='</td>';
       // 所属機関
       rh+='<td style="font-size:11px;color:#374151;white-space:normal;word-break:break-word;line-height:1.4;">'+esc(s.company||'')+'</td>';
@@ -6470,8 +6491,10 @@ function buildTodayHighlights(scope){
       rh+='<td style="text-align:center;white-space:nowrap;"><input type="checkbox" data-aid="'+esc(r.id)+'" onchange="toggleOrgCheck(this.dataset.aid,this.checked)" style="width:18px;height:18px;cursor:pointer;accent-color:#16a34a;"></td>';
       rh+='<td style="white-space:nowrap;font-size:11px;color:#6b7280;">'+(r.date?r.date.slice(0,10):'&mdash;')+'</td>';
       rh+='<td style="min-width:200px;max-width:320px;">';
+      if(_CO_MODE&&r.name){ rh+=_nmCo(r.caseName,r.name); }else{
       rh+='<div style="font-size:11px;font-weight:700;color:#0f2040;white-space:normal;word-break:break-word;line-height:1.4;">'+esc(r.caseName||'')+'</div>';
       rh+='<div style="font-size:10px;color:#6b7280;">'+esc(r.name||'')+'</div>';
+      }
       rh+='</td>';
       rh+='<td style="font-size:11px;color:#374151;white-space:normal;word-break:break-word;line-height:1.4;">'+esc(r.company||'')+'</td>';
       rh+='<td style="font-size:11px;color:#0891b2;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+(r.caseNo||'&mdash;')+'</td>';
@@ -6564,7 +6587,8 @@ function buildUrgentSummary(){
     var dayCol=u.days<=0?'#dc2626':u.days<=3?'#ea580c':'#d97706';
     var daysText=u.days<=0?'期限切れ '+Math.abs(u.days)+'日経過':u.days===0?'本日':u.days+'日後';
     h+='<div style="background:'+bgCol+';border:1.5px solid '+borCol+';border-radius:8px;padding:8px 10px;">';
-    h+='<div style="font-size:11px;font-weight:700;color:#0f2040;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+esc(c.name||c.applicant||'(未設定)')+'</div>';
+    if(_CO_MODE&&c.applicant){ h+='<div style="font-size:13px;font-weight:800;color:#0f2040;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+esc(c.applicant)+'</div>'+(c.name?'<div style="font-size:10px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+esc(c.name)+'</div>':''); }   // ver.20261214.01
+    else h+='<div style="font-size:11px;font-weight:700;color:#0f2040;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+esc(c.name||c.applicant||'(未設定)')+'</div>';
     h+='<div style="font-size:10px;color:#64748b;margin-top:2px;">'+esc(c.company||'')+(c.appType?' / '+esc(c.appType):'')+'</div>';
     h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-top:5px;gap:6px;">';
     h+='<span style="font-size:10px;color:#64748b;">'+u.label+': '+u.date+'</span>';
@@ -6602,8 +6626,13 @@ function buildKanbanCol(label,color,colCases){
     var stBg=ST_BG[c.status]||'#f8fafc',stCol=ST_COL[c.status]||'#64748b';
     var cardBg=unconfirmed[c.id]?'background:#fffbeb;':'';
     h+='<div class="kanban-card" style="'+cardBg+'border-left:3px solid '+color+';">';
+    if(_CO_MODE&&c.applicant){   // ver.20261214.01: 自社支援は申請者名を上に大きく
+      h+='<div class="kanban-card-name" style="font-size:13px;font-weight:800;">'+(unconfirmed[c.id]?'<span class="row-notif-dot"></span>':'')+esc(c.applicant)+'</div>';
+      if(c.name)h+='<div class="kanban-card-sub">'+esc(c.name)+'</div>';
+    }else{
     h+='<div class="kanban-card-name">'+(unconfirmed[c.id]?'<span class="row-notif-dot"></span>':'')+esc(c.name||c.applicant||'（未設定）')+'</div>';
     if(c.applicant&&c.name)h+='<div class="kanban-card-sub">'+esc(c.applicant)+'</div>';
+    }
     h+='<div class="kanban-card-sub">'+esc(c.company||'')+'</div>';
     h+='<div class="kanban-card-meta">';
     // ver.20260518.15: ステータスバッジも集約ラベルで表示（リストと連動）
