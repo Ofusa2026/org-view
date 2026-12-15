@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261215.01: 新規案件依頼の分野（特定技能）を、備考の「【分野：○○】」だけでなく依頼の分野の欄（applicant_field）にも入れて送る。DB（trg_intake_fill_applicant_field）が「建設分野（特定技能１号）」などの正式名に直し、案シスで登録すると案件の分野にそのまま入る。WHATS_NEW なし -->
 <!-- ver.20261214.01: 自社支援のO-Link（所属機関モード）の一覧（案件一覧・受付番号・審査完了・窓口/郵送・今日の動き・お急ぎのまとめ・カンバン・企業詳細の案件リスト）で、「案件名／申請者」を逆にした。申請者名を上に大きく太字、案件名を下に小さく。列の見出しも「申請者 / 案件名」。登録支援機関のO-Linkは今までどおり。 -->
 <!-- ver.20261211.01: 新規案件依頼の「⑤ 請求先」で所属機関を選んだとき、【株式会社JAMだけ】請求書の宛名と送付先メール（TO）を任意にした（請求先の選択は必須のまま。入れたメールは形だけチェック）。_NC_BILL_OPT_ORGS で追加できる。WHATS_NEW なし -->
 <!-- ver.20261210.08: 【西武・プリンスホテルズワールドワイド（企業単独）】事業所と請求先を先に手入力して、「マスタに登録しますか？」から登録できるように（依頼の途中のボタン・送信後の確認）。企業用O-Link（所属機関モード）は新規案件依頼の所属機関名を自動で入れる -->
@@ -897,7 +898,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261214.01</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261215.01</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -14441,6 +14442,7 @@ async function executeSubmit(){
         delivery_method: dm,
         recommend_letter_required: rec,
         other_support_note: otherNote,
+        applicant_field: (p.applicantField || ''),   // ver.20261215.01: 分野を専用の欄にも入れる（DB側で正式な分野名に直して案件の分野に入る）
         to_email: p.toEmail||'',
         cc_email: p.ccEmail||'',
         billing: (p.billing || null),   // ver.20261202.01: 請求先
