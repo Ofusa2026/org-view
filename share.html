@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261215.02: 新規案件依頼で、分野（特定技能）が「建設」のとき、人ごとに「技能の証明（任意）」として「技能実習の職種（＋作業）」か「分野別の合格証（建設の技能試験。特定技能1号/2号で出し分け）」を選ぶプルダウンを出す。intake_requests.skill_eval_type / gijutsu_type / gijutsu_work / skill_exam_1 に入り、案シスで登録すると人材の「技能水準 評価区分／技能実習2号 職種・作業／技能試験名①」に入る（DBトリガー・人材が空のときだけ）。WHATS_NEW あり（全機関・通知） -->
 <!-- ver.20261215.01: 新規案件依頼の分野（特定技能）を、備考の「【分野：○○】」だけでなく依頼の分野の欄（applicant_field）にも入れて送る。DB（trg_intake_fill_applicant_field）が「建設分野（特定技能１号）」などの正式名に直し、案シスで登録すると案件の分野にそのまま入る。WHATS_NEW なし -->
 <!-- ver.20261214.01: 自社支援のO-Link（所属機関モード）の一覧（案件一覧・受付番号・審査完了・窓口/郵送・今日の動き・お急ぎのまとめ・カンバン・企業詳細の案件リスト）で、「案件名／申請者」を逆にした。申請者名を上に大きく太字、案件名を下に小さく。列の見出しも「申請者 / 案件名」。登録支援機関のO-Linkは今までどおり。 -->
 <!-- ver.20261211.01: 新規案件依頼の「⑤ 請求先」で所属機関を選んだとき、【株式会社JAMだけ】請求書の宛名と送付先メール（TO）を任意にした（請求先の選択は必須のまま。入れたメールは形だけチェック）。_NC_BILL_OPT_ORGS で追加できる。WHATS_NEW なし -->
@@ -711,6 +712,16 @@ body.gp-mode .type-badge{font-size:11px;padding:3px 8px;}
 .nc-jinzai-table th{background:#f1f5f9;color:#475569;font-size:10.5px;font-weight:700;padding:7px 6px;text-align:left;border-bottom:1.5px solid #cbd5e1;}
 .nc-jinzai-table td{padding:5px 4px;border-bottom:1px solid #f1f5f9;vertical-align:top;}
 .nc-jinzai-table td .nc-input,.nc-jinzai-table td .nc-select{padding:6px 8px;font-size:11.5px;}
+/* ver.20261215.02: 建設の「技能の証明」を1行に（左：見出し／中：方法／右：職種・作業 か 試験） */
+.nc-gino{display:none;grid-template-columns:170px 230px minmax(0,1fr);align-items:center;gap:8px 10px;margin-top:6px;background:#f0fdfa;border:1px solid #ccfbf1;border-left:3px solid #14b8a6;border-radius:6px;padding:7px 10px;}
+.nc-gino-ttl{font-size:11px;color:#0f766e;font-weight:800;line-height:1.35;}
+.nc-gino-ttl small{display:block;font-size:9.5px;color:#64748b;font-weight:500;}
+.nc-gino-ttl em{font-style:normal;font-size:9.5px;color:#0f766e;background:#ccfbf1;border-radius:8px;padding:0 6px;margin-left:4px;font-weight:700;}
+.nc-gino .nc-select{padding:6px 8px!important;font-size:11.5px;}
+.nc-gino-det{display:flex;gap:8px;min-width:0;}
+.nc-gino-det .nc-select{flex:1;min-width:0;}
+.nc-gino-ph{font-size:10.5px;color:#94a3b8;}
+@media (max-width:700px){ .nc-gino{grid-template-columns:1fr;} }
 .nc-jinzai-table .nc-row-num{width:30px;text-align:center;font-size:11px;color:#94a3b8;font-weight:700;padding-top:11px;}
 .nc-jinzai-table .nc-row-del{width:30px;text-align:center;padding-top:8px;}
 /* ver.20260612.test04: 案件共通情報を1行テーブル（横スクロール）化 */
@@ -898,7 +909,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261215.01</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261215.02</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -1166,7 +1177,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
         <!-- ver.20260701.test66: 希望在留資格が特定技能1号/2号のときのみ表示。分野は案シスに受け皿カラムが無いため備考欄(other_support_note)へ「【分野：○○】」として合成保存する（任意） -->
         <div id="nc_fieldWrap" style="display:none;margin-bottom:10px;background:#eff6ff;border-left:3px solid #3b82f6;border-radius:4px;padding:8px 12px;">
           <label style="font-size:10.5px;color:#1e40af;font-weight:700;display:block;margin-bottom:4px;">分野（特定技能）<span style="color:#dc2626;">*</span></label>
-          <select class="nc-select" id="nc_applicantField" style="background:white;">
+          <select class="nc-select" id="nc_applicantField" style="background:white;" onchange="try{_ncGinoSyncAll()}catch(_){}">
             <option value="">-- 選択 --</option>
             <option value="介護">介護</option>
             <option value="ビルクリーニング">ビルクリーニング</option>
@@ -1970,6 +1981,15 @@ var NOTIF_LABELS={'申請済(番号待)':'申請済（番号待ち）','受付�
 // 新バージョン初見時に右上トーストで通知（localStorage 'share_last_seen_version' で記録）。
 // 軽微な内部変更で通知を出したくない場合は notify: false を指定。履歴モーダルには表示される。
 var WHATS_NEW = [
+  {
+    version: 'ver.20261215.02',
+    date: '2026-12-15',
+    audience: 'all',
+    notify: true,
+    items: [
+      '🏗 依頼の入力画面で、分野が<b>建設</b>のとき、人ごとに<b>「技能実習の職種」</b>か<b>「分野別の合格証」</b>を選べるようにしました（任意）。雇用条件書の作成と国土交通省の申請に使います。'
+    ]
+  },
   {
     version: 'ver.20261210.01',
     date: '2026-12-10',
@@ -6887,6 +6907,7 @@ function _ncSetSel(el, v){   // 選択肢に無い値（前の書き方）も消
   if(!el) return; v=(v==null)?'':String(v);
   if(v && !Array.prototype.some.call(el.options, function(o){ return o.value===v; })){ var o=document.createElement('option'); o.value=v; o.textContent=v; el.appendChild(o); }
   el.value=v;
+  if(el.id==='nc_applicantField'){ try{ _ncGinoSyncAll(); }catch(_){} }   // ver.20261215.02
 }
 async function openIntakeEditModal(gi){
   var g0=_intakeGroupCache[gi]; if(!g0) return;
@@ -6941,6 +6962,7 @@ function _ncPrefillFromGroup(g){
     _ncSetSel(q('.nc-j-hoped'), r.hoped_stay_period||'');
     var dmv=r.delivery_method; _ncSetSel(q('.nc-j-uke'), (dmv==='window'||dmv==='窓口受取')?'窓口受取':((dmv==='email'||dmv==='メール交付')?'メール交付':'郵送交付'));
     if(q('.nc-j-recommend')) q('.nc-j-recommend').checked=(r.recommend_letter_required===true||r.recommend_letter_required==='true');
+    if(r.skill_eval_type || r.gijutsu_type || r.skill_exam_1) _ncGinoSet(tr, r.skill_eval_type, r.gijutsu_type, r.gijutsu_work, r.skill_exam_1);   // ver.20261215.02
   });
   if(!rows.length) addJinzaiRow();
   // 人材紹介手数料（1人あたり）：全員同じ→「全員同じ金額」／人ごとに違う→各行／なし→「なし・未定」
@@ -12194,6 +12216,7 @@ function _openHopedFeeConfirm(payload, onOK){
       + '<div style="font-size:10.5px;color:#64748b;padding-left:24px;">'
       +   '<span style="font-weight:700;color:#334155;">'+esc(j.hopedStayPeriod||'-')+'</span>'
       +   ' / '+esc(j.ukeMethod||'')
+      +   (j.skillEvalType ? ' / '+esc(_ncGinoLabel(j)) : '')   // ver.20261215.02
       + '</div>'
       + '</div>';
   });
@@ -13164,16 +13187,18 @@ function addJinzaiRow(){
   noteTr.innerHTML =
     '<td></td>' +
     '<td colspan="10" style="padding:6px 4px 10px 4px;">' +
-      '<div style="display:flex;align-items:center;gap:8px;background:#fff7ed;border-left:3px solid #fb923c;border-radius:4px;padding:6px 10px;">' +
+      '<div class="nc-j-curnote-box" style="display:none;align-items:center;gap:8px;background:#fff7ed;border-left:3px solid #fb923c;border-radius:4px;padding:6px 10px;">' +   // ver.20261215.02: その他のときだけ表示（行は技能実習の欄と共用）
         '<span style="font-size:10.5px;color:#9a3412;font-weight:700;white-space:nowrap;">現在の在留資格 (詳細)</span>' +
         '<input type="text" class="nc-input nc-j-current-note" placeholder="例：在留資格申請中、留学（語学）、永住者の配偶者等" style="flex:1;padding:5px 8px;font-size:11.5px;">' +
       '</div>' +
+      _ncGinoBoxHtml() +   // ver.20261215.02: 分野が建設のとき、技能実習の職種・作業（任意）
     '</td>';
   document.getElementById('ncJinzaiBody').appendChild(noteTr);
   try{ _ncMobLabelRow(tr); }catch(_){}   // ver.20261125.06: スマホ表示のラベル
   updateJinzaiCount();
   _updateHopedOptions(); // ver.20260830.03: 追加行にも5年オプション制御を反映
   _ncApplyUkeRule();     // ver.20260912.01: 認定なら受取方法をメール交付に固定
+  try{ _ncGinoSyncAll(); }catch(_){}   // ver.20261215.02
 }
 // ver.20260912.01: 申請種別と受取方法の連動。認定＝電子在留資格認定証明書がメールで交付されるため「メール交付」に固定。
 //   認定以外では「メール交付」は選べない（選ばれていたら郵送交付に戻す）。
@@ -13201,18 +13226,118 @@ function _ncApplyUkeRule(){
 }
 
 // ver.20260527.16: 「その他」選択時、メモ展開行を表示/非表示
+// ==== ver.20261215.02: 建設のときの「技能の証明」＝技能実習の職種・作業 か 分野別の合格証（任意・1人ずつ）====
+//   値は案シスの人材「技能実習2号 職種／作業」（persons.gijutsu_type / gijutsu_work）と同じ書き方にそろえる（案シスの GINOJISSHU_* をそのまま写した）
+//   依頼では intake_requests.gijutsu_type / gijutsu_work に入る。建設の業務区分・従事工事業の自動判定に使う
+var _NC_GINO_TYPES=['耕種農業','畜産農業','林業','漁船漁業','養殖業','さく井','建築板金','冷凍空気調和機器施工','建具製作','建築大工','型枠施工','鉄筋施工','とび','石材施エ','タイル張り','かわらぶき','左官','配管','熱絶縁施工','内装仕上げ施工','サッシ施工','防水施工','コンクリート圧送施工','ウェルポイント施工','表装','建設機械施工','築炉','缶詰巻締','食鳥処理加工業','加熱性水産加工　食品製造業','非加熱性水産加工　食品製造業','水産練り製品製造','牛豚食肉処理加工業','ハム・ソーセージ・ベーコン製造','パン製造','そう菜製造業','農産物漬物製造業','医療・福祉施設給食製造','紡績運転','織布運転','染色','ニット製品製造','たて編ニット生地製造','婦人子供服製造','紳士服製造','下着類製造','寝具製作','カーペット製造','帆布製品製造','布はく縫製','座席シート縫製','鋳造','鍛造','ダイカスト','機械加工','金属プレス加工','鉄工','工場板金','めっき','アルミニウム陽極酸化処理','仕上げ','機械検査','機械保全','電子機器組立て','電気機器組立て','プリント配線板製造','アルミニウム圧延・押出製品製造','金属熱処理業','家具製作','印刷','製本','プラスチック成形','強化プラスチック成形','塗装','溶接','工業包装','紙器・段ボール箱製造','陶磁器工業製品製造','自動車整備','ビルクリーニング','介護','クリーニング','リネンサプライ','コンクリート製品製造','宿泊','ＲＰＦ製造職種','鉄道施設保守整備','ゴム製品製造','鉄道車両整備','木材加工','空港グランドハンドリング','ボイラーメンテナンス'];
+var _NC_GINO_WORK={'耕種農業':['施設園芸','畑作・野菜','果樹'],'畜産農業':['養豚','養鶏','酪農','養牛'],'林業':['育林','素材生産'],'漁船漁業':['かつお一本釣り漁業','延縄漁業','いか釣り漁業','まき網漁業','ひき網漁業','刺し網漁業','定置網漁業','かに・えびかご漁業','棒受け網漁業'],'養殖業':['ほたてがい・まがき養殖'],'さく井':['パーカッション式さく井工事','ロータリー式さく井工事'],'建築板金':['ダクト板金','内外装板金'],'冷凍空気調和機器施工':['冷凍空気調和機器施工'],'建具製作':['木製建具手加工','木製建具機械加工'],'建築大工':['大工工事'],'型枠施工':['型枠工事'],'鉄筋施工':['鉄筋組立て'],'とび':['とび'],'石材施エ':['石材施工','石張り'],'タイル張り':['タイル張り'],'かわらぶき':['かわらぶき'],'左官':['左官'],'配管':['建築配管','プラント配管'],'熱絶縁施工':['保温保冷工事'],'内装仕上げ施工':['プラスチック系床仕上げ工事','カーペット系床仕上げ工事','銘木フローリング工事','硬質床仕上げ工事','石張り工事','タイル張り工事','畳工事','ボード仕上げ工事','壁紙張り工事','鋼製下地工事','カーテン工事'],'サッシ施工':['ビル用サッシ施工'],'防水施工':['シーリング防水工事'],'コンクリート圧送施工':['コンクリート圧送工事'],'ウェルポイント施工':['ウェルポイント工事'],'表装':['壁装'],'建設機械施工':['押土・整地','積込み','掘削','締固め'],'築炉':['築炉'],'缶詰巻締':['缶詰巻締'],'食鳥処理加工業':['食鳥処理加工業'],'加熱性水産加工　食品製造業':['節類製造','加熱乾製品製造','調味加工品製造','くん製品製造','容器詰製品製造','かまぼこ製品製造'],'非加熱性水産加工　食品製造業':['塩蔵品製造','乾製品製造','発酵食品製造','調理加工品製造','生食用加工品製造'],'水産練り製品製造':['かまぼこ製品製造'],'牛豚食肉処理加工業':['牛豚部分肉製造'],'ハム・ソーセージ・ベーコン製造':['ハム・ソーセージ・ベーコン製造'],'パン製造':['パン製造'],'そう菜製造業':['そう菜加工'],'農産物漬物製造業':['農産物漬物製造'],'医療・福祉施設給食製造':['医療・福祉施設給食製造'],'紡績運転':['前紡工程','精紡工程','巻糸工程','合撚糸工程'],'織布運転':['準備工程','製織工程','仕上工程'],'染色':['糸染色','織物・ニット染色','染色仕上'],'ニット製品製造':['靴下製造','丸編みニット製造'],'たて編ニット生地製造':['たて編ニット生地製造'],'婦人子供服製造':['婦人子供既製服縫製'],'紳士服製造':['紳士既製服製造'],'下着類製造':['下着類製造'],'寝具製作':['寝具製作'],'カーペット製造':['織じゅうたん製造','タフテッドカーペット製造','ニードルパンチカーペット製造'],'帆布製品製造':['帆布製品製造'],'布はく縫製':['ワイシャツ製造'],'座席シート縫製':['自動車シート縫製'],'鋳造':['鋳鉄鋳物鋳造','非鉄金属鋳物鋳造'],'鍛造':['ハンマ型鍛造','プレス型鍛造'],'ダイカスト':['ホットチャンバダイカスト','コールドチャンバダイカスト'],'機械加工':['普通旋盤','フライス盤','数値制御旋盤','マシニングセンタ'],'金属プレス加工':['金属プレス'],'鉄工':['構造物鉄工','製缶'],'工場板金':['機械板金'],'めっき':['電気めっき','溶融亜鉛めっき'],'アルミニウム陽極酸化処理':['陽極酸化処理'],'仕上げ':['治工具仕上げ','金型仕上げ','機械組立て仕上げ'],'機械検査':['機械検査'],'機械保全':['機械系保全','電気系保全'],'電子機器組立て':['電子機器組立て'],'電気機器組立て':['回転電機組立て','変圧器組立て','配電盤・制御盤組立て','開閉制御器具組立て','回転電機巻線製造'],'プリント配線板製造':['プリント配線板設計','プリント配線板製造'],'アルミニウム圧延・押出製品製造':['アルミニウム圧延製品製造','アルミニウム押出製品製造'],'金属熱処理業':['熱処理'],'家具製作':['家具手加工','家具機械加工'],'印刷':['オフセット印刷','グラビア印刷'],'製本':['製本'],'プラスチック成形':['圧縮成形','射出成形','インフレーション成形','ブロー成形'],'強化プラスチック成形':['手積み積層成形'],'塗装':['建築塗装','金属塗装','鋼橋塗装','噴霧塗装'],'溶接':['手溶接','半自動溶接'],'工業包装':['工業包装'],'紙器・段ボール箱製造':['印刷箱打抜き','印刷箱製箱','貼箱製造','段ボール箱製造'],'陶磁器工業製品製造':['機械ろくろ成形','圧力鋳込み成形','パッド印刷'],'自動車整備':['自動車整備'],'ビルクリーニング':['ビルクリーニング'],'介護':['介護'],'クリーニング':['クリーニング'],'リネンサプライ':['リネンサプライ仕上げ'],'コンクリート製品製造':['コンクリート製品製造'],'宿泊':['接客・衛生管理'],'ＲＰＦ製造職種':['ＲＰＦ製造'],'鉄道施設保守整備':['軌道保守整備','電気設備保守整備'],'ゴム製品製造':['成形加工','仕上・検査'],'鉄道車両整備':['鉄道車両整備'],'木材加工':['製材','木材チップ製造'],'空港グランドハンドリング':['航空機地上支援','航空貨物取扱'],'ボイラーメンテナンス':['ボイラーメンテナンス']};
+var _NC_GINO_KENSETSU=['建築板金','冷凍空気調和機器施工','配管','熱絶縁施工','溶接','型枠施工','鉄筋施工','とび','建築大工','左官','内装仕上げ施工','表装','建設機械施工','コンクリート圧送施工','塗装','鉄工','さく井','建具製作','石材施エ','タイル張り','かわらぶき','サッシ施工','防水施工','ウェルポイント施工','築炉'];
+function _ncGinoTypeOptsHtml(){
+  var e=function(x){ return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); };
+  var lab=function(x){ return x==='石材施エ'?'石材施工':x; };
+  var h='<option value="">-- わかれば選択 --</option><optgroup label="建設につながる職種">';
+  _NC_GINO_KENSETSU.forEach(function(t){ h+='<option value="'+e(t)+'">'+e(lab(t))+'</option>'; });
+  h+='</optgroup><optgroup label="そのほかの職種">';
+  _NC_GINO_TYPES.forEach(function(t){ if(_NC_GINO_KENSETSU.indexOf(t)<0) h+='<option value="'+e(t)+'">'+e(lab(t))+'</option>'; });
+  return h+'</optgroup>';
+}
+var _NC_GINO_EXAMS=['建設分野特定技能１号評価試験（土木）','建設分野特定技能１号評価試験（建築）','建設分野特定技能１号評価試験（ライフライン・設備）','建設分野特定技能２号評価試験（土木）','建設分野特定技能２号評価試験（建築）','建設分野特定技能２号評価試験（ライフライン・設備）'];   // 案シスの SKILL_EXAM_LIST と同じ書き方
+function _ncGinoExamOptsHtml(){
+  var ds=(document.getElementById('nc_desiredStatus')||{}).value||'', g=(ds==='特定技能2号')?'２号':(ds==='特定技能1号'?'１号':'');
+  var h='<option value="">-- 合格した試験 --</option>';
+  _NC_GINO_EXAMS.forEach(function(x){ if(!g || x.indexOf(g)>=0) h+='<option value="'+x+'">'+x.replace('建設分野特定技能','建設 ').replace('評価試験',' 評価試験')+'</option>'; });
+  return h;
+}
+function _ncGinoBoxHtml(){   // ver.20261215.02: 見やすく1行に
+  return '<div class="nc-j-gino-box nc-gino">'
+    + '<div class="nc-gino-ttl">🛠 技能の証明<em>任意</em><small>雇用条件書の作成・国土交通省の申請に使います</small></div>'
+    + '<select class="nc-select nc-j-gproof" onchange="_ncGinoProofChange(this)">'
+    +   '<option value="">-- わかれば選択 --</option>'
+    +   '<option value="技能実習２号を良好に修了">技能実習の職種（2号修了）</option>'
+    +   '<option value="特定技能評価試験">分野別の合格証（技能試験）</option>'
+    + '</select>'
+    + '<div class="nc-gino-det">'
+    +   '<span class="nc-gino-ph">← 技能実習2号を修了した人は「職種」、建設の試験に合格した人は「合格証」</span>'
+    +   '<span class="nc-j-gjs" style="display:none;flex:1;gap:8px;min-width:0;">'
+    +     '<select class="nc-select nc-j-gtype" onchange="_ncGinoTypeChange(this)">'+_ncGinoTypeOptsHtml()+'</select>'
+    +     '<select class="nc-select nc-j-gwork" disabled><option value="">-- 作業 --</option></select>'
+    +   '</span>'
+    +   '<span class="nc-j-gex" style="display:none;flex:1;min-width:0;">'
+    +     '<select class="nc-select nc-j-gexam" style="width:100%;">'+_ncGinoExamOptsHtml()+'</select>'
+    +   '</span>'
+    + '</div>'
+    + '</div>';
+}
+function _ncGinoLabel(j){
+  if(j.skillEvalType==='技能実習２号を良好に修了') return '技能実習' + (j.gijutsuType ? '（' + (j.gijutsuType==='石材施エ'?'石材施工':j.gijutsuType) + (j.gijutsuWork ? '・' + j.gijutsuWork : '') + '）' : '（職種未選択）');
+  if(j.skillEvalType==='特定技能評価試験') return '合格証' + (j.skillExam1 ? '（' + j.skillExam1 + '）' : '（試験未選択）');
+  return '';
+}
+function _ncGinoProofChange(sel){
+  var box=sel.closest('.nc-j-gino-box'); if(!box) return;
+  var js=box.querySelector('.nc-j-gjs'), ex=box.querySelector('.nc-j-gex');
+  if(js) js.style.display=(sel.value==='技能実習２号を良好に修了')?'flex':'none';
+  if(ex) ex.style.display=(sel.value==='特定技能評価試験')?'block':'none';
+  var ph=box.querySelector('.nc-gino-ph'); if(ph) ph.style.display=sel.value?'none':'';
+  try{ _ncDraftSaveSoon(); }catch(_){}
+}
+function _ncGinoOn(){
+  var fw=document.getElementById('nc_fieldWrap'), fs=document.getElementById('nc_applicantField');
+  return !!(fw && fw.style.display!=='none' && fs && fs.value==='建設');
+}
+function _ncGinoTypeChange(sel, keepWork){
+  var box=sel.closest('.nc-j-gino-box'); var w=box && box.querySelector('.nc-j-gwork'); if(!w) return;
+  var cur=(keepWork!=null)?keepWork:w.value, list=_NC_GINO_WORK[sel.value]||[];
+  var e=function(x){ return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); };
+  w.innerHTML='<option value="">-- 作業 --</option>'+list.map(function(x){ return '<option value="'+e(x)+'">'+e(x)+'</option>'; }).join('');
+  w.disabled=!sel.value;
+  if(cur && list.indexOf(cur)>=0) w.value=cur; else if(list.length===1) w.value=list[0];
+  try{ _ncDraftSaveSoon(); }catch(_){}
+}
+function _ncNoteRowSync(noteTr){
+  if(!noteTr) return;
+  var b1=noteTr.querySelector('.nc-j-curnote-box'), b2=noteTr.querySelector('.nc-j-gino-box');
+  var on=(b1 && b1.style.display!=='none') || (b2 && b2.style.display!=='none');
+  noteTr.style.display=on?'':'none';
+}
+function _ncGinoSyncAll(){
+  var on=_ncGinoOn();
+  document.querySelectorAll('#ncJinzaiBody .nc-j-gexam').forEach(function(x){ var v=x.value; x.innerHTML=_ncGinoExamOptsHtml(); if(v) _ncSetSel(x, v); });
+  document.querySelectorAll('#ncJinzaiBody > tr[id$="_noteRow"]').forEach(function(nt){
+    var b=nt.querySelector('.nc-j-gino-box'); if(b) b.style.display=on?'grid':'none';
+    _ncNoteRowSync(nt);
+  });
+}
+function _ncGinoGet(tr){   // p=技能の証明（案シスの「技能水準 評価区分」と同じ値） t/w=職種/作業 x=合格した試験
+  var nt=tr && document.getElementById(tr.id+'_noteRow');
+  var q=function(c){ var e=nt && nt.querySelector(c); return (e&&e.value)||''; };
+  var p=q('.nc-j-gproof');
+  return { p:p, t:(p==='技能実習２号を良好に修了')?q('.nc-j-gtype'):'', w:(p==='技能実習２号を良好に修了' && q('.nc-j-gtype'))?q('.nc-j-gwork'):'', x:(p==='特定技能評価試験')?q('.nc-j-gexam'):'' };
+}
+function _ncGinoSet(tr, p, t, w, x){
+  var nt=tr && document.getElementById(tr.id+'_noteRow'); if(!nt) return;
+  var ps=nt.querySelector('.nc-j-gproof'); if(!ps) return;
+  if(!p) p = t ? '技能実習２号を良好に修了' : (x ? '特定技能評価試験' : '');
+  _ncSetSel(ps, p||''); _ncGinoProofChange(ps);
+  var s=nt.querySelector('.nc-j-gtype');
+  if(s && t){ _ncSetSel(s, t); _ncGinoTypeChange(s, w||''); if(w){ var ws=nt.querySelector('.nc-j-gwork'); if(ws && ws.value!==w){ _ncSetSel(ws, w); ws.disabled=false; } } }
+  var xs=nt.querySelector('.nc-j-gexam'); if(xs && x) _ncSetSel(xs, x);
+}
+
 function _onJinzaiCurrentStatusChange(selEl, noteRowId){
+  // ver.20261215.02: メモ展開行は「その他の詳細」と「技能実習の職種」で共用。どちらかが出ているときだけ行を出す
   var noteTr = document.getElementById(noteRowId);
   if(!noteTr) return;
+  var box = noteTr.querySelector('.nc-j-curnote-box');
+  var inp = noteTr.querySelector('.nc-j-current-note');
   if(selEl.value === 'その他'){
-    noteTr.style.display = '';
-    var inp = noteTr.querySelector('.nc-j-current-note');
+    if(box) box.style.display = 'flex';
     if(inp){ setTimeout(function(){ inp.focus(); }, 50); }
   } else {
-    noteTr.style.display = 'none';
-    var inp2 = noteTr.querySelector('.nc-j-current-note');
-    if(inp2) inp2.value = '';
+    if(box) box.style.display = 'none';
+    if(inp) inp.value = '';
   }
+  _ncNoteRowSync(noteTr);
 }
 
 // ver.20260527.24: 希望在留資格の「その他」選択時、詳細メモ欄を表示/非表示
@@ -13284,6 +13409,7 @@ function _onDesiredStatusChange(){
     }
   }
   _updateHopedOptions(); // ver.20260901.09: 資格変更時に5年オプションの表示/非表示を即反映
+  try{ _ncGinoSyncAll(); }catch(_){}   // ver.20261215.02: 特定技能以外にしたら技能実習の欄も隠す
 }
 
 function removeJinzaiRow(rowId){
@@ -13728,7 +13854,7 @@ function _ncSerialize(){
   _ncDataRows().forEach(function(tr){
     var g=function(c){ var e=tr.querySelector(c); return e?(e.type==='checkbox'?!!e.checked:(e.value||'')):''; };
     var nt=document.querySelector('#'+tr.id+'_noteRow .nc-j-current-note');
-    d.rows.push({name:g('.nc-j-name'),nat:g('.nc-j-nat'),cur:g('.nc-j-current'),curNote:nt?nt.value:'',exp:g('.nc-j-expire'),cp:g('.nc-j-curperiod'),hoped:g('.nc-j-hoped'),uke:g('.nc-j-uke'),rec:g('.nc-j-recommend'),fee:g('.nc-j-fee')});
+    d.rows.push({name:g('.nc-j-name'),nat:g('.nc-j-nat'),cur:g('.nc-j-current'),curNote:nt?nt.value:'',exp:g('.nc-j-expire'),cp:g('.nc-j-curperiod'),hoped:g('.nc-j-hoped'),uke:g('.nc-j-uke'),rec:g('.nc-j-recommend'),fee:g('.nc-j-fee'),gino:_ncGinoGet(tr)});
   });
   return d;
 }
@@ -13782,6 +13908,7 @@ function _ncRestore(d){
     if(r.uke) _ncSetSel(q('.nc-j-uke'), r.uke);
     if(q('.nc-j-recommend')) q('.nc-j-recommend').checked=!!r.rec;
     if(q('.nc-j-fee')) q('.nc-j-fee').value=r.fee||'';
+    if(r.gino && r.gino.p) _ncGinoSet(tr, r.gino.p, r.gino.t, r.gino.w, r.gino.x);   // ver.20261215.02
   });
   window._ncSenddashiNotUsed=!!d.sdNotUsed;
   try{ _ncUpdateSenddashiVisibility(); _ncApplyNotUsedUI(); }catch(_){}
@@ -14169,6 +14296,7 @@ async function _submitNewCaseInner(){
     // ver.20260908.03: 現在の在留期間（1ヶ月刻みの単一プルダウン。値は「1年6ヶ月」形式の文字列）
     var _cpEl = rowEl.querySelector('.nc-j-curperiod');
     var currentStayPeriod = _cpEl ? _cpEl.value : '';
+    var _gino = _ncGinoOn() ? _ncGinoGet(rowEl) : {p:'',t:'',w:'',x:''};   // ver.20261215.02: 建設のときだけ（任意）
     // ver.20260828.02: 希望在留期間
     var _hopedEl = rowEl.querySelector('.nc-j-hoped');
     var hopedStayPeriod = _hopedEl ? _hopedEl.value : '';
@@ -14222,6 +14350,7 @@ async function _submitNewCaseInner(){
       currentStatus: cur, currentStatusNote: curNote,
       hopedStayPeriod: hopedStayPeriod,
       currentStayPeriod: currentStayPeriod,
+      skillEvalType: _gino.p, gijutsuType: _gino.t, gijutsuWork: _gino.w, skillExam1: _gino.x,   // ver.20261215.02: 職種か分野別の合格証
       _iid: (rowEl.dataset && rowEl.dataset.intakeId) || '',   // ver.20261030.03: 編集のとき、元の依頼の行
       dlOverAck: (appType !== '認定' && exp && rowEl.dataset.dlAck === exp) ? (_ncDeadlineOf(exp)||{}).ymd || '' : '',   // ver.20261119.02: 申請期限が過ぎているが依頼する
       introFee: introFee
@@ -14436,6 +14565,10 @@ async function executeSubmit(){
         issuance_fee_payer: p.issuanceFeePayer || '',                        // ver.20261105.01: 発行手数料の負担先
         issuance_fee_payer_note: p.issuanceFeePayerNote || '',
         current_stay_period: j.currentStayPeriod || '',
+        gijutsu_type: j.gijutsuType || '',   // ver.20261215.02: 技能実習の職種（建設のとき・任意）→ 案シスの人材「技能実習2号 職種」
+        gijutsu_work: j.gijutsuWork || '',
+        skill_eval_type: j.skillEvalType || '',   // ver.20261215.02: 技能の証明（技能実習２号を良好に修了／特定技能評価試験）→ 案シスの「技能水準 評価区分」
+        skill_exam_1: j.skillExam1 || '',         // ver.20261215.02: 分野別の合格証 → 案シスの「技能試験名①」
         support_staff: '別紙参照',
         support_fee: feeStr,
         intro_fee: (j.introFee != null ? j.introFee : (p.referralFee || '')) || '',   // ver.20261019.test04: 人ごとの金額 / ver.20261019.test03: 人材紹介手数料（1人あたり）を申請人ごとに保存（1-16号に自動で入る）
@@ -14544,6 +14677,7 @@ function _buildLineReportText(p){
     lines.push('　 在留期限：' + (j.expire || '（　　）'));
     // ver.20260915.01: 希望在留期間を依頼テキストにも反映（フォームで必須なのに未出力だった不具合を修正）
     lines.push('　 希望在留期間：' + (j.hopedStayPeriod || '（　　）'));
+    if(j.skillEvalType) lines.push('　 技能の証明：' + _ncGinoLabel(j));   // ver.20261215.02
   });
   // アイデムの案件のみ ■雇用条件（空欄プレースホルダー）を依頼テキストに表示（6/16に勤務地とともに削除されたものをアイデム限定で復活）
   if(_isAidemViewer()){
