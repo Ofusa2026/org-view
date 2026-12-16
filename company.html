@@ -8,6 +8,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <title>所属機関マイページ | 大房行政書士法人</title>
+<!-- ver.20261216.01: 人材詳細の「発行書類」に、新しい在留カード（表・裏）と指定書を追加（窓口で本人が受け取ったあとLINEで届いた写真を、案シスが人材フォルダに保存したもの。データは company_view_extra の cards）。裏に記載がないときは「裏：記載なし」。保存から7日間は 🆕。人材一覧のPDF欄にも出す。 -->
 <!-- ver.20261203.01: 案シスの「国✓」（国交省の許可後にご案内）の入管書類を「提出済」と表示していたのを修正。「⏸ 許可後にご案内」として提出済・未提出には数えず、一覧にも出さず件数だけお知らせ。入管書類がクローズ中（建設×特活で国交省がまだ補正段階前）は書類の一覧そのものを出さない（これまでグレーで一覧が見えていた）。 -->
 <!-- ver.20261119.02: 建設の進捗カードに「📜 国交省の受入計画が認定されました（認定日）」を追加。郵送で届いた認定証のスキャンが会社フォルダ（直下・0.参照など）に入ると「認定証を見る」、まだなら「📮 郵送待ち」。認定証は kokko-nintei-scan が自動で拾う（kokko_nintei_cert）。 -->
 <!-- ver.20261119.01: オープンケア協同組合への「パスワードを共有する」は、その企業に関係するパートナー企業（例：グローバルパートナーズ）にも共有されることを、パートナー名を入れて、共有欄・確認・最初の同意文に明記（共有の承認はパートナーにも引き継ぐ：DB _share_org_id）。 -->
@@ -1162,6 +1163,7 @@ function _rowPdfIcons(c){
   var cust=_lastPdfUrl(p.custody_receipt_pdf_urls); if(cust) items.push(['📋','預かり証',cust,'#7c3aed']);
   var rcpt=receiptByCase[c.id]; if(rcpt) items.push(['📄','受付番号',rcpt,'#dc2626']);
   var shin=shinsaByCase[c.id]; if(shin) items.push(['✅','審査完了',shin,'#16a34a']);
+  var cd=(_extraByCase[c.id]||{}).cards; if(cd&&cd.front) items.push(['🪪',(_cardNew(cd)?'🆕':'')+'在留カード',cd.front,'#0f766e']);
   if(!items.length) return '<span style="color:#cbd5e1;">—</span>';
   return '<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start;">'+items.map(function(it){
     return '<a href="'+esc(safeUrl(it[2]))+'" target="_blank" rel="noopener" title="'+it[1]+'PDFを開く" onclick="event.stopPropagation();" style="display:inline-block;background:'+it[3]+';color:#fff;font-size:10px;font-weight:700;padding:4px 8px;border-radius:5px;text-decoration:none;white-space:nowrap;">'+it[0]+' '+it[1]+'</a>';
@@ -3274,6 +3276,7 @@ function renderDetail(c,p){
     +_pdfChip('受付番号',receiptByCase[c.id]||'','#dc2626','📄')
     +_pdfChip('審査完了',shinsaByCase[c.id]||'','#16a34a','✅')
     +'</div>';
+  try{ h+=_cardHtml(c); }catch(eCd){}
   h+='<div style="font-size:11px;color:#94a3b8;margin-top:8px;">色の付いたボタンは押すと開けます。グレーのものはまだ発行されていません。</div>';
   panes.push({t:'発行書類',h:h});
   // 提出書類（御社）
@@ -3292,6 +3295,19 @@ function renderDetail(c,p){
   return hdr+tabs+bodies;
 }
 var _dtActive=0;
+/* ver.20261216.01: 窓口で受け取った新しい在留カード（表・裏）と指定書（LINEで届いた写真を人材フォルダに保存したもの） */
+function _cardNew(cd){ var t=Date.parse(cd&&cd.at||''); return !!t && (Date.now()-t)<7*86400000; }
+function _cardHtml(c){
+  var cd=(_extraByCase[c.id]||{}).cards; if(!cd||!(cd.front||cd.back||cd.shitei)) return '';
+  var h='<div class="dt-sec">🪪 新しい在留カード'+(_cardNew(cd)?' <span style="background:#dc2626;color:#fff;border-radius:8px;padding:1px 6px;font-size:10px;">NEW</span>':'')+'</div>';
+  h+='<div class="pdf-row">'
+    +_pdfChip('在留カード（表）',cd.front||'','#0f766e','🪪')
+    +(cd.back?_pdfChip('在留カード（裏）',cd.back,'#0f766e','🔄'):(cd.front&&cd.shitei?'<span class="pdf-chip pdf-chip-none">🔄 裏：記載なし</span>':_pdfChip('在留カード（裏）','','#0f766e','🔄')))
+    +_pdfChip('指定書',cd.shitei||'','#0f766e','📄')
+    +'</div>';
+  if(cd.pickup_date) h+='<div style="font-size:11px;color:#64748b;margin-top:4px;">窓口での受取日：'+esc(_lpMd(cd.received_date||cd.pickup_date))+'</div>';
+  return h;
+}
 /* ver.20261113.01: 在留カードの郵送（レターパック）の段階と返りの追跡番号 */
 function _lpMd(v){ if(!v) return ''; var m=String(v).match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/); return m?(parseInt(m[2],10)+'/'+parseInt(m[3],10)):''; }
 function _lpHtml(c){
@@ -3344,7 +3360,7 @@ init();
 // ver.20261110.01: O-Linkの利用ログ（画面ごとの滞在時間・フォームのどこまで進んだか）を olink_events に送る。画面の表示・動作は一切変えない。
 // 数えるのは「画面が見えていて、90秒以内に操作がある時間」だけ。デモ表示・token無しは記録しない。
 (function(){
-  var PAGE='company', VER='ver.20261203.01';
+  var PAGE='company', VER='ver.20261216.01';
   try{
     var TOKEN=new URLSearchParams(location.search).get('token')||'';
     if(!TOKEN || TOKEN==='demo' || /[?&]demo=1\b/.test(location.search)) return;
