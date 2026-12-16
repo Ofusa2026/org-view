@@ -8,6 +8,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <title>所属機関マイページ | 大房行政書士法人</title>
+<!-- ver.20261216.02: 新しい在留カード・指定書を「⬇ まとめてダウンロード」／1件ずつダウンロードできるようにした（Driveの直接ダウンロードURL） -->
 <!-- ver.20261216.01: 人材詳細の「発行書類」に、新しい在留カード（表・裏）と指定書を追加（窓口で本人が受け取ったあとLINEで届いた写真を、案シスが人材フォルダに保存したもの。データは company_view_extra の cards）。裏に記載がないときは「裏：記載なし」。保存から7日間は 🆕。人材一覧のPDF欄にも出す。 -->
 <!-- ver.20261203.01: 案シスの「国✓」（国交省の許可後にご案内）の入管書類を「提出済」と表示していたのを修正。「⏸ 許可後にご案内」として提出済・未提出には数えず、一覧にも出さず件数だけお知らせ。入管書類がクローズ中（建設×特活で国交省がまだ補正段階前）は書類の一覧そのものを出さない（これまでグレーで一覧が見えていた）。 -->
 <!-- ver.20261119.02: 建設の進捗カードに「📜 国交省の受入計画が認定されました（認定日）」を追加。郵送で届いた認定証のスキャンが会社フォルダ（直下・0.参照など）に入ると「認定証を見る」、まだなら「📮 郵送待ち」。認定証は kokko-nintei-scan が自動で拾う（kokko_nintei_cert）。 -->
@@ -445,7 +446,7 @@ tr:hover td{background:#fcfcfd;}
   <span class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></span>
   <span class="header-logo">大房行政書士法人</span>
   <span class="header-title">所属機関マイページ</span>
-  <span class="header-ver">ver.20261216.01</span>
+  <span class="header-ver">ver.20261216.02</span>
   <button type="button" onclick="_coTour()" style="margin-left:auto;margin-right:10px;padding:6px 12px;background:#fde047;color:#422006;border:none;border-radius:999px;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:inherit;">このページの見方</button>
   <div class="header-org" id="headerOrg">読み込み中...</div>
 </div>
@@ -3306,7 +3307,21 @@ function _cardHtml(c){
     +_pdfChip('指定書',cd.shitei||'','#0f766e','📄')
     +'</div>';
   if(cd.pickup_date) h+='<div style="font-size:11px;color:#64748b;margin-top:4px;">窓口での受取日：'+esc(_lpMd(cd.received_date||cd.pickup_date))+'</div>';
+  // ver.20261216.02: 在留カード・指定書の写真をダウンロード（1件ずつ／まとめて）
+  var dl=[['表',cd.front],['裏',cd.back],['指定書',cd.shitei]].filter(function(x){ return _cardDlUrl(x[1]); });
+  if(dl.length){
+    h+='<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;">'
+      +'<button type="button" onclick="_cardDlAll('+_ja(c.id)+')" style="background:#0f766e;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;">⬇ まとめてダウンロード（'+dl.length+'点）</button>'
+      +dl.map(function(x){ return '<a href="'+esc(_cardDlUrl(x[1]))+'" rel="noopener" style="font-size:12px;color:#0f766e;font-weight:700;text-decoration:underline;">⬇ '+x[0]+'</a>'; }).join('')
+      +'</div>';
+  }
   return h;
+}
+function _cardDlUrl(u){ var m=String(u||'').match(/\/d\/([-\w]{20,})/)||String(u||'').match(/[?&]id=([-\w]{20,})/); return m?('https://drive.google.com/uc?export=download&id='+m[1]):''; }
+function _cardDlAll(caseId){
+  var cd=(_extraByCase[caseId]||{}).cards||{};
+  var us=[cd.front,cd.back,cd.shitei].map(_cardDlUrl).filter(Boolean);
+  us.forEach(function(u,i){ setTimeout(function(){ var f=document.createElement('iframe'); f.style.display='none'; f.src=u; document.body.appendChild(f); setTimeout(function(){ try{ f.remove(); }catch(e){} },60000); }, i*1200); });
 }
 /* ver.20261113.01: 在留カードの郵送（レターパック）の段階と返りの追跡番号 */
 function _lpMd(v){ if(!v) return ''; var m=String(v).match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/); return m?(parseInt(m[2],10)+'/'+parseInt(m[3],10)):''; }
@@ -3360,7 +3375,7 @@ init();
 // ver.20261110.01: O-Linkの利用ログ（画面ごとの滞在時間・フォームのどこまで進んだか）を olink_events に送る。画面の表示・動作は一切変えない。
 // 数えるのは「画面が見えていて、90秒以内に操作がある時間」だけ。デモ表示・token無しは記録しない。
 (function(){
-  var PAGE='company', VER='ver.20261216.01';
+  var PAGE='company', VER='ver.20261216.02';
   try{
     var TOKEN=new URLSearchParams(location.search).get('token')||'';
     if(!TOKEN || TOKEN==='demo' || /[?&]demo=1\b/.test(location.search)) return;
