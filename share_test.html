@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261216.test02: LINE用の依頼文（送信直後・「送信した依頼」の📋LINEテキストの両方）で、送り出し機関があれば■人材紹介手数料のすぐ下に「■送り出し機関」（名称（国）・手数料（負担先））を出す。省略・未入力のときは出さない。WHATS_NEW 全機関・通知なし -->
 <!-- ver.20261216.test01: 「送信した依頼」一覧の「📋 LINEテキスト」で、■人材紹介手数料がいつも（　　）になっていたのを直した（O-Linkで入れた紹介手数料が依頼文に出なかった。アジアンエージェンシーなどで発生）。依頼の記録の intro_fee から、全員同じなら「1人あたり ¥…」、人ごとに違えば氏名ごとに出す。あわせて■発行手数料の負担先も送信時と同じく出す。WHATS_NEW 全機関・通知なし -->
 <!-- ver.20261215.test02: 新規案件依頼で、分野（特定技能）が「建設」のとき、人ごとに「技能の証明（任意）」として「技能実習の職種（＋作業）」か「分野別の合格証（建設の技能試験。特定技能1号/2号で出し分け）」を選ぶプルダウンを出す。intake_requests.skill_eval_type / gijutsu_type / gijutsu_work / skill_exam_1 に入り、案シスで登録すると人材の「技能水準 評価区分／技能実習2号 職種・作業／技能試験名①」に入る（DBトリガー・人材が空のときだけ）。WHATS_NEW あり（全機関・通知） -->
 <!-- ver.20261215.test01: 新規案件依頼の分野（特定技能）を、備考の「【分野：○○】」だけでなく依頼の分野の欄（applicant_field）にも入れて送る。DB（trg_intake_fill_applicant_field）が「建設分野（特定技能１号）」などの正式名に直し、案シスで登録すると案件の分野にそのまま入る。WHATS_NEW なし -->
@@ -1787,6 +1788,15 @@ var NOTIF_LABELS={'申請済(番号待)':'申請済（番号待ち）','受付�
 // 新バージョン初見時に右上トーストで通知（localStorage 'share_last_seen_version' で記録）。
 // 軽微な内部変更で通知を出したくない場合は notify: false を指定。履歴モーダルには表示される。
 var WHATS_NEW = [
+  {
+    version: 'ver.20261216.test02',
+    date: '2026-12-16',
+    audience: 'all',
+    notify: false,
+    items: [
+      '📋 LINE用の依頼文に、<b>送り出し機関</b>（名称・国・手数料・負担先）が入るようにしました。人材紹介手数料のすぐ下に出ます。送り出し機関を省略したときは出ません。'
+    ]
+  },
   {
     version: 'ver.20261216.test01',
     date: '2026-12-16',
@@ -6507,6 +6517,8 @@ function _intakeGroupToPayload(g){
     feeMode:_feeMode,
     issuanceFeePayer:_iss.issuance_fee_payer||'',
     issuanceFeePayerNote:_iss.issuance_fee_payer_note||'',
+    senddashiOrg:_iss.senddashi_org||null,       // ver.20261216.test02
+    senddashiPayment:_iss.senddashi_payment||null,
     applicantField:field,
     remarks:note,
     jinzaiList:rows.map(function(r){
@@ -13880,6 +13892,17 @@ async function executeSubmit(){
 }
 
 // ===== ver.20260531.01: 依頼内容テンプレート形式に変更 =====
+function _ncSenddashiLines(p){   // ver.20261216.test02
+  var o=(p&&p.senddashiOrg)||null, pay=(p&&p.senddashiPayment)||null, out=[];
+  if(!o || o.not_used) return out;
+  var nm=String(o.name||'').trim(), co=String(o.country||'').trim();
+  if(nm||co) out.push('名称：'+(nm||'（　　）')+(co?'（'+co+'）':''));
+  if(pay && !pay.not_used){
+    var a=String(pay.amount==null?'':pay.amount).replace(/[^0-9]/g,''), py=String(pay.payer||'').trim();
+    if(a!=='' || py) out.push('手数料：'+(a!==''?('¥'+Number(a).toLocaleString()):'（　　）')+(py?'（負担：'+py+'）':''));
+  }
+  return out;
+}
 function _buildLineReportText(p){
   var lines = [];
   var n = (p.jinzaiList && p.jinzaiList.length) || 0;
@@ -13921,6 +13944,8 @@ function _buildLineReportText(p){
   var _ft = _ncFeeText(p);
   if(_ft.length && _ft[0] !== '（未入力）'){ _ft.forEach(function(x){ lines.push('　' + x); }); }
   else { lines.push('　（　　）'); }
+  // ver.20261216.test02: 送り出し機関があれば、人材紹介手数料のすぐ下に（名称・国・手数料・負担先）
+  var _sdl=_ncSenddashiLines(p); if(_sdl.length){ lines.push('■送り出し機関'); _sdl.forEach(function(x){ lines.push('　'+x); }); }
   if(p.billing){ lines.push('■請求先'); lines.push('　' + _ncBillText(p.billing)); }   // ver.20261202.test01
   if(p.issuanceFeePayer){ lines.push('■発行手数料の負担先'); lines.push('　' + _ncIssPayerText(p)); }  // ver.20261105.01
   lines.push('■支援費');
