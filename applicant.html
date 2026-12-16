@@ -288,7 +288,7 @@ details.doc-help-d[open]>summary::after{content:' ▲';}
   <span class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;flex:none;white-space:nowrap;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></span>
   <span class="header-logo">大房行政書士法人</span>
   <span class="header-title" id="hdrTitle">申請人マイページ</span>
-  <span class="header-ver">ver.20261209.02</span>
+  <span class="header-ver">ver.20261216.01</span>
   <div class="header-right">
     <button type="button" id="apTourBtn" onclick="_apTour()" style="padding:5px 11px;background:#fde047;color:#422006;border:none;border-radius:999px;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:inherit;">？</button>
     <div id="langSwitch" class="lang-switch"></div>
@@ -313,8 +313,8 @@ details.doc-help-d[open]>summary::after{content:' ▲';}
     <div class="ol-login-brand" style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:14px;"><svg width="46" height="46" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#0f2040" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#0f2040" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#0f2040" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><div style="font-size:21px;font-weight:800;letter-spacing:.3px;color:#0f2040;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</div></div>
     <div class="pass-title" id="passTitle">パスワードを入力してください</div>
     <div class="pass-org" id="passOrgName"></div>
-    <input class="pass-input pin-input" id="passInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="••••" autocomplete="off" oninput="this.value=this.value.replace(/\D/g,'')" onkeydown="if(event.key==='Enter')passSubmit()">
-    <input class="pass-input pin-input hide" id="passInput2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="もう一度（確認）" autocomplete="off" oninput="this.value=this.value.replace(/\D/g,'')" onkeydown="if(event.key==='Enter')passSubmit()">
+    <input class="pass-input pin-input" id="passInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="••••••" autocomplete="off" oninput="this.value=this.value.replace(/\D/g,'')" onkeydown="if(event.key==='Enter')passSubmit()">
+    <input class="pass-input pin-input hide" id="passInput2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="もう一度（確認）" autocomplete="off" oninput="this.value=this.value.replace(/\D/g,'')" onkeydown="if(event.key==='Enter')passSubmit()">
     <button class="pass-btn" id="passBtn" onclick="passSubmit()">ログイン</button>
     <div class="pass-err" id="passErr"></div>
   </div>
@@ -417,13 +417,14 @@ var TR={
  tab_office:{ja:'事務所情報等',en:'Our Office',vi:'Văn phòng',id:'Kantor',zh:'事务所信息',km:'ការិយាល័យ',my:'ရုံးခန်း',th:'สำนักงาน'},
  tab_flow:{ja:'申請の流れ',en:'Process',vi:'Quy trình',id:'Alur',zh:'申请流程',km:'ដំណើរការ',my:'လုပ်ငန်းစဉ်',th:'ขั้นตอน'},
  /* パスワード */
- pass_title_enter:{ja:'パスワード（4桁）を入力してください',en:'Enter your 4-digit password',vi:'Nhập mật khẩu 4 chữ số',id:'Masukkan kata sandi 4 digit',zh:'请输入4位密码',km:'សូមបញ្ចូលលេខសម្ងាត់ ៤ ខ្ទង់',my:'၄ လုံးပါ စကားဝှက်ထည့်ပါ',th:'กรุณากรอกรหัสผ่าน 4 หลัก'},
+ pass_title_enter:{ja:'パスワード（数字）を入力してください',en:'Enter your password (numbers)',vi:'Nhập mật khẩu (chữ số)',id:'Masukkan kata sandi (angka)',zh:'请输入密码（数字）',km:'សូមបញ្ចូលលេខសម្ងាត់ (លេខ)',my:'စကားဝှက် (ဂဏန်း) ထည့်ပါ',th:'กรุณากรอกรหัสผ่าน (ตัวเลข)'},
  pass_title_setup:{ja:'パスワードを設定してください',en:'Set your password',vi:'Đặt mật khẩu',id:'Atur kata sandi',zh:'请设置密码',km:'សូមកំណត់លេខសម្ងាត់',my:'စကားဝှက်သတ်မှတ်ပါ',th:'ตั้งรหัสผ่านของคุณ'},
- pass_setup_note:{ja:'初回のみ：4桁の数字を決めてください',en:'First time only: choose a 4-digit number',vi:'Chỉ lần đầu: chọn số 4 chữ số',id:'Hanya pertama kali: pilih 4 digit angka',zh:'仅首次：请决定4位数字',km:'លើកដំបូងតែប៉ុណ្ណោះ៖ ជ្រើសរើសលេខ ៤ ខ្ទង់',my:'ပထမဆုံးအကြိမ်သာ၊ ၄ လုံးဂဏန်းရွေးပါ',th:'ครั้งแรกเท่านั้น: เลือกตัวเลข 4 หลัก'},
+ pass_setup_note:{ja:'初回のみ：6〜12桁の数字を決めてください',en:'First time only: choose a 6–12 digit number',vi:'Chỉ lần đầu: chọn số gồm 6–12 chữ số',id:'Hanya pertama kali: pilih angka 6–12 digit',zh:'仅首次：请设置6～12位数字',km:'លើកដំបូងតែប៉ុណ្ណោះ៖ ជ្រើសរើសលេខ ៦–១២ ខ្ទង់',my:'ပထမဆုံးအကြိမ်သာ၊ ၆–၁၂ လုံး ဂဏန်းရွေးပါ',th:'ครั้งแรกเท่านั้น: เลือกตัวเลข 6–12 หลัก'},
  pass_input2_ph:{ja:'もう一度（確認）',en:'Repeat (confirm)',vi:'Nhập lại (xác nhận)',id:'Ulangi (konfirmasi)',zh:'再次输入（确认）',km:'បញ្ចូលម្ដងទៀត (បញ្ជាក់)',my:'ထပ်ထည့်ပါ (အတည်ပြု)',th:'กรอกอีกครั้ง (ยืนยัน)'},
  pass_btn_login:{ja:'ログイン',en:'Log in',vi:'Đăng nhập',id:'Masuk',zh:'登录',km:'ចូល',my:'ဝင်ရန်',th:'เข้าสู่ระบบ'},
  pass_btn_set:{ja:'設定する',en:'Set',vi:'Đặt',id:'Atur',zh:'设置',km:'កំណត់',my:'သတ်မှတ်',th:'ตั้งค่า'},
- pass_err_4digit:{ja:'4桁の数字を入力してください',en:'Please enter 4 digits',vi:'Vui lòng nhập 4 chữ số',id:'Masukkan 4 digit angka',zh:'请输入4位数字',km:'សូមបញ្ចូលលេខ ៤ ខ្ទង់',my:'၄ လုံးဂဏန်းထည့်ပါ',th:'กรุณากรอกตัวเลข 4 หลัก'},
+ pass_err_4digit:{ja:'パスワード（数字）を入力してください',en:'Please enter your password (numbers)',vi:'Vui lòng nhập mật khẩu (chữ số)',id:'Masukkan kata sandi (angka)',zh:'请输入密码（数字）',km:'សូមបញ្ចូលលេខសម្ងាត់ (លេខ)',my:'စကားဝှက် (ဂဏန်း) ထည့်ပါ',th:'กรุณากรอกรหัสผ่าน (ตัวเลข)'},
+ pass_err_6digit:{ja:'6〜12桁の数字を入力してください',en:'Please enter 6–12 digits',vi:'Vui lòng nhập 6–12 chữ số',id:'Masukkan 6–12 digit angka',zh:'请输入6～12位数字',km:'សូមបញ្ចូលលេខ ៦–១២ ខ្ទង់',my:'၆–၁၂ လုံး ဂဏန်းထည့်ပါ',th:'กรุณากรอกตัวเลข 6–12 หลัก'},
  pass_err_mismatch:{ja:'確認用と一致しません',en:'Does not match confirmation',vi:'Không khớp với xác nhận',id:'Tidak cocok dengan konfirmasi',zh:'与确认输入不一致',km:'មិនត្រូវគ្នានឹងការបញ្ជាក់ទេ',my:'အတည်ပြုချက်နှင့်မကိုက်ညီပါ',th:'ไม่ตรงกับการยืนยัน'},
  pass_setting:{ja:'設定中...',en:'Setting...',vi:'Đang đặt...',id:'Mengatur...',zh:'设置中...',km:'កំពុងកំណត់...',my:'သတ်မှတ်နေသည်...',th:'กำลังตั้งค่า...'},
  pass_set_fail:{ja:'設定に失敗しました。通信環境をご確認ください',en:'Setup failed. Please check your connection',vi:'Đặt thất bại. Vui lòng kiểm tra kết nối',id:'Pengaturan gagal. Periksa koneksi Anda',zh:'设置失败。请检查网络环境',km:'ការកំណត់បរាជ័យ។ សូមពិនិត្យការតភ្ជាប់',my:'သတ်မှတ်မှုမအောင်မြင်ပါ။ ချိတ်ဆက်မှုစစ်ဆေးပါ',th:'ตั้งค่าล้มเหลว กรุณาตรวจสอบการเชื่อมต่อ'},
@@ -851,7 +852,9 @@ function savePin(token,pin){
 async function passSubmit(){
   var v=(document.getElementById('passInput').value||'').replace(/\D/g,'');
   var err=document.getElementById('passErr');
-  if(!/^\d{4}$/.test(v)){ err.textContent=tp('pass_err_4digit'); return; }
+  // ver.20261216.01: 新しく決めるPINは6〜12桁、ログインは今の4桁も通す（セキュリティ診断 高-2）
+  if(_passMode==='setup'){ if(!/^\d{6,12}$/.test(v)){ err.textContent=tp('pass_err_6digit'); return; } }
+  else if(!/^\d{4,12}$/.test(v)){ err.textContent=tp('pass_err_4digit'); return; }
   if(_passMode==='setup'){
     var v2=(document.getElementById('passInput2').value||'').replace(/\D/g,'');
     if(v!==v2){ err.textContent=tp('pass_err_mismatch'); return; }

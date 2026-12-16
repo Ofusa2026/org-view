@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261216.01: onclick などの属性に渡す値を _ja()（JSON の文字列にしてから属性用に変換）に統一。esc() の &#39; が属性の中で ' に戻り、値から抜け出せた問題の対策（セキュリティ診断 高-3）。WHATS_NEW なし（ユーザー確認済み） -->
 <!-- ver.20261215.02: 新規案件依頼で、分野（特定技能）が「建設」のとき、人ごとに「技能の証明（任意）」として「技能実習の職種（＋作業）」か「分野別の合格証（建設の技能試験。特定技能1号/2号で出し分け）」を選ぶプルダウンを出す。intake_requests.skill_eval_type / gijutsu_type / gijutsu_work / skill_exam_1 に入り、案シスで登録すると人材の「技能水準 評価区分／技能実習2号 職種・作業／技能試験名①」に入る（DBトリガー・人材が空のときだけ）。WHATS_NEW あり（全機関・通知） -->
 <!-- ver.20261215.01: 新規案件依頼の分野（特定技能）を、備考の「【分野：○○】」だけでなく依頼の分野の欄（applicant_field）にも入れて送る。DB（trg_intake_fill_applicant_field）が「建設分野（特定技能１号）」などの正式名に直し、案シスで登録すると案件の分野にそのまま入る。WHATS_NEW なし -->
 <!-- ver.20261214.01: 自社支援のO-Link（所属機関モード）の一覧（案件一覧・受付番号・審査完了・窓口/郵送・今日の動き・お急ぎのまとめ・カンバン・企業詳細の案件リスト）で、「案件名／申請者」を逆にした。申請者名を上に大きく太字、案件名を下に小さく。列の見出しも「申請者 / 案件名」。登録支援機関のO-Linkは今までどおり。 -->
@@ -909,7 +910,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261215.02</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261216.01</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -1560,9 +1561,9 @@ function _coRenderSelfSupport(){
   var G=function(p){ return ss?_coSSGet(ss,p):undefined; };
   var lab='font-size:10.5px;font-weight:700;color:#64748b;display:block;margin-bottom:2px;';
   var inS='width:100%;font-size:12.5px;padding:6px 8px;border:1.5px solid #e2e8f0;border-radius:6px;outline:none;box-sizing:border-box;background:'+(ed?'#fff':'#f8fafc')+';color:#1e293b;';
-  var inp=function(p,label,ph,wide){ var v=G(p); return '<div style="'+(wide?'grid-column:1/-1;':'')+'"><label style="'+lab+'">'+label+'</label><input type="text" value="'+E(v)+'" placeholder="'+E(ed?(ph||''):'（未入力）')+'"'+DIS+' onchange="_coSSSet(\''+J(p)+'\',this.value)" style="'+inS+'"></div>'; };
-  var cb=function(p,label){ return '<label style="display:inline-flex;align-items:center;gap:4px;font-size:12.5px;margin-right:12px;'+(ed?'cursor:pointer;':'')+'"><input type="checkbox"'+(G(p)?' checked':'')+DIS+' onchange="_coSSSet(\''+J(p)+'\',this.checked)">'+label+'</label>'; };
-  var rad=function(p,opts){ var cur=String(G(p)==null?'':G(p)), nm='_coSSr_'+p.replace(/\W/g,'_'); return opts.map(function(o){ return '<label style="display:inline-flex;align-items:center;gap:4px;font-size:12.5px;margin-right:14px;'+(ed?'cursor:pointer;':'')+'"><input type="radio" name="'+nm+'"'+(cur===o[0]?' checked':'')+DIS+' onchange="_coSSSet(\''+J(p)+'\',\''+J(o[0])+'\',true)">'+o[1]+'</label>'; }).join('')+(!ed&&!cur?'<span style="font-size:11.5px;color:#94a3b8;">（未選択）</span>':''); };
+  var inp=function(p,label,ph,wide){ var v=G(p); return '<div style="'+(wide?'grid-column:1/-1;':'')+'"><label style="'+lab+'">'+label+'</label><input type="text" value="'+E(v)+'" placeholder="'+E(ed?(ph||''):'（未入力）')+'"'+DIS+' onchange="_coSSSet('+_ja(p)+',this.value)" style="'+inS+'"></div>'; };
+  var cb=function(p,label){ return '<label style="display:inline-flex;align-items:center;gap:4px;font-size:12.5px;margin-right:12px;'+(ed?'cursor:pointer;':'')+'"><input type="checkbox"'+(G(p)?' checked':'')+DIS+' onchange="_coSSSet('+_ja(p)+',this.checked)">'+label+'</label>'; };
+  var rad=function(p,opts){ var cur=String(G(p)==null?'':G(p)), nm='_coSSr_'+p.replace(/\W/g,'_'); return opts.map(function(o){ return '<label style="display:inline-flex;align-items:center;gap:4px;font-size:12.5px;margin-right:14px;'+(ed?'cursor:pointer;':'')+'"><input type="radio" name="'+nm+'"'+(cur===o[0]?' checked':'')+DIS+' onchange="_coSSSet('+_ja(p)+','+_ja(o[0])+',true)">'+o[1]+'</label>'; }).join('')+(!ed&&!cur?'<span style="font-size:11.5px;color:#94a3b8;">（未選択）</span>':''); };
   var sec=function(title,body){ return '<div style="background:#fff;border:1.5px solid #e2e8f0;border-radius:10px;margin-bottom:10px;overflow:hidden;"><div style="padding:10px 14px;background:#f8fafc;font-size:13.5px;font-weight:800;color:#1e293b;border-bottom:1px solid #e2e8f0;">'+title+'</div><div style="padding:10px 14px;">'+body+'</div></div>'; };
   var grid=function(inner,cols){ return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-bottom:8px;">'+inner+'</div>'; };
   var sub=function(t){ return '<div style="font-size:11.5px;font-weight:800;color:#475569;margin:10px 0 6px;">'+t+'</div>'; };
@@ -1571,12 +1572,12 @@ function _coRenderSelfSupport(){
     var t='<div style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;font-size:12px;"><thead><tr>'+cols.map(function(c){ return '<th style="text-align:left;font-size:10.5px;color:#64748b;padding:4px;white-space:nowrap;">'+c[1]+'</th>'; }).join('')+(ed?'<th></th>':'')+'</tr></thead><tbody>';
     rows.forEach(function(r,i){
       t+='<tr>'+cols.map(function(c){ var p=path+'.'+i+'.'+c[0], v=_coSSGet(ss,p), isL=(c[3]==='list');
-        return '<td style="padding:2px 3px;"><input type="text" value="'+E(isL&&Array.isArray(v)?v.join(', '):v)+'"'+DIS+' onchange="'+(isL?'_coSSSetList':'_coSSSet')+'(\''+J(p)+'\',this.value)" style="'+inS+'padding:4px 6px;min-width:'+(c[2]||80)+'px;"></td>'; }).join('')
-        +(ed?'<td style="padding:2px 3px;"><button onclick="_coSSDelRow(\''+J(path)+'\','+i+')" title="この行を削除" style="font-size:10.5px;padding:3px 7px;background:#fff;color:#dc2626;border:1px solid #fca5a5;border-radius:5px;cursor:pointer;">✕</button></td>':'')+'</tr>';
+        return '<td style="padding:2px 3px;"><input type="text" value="'+E(isL&&Array.isArray(v)?v.join(', '):v)+'"'+DIS+' onchange="'+(isL?'_coSSSetList':'_coSSSet')+'('+_ja(p)+',this.value)" style="'+inS+'padding:4px 6px;min-width:'+(c[2]||80)+'px;"></td>'; }).join('')
+        +(ed?'<td style="padding:2px 3px;"><button onclick="_coSSDelRow('+_ja(path)+','+i+')" title="この行を削除" style="font-size:10.5px;padding:3px 7px;background:#fff;color:#dc2626;border:1px solid #fca5a5;border-radius:5px;cursor:pointer;">✕</button></td>':'')+'</tr>';
     });
     if(!rows.length) t+='<tr><td colspan="'+(cols.length+1)+'" style="padding:6px;color:#94a3b8;font-size:11.5px;">（なし）</td></tr>';
     t+='</tbody></table></div>';
-    if(ed) t+='<button onclick="_coSSAddRow(\''+J(path)+'\','+E(JSON.stringify(tmpl||{}))+')" style="margin-top:6px;font-size:11.5px;padding:4px 12px;background:#2563eb;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:700;">＋ '+(addLabel||'行を追加')+'</button>';
+    if(ed) t+='<button onclick="_coSSAddRow('+_ja(path)+','+E(JSON.stringify(tmpl||{}))+')" style="margin-top:6px;font-size:11.5px;padding:4px 12px;background:#2563eb;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:700;">＋ '+(addLabel||'行を追加')+'</button>';
     return t;
   };
   var btn=function(label,fn,primary,id){ return '<button'+(id?' id="'+id+'"':'')+' onclick="'+fn+'" style="font-size:12.5px;padding:7px 16px;border-radius:8px;cursor:pointer;font-weight:800;'+(primary?'background:#2563eb;color:#fff;border:none;':'background:#fff;color:#1e293b;border:1.5px solid #cbd5e1;')+'">'+label+'</button>'; };
@@ -1803,6 +1804,10 @@ function olDownloadDoc(fileId){
 }
 function getParam(k){return new URLSearchParams(location.search).get(k);}
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+// ver.20261216.01: onclick などの属性に値を渡すときは _ja() を使う（セキュリティ診断 高-3）。
+//   esc() の &#39; は属性の中で ' に戻ってから JavaScript として読まれるので、'…'+esc(x)+'…' では抜け出せてしまう。
+//   _ja() は値を JSON の文字列（"…"）にしてから属性用に変換するので、どの文字が入っても文字列の外に出ない。書き方：onclick="fn('+_ja(x)+')"
+function _ja(v){return JSON.stringify(String(v==null?'':v)).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;');}
 // ver.20261209: リンク先は http/https（と同じサイト内）だけにする（javascript: などを止める）
 function safeUrl(u){var t=String(u==null?'':u).trim();if(!t)return '';if(/^(https?:)?\/\//i.test(t)||/^[\/?#.]/.test(t))return t;if(/^[a-z][a-z0-9+.-]*:/i.test(t))return '#';return t;}
 
@@ -2503,7 +2508,7 @@ function _nmCo(caseName, app, dot){
 function _nmHdr(){ return _CO_MODE?'申請者 / 案件名':'案件名 / 申請者'; }
 // ver.20260615.test13: 人材詳細モーダルを開くボタン
 function _personBtn(cid){
-  return '<button type="button" onclick="event.stopPropagation();openPersonModal(\''+cid+'\')" style="margin-top:3px;display:inline-flex;align-items:center;gap:3px;font-size:9.5px;font-weight:700;color:#2563eb;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:2px 7px;cursor:pointer;line-height:1.4;" title="人材詳細・書類チェックリストを表示">人材詳細</button>';
+  return '<button type="button" onclick="event.stopPropagation();openPersonModal('+_ja(cid)+')" style="margin-top:3px;display:inline-flex;align-items:center;gap:3px;font-size:9.5px;font-weight:700;color:#2563eb;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:2px 7px;cursor:pointer;line-height:1.4;" title="人材詳細・書類チェックリストを表示">人材詳細</button>';
 }
 // ===== ver.20260615.test13: 人材詳細モーダル =====
 var PERSON_LABELS={applicant_name_en:'氏名(英)',nationality:'国籍',nationality_code:'国籍コード',gender:'性別',birthdate:'生年月日',age:'年齢',birth_place:'出生地',spouse:'配偶者',occupation:'職業',residence_card:'在留カード番号',passport:'旅券番号',passport_expiry:'旅券有効期限',residence_status:'在留資格',expire:'在留期限',stay_period:'在留期間',stay_period_other:'在留期間(その他)',hoped_stay_period:'希望する在留期間',entry_date:'入国年月日',first_entry:'初回入国',arrival_port:'上陸港',visa_place:'査証発給地',stay_years:'在留年数',stay_months:'在留月数',total_stay_year:'通算在留(年)',total_stay_month:'通算在留(月)',home_country_address:'本国住所',jp_postal_code:'郵便番号',address:'住所',jp_detail_address:'住所(詳細)',jp_address:'日本の住所',tel_num:'電話番号',phone:'電話',cel_phone:'携帯',email:'メール',notification_email:'通知用メール',contract_start:'契約開始',contract_end:'契約終了',hire_date:'雇用日',salary:'報酬',skill_eval_type:'技能評価方法',skill_exam_1:'技能試験1',skill_exam_loc_1:'技能試験実施地1',skill_exam_2:'技能試験2',skill_exam_loc_2:'技能試験実施地2',skill_exam_3:'技能試験3',skill_exam_loc_3:'技能試験実施地3',jp_eval_type:'日本語評価方法',jp_exam_1:'日本語試験1',jp_exam_loc_1:'日本語試験実施地1',jp_exam_2:'日本語試験2',jp_exam_loc_2:'日本語試験実施地2',jp_exam_3:'日本語試験3',jp_exam_loc_3:'日本語試験実施地3',gijutsu_type:'技人国 種別',gijutsu_work:'技人国 業務',gijutsu_proof:'技人国 立証',edu_country:'最終学歴(国)',education:'最終学歴',school_name:'学校名',completion_date:'卒業年月',major:'専攻',major_detail:'専攻詳細',experience:'実務経験',past_entry:'過去の入国',past_entry_count:'過去入国回数',past_entry_from:'過去入国(自)',past_entry_to:'過去入国(至)',past_coe:'過去の認定証',past_coe_count:'過去認定証回数',past_coe_denied:'過去不交付',deportation:'退去強制歴',deportation_count:'退去回数',deportation_date:'退去年月日',temp_return:'一時帰国(予定)',temp_return_in:'一時帰国(入国)',temp_return_flag:'一時帰国フラグ',temp_return_in_tbd:'一時帰国(未定)',ccus_worker_id:'CCUS技能者ID',kokko_jyuji_koujigyo:'国交 従事工事業',kokko_jisyo_salary:'国交 自社給与',line_group_id:'LINEグループID',case_id:'ケースID',updated_at:'更新日時'};
@@ -2545,8 +2550,8 @@ function _docChecklistHtml(docMap, docFiles, reqHist){  // ver.20261028.test01: 
   function _fbtns(f){
     if(!f||!f.file_id) return '';
     return '<div style="flex-shrink:0;display:flex;gap:6px;align-items:center;">'
-      +'<button onclick="olPreviewDoc(\''+esc(f.file_id)+'\')" style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;border-radius:6px;padding:3px 9px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">表示</button>'
-      +'<button onclick="olDownloadDoc(\''+esc(f.file_id)+'\')" style="background:#0f2040;color:#fff;border:none;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">⬇</button>'
+      +'<button onclick="olPreviewDoc('+_ja(f.file_id)+')" style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;border-radius:6px;padding:3px 9px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">表示</button>'
+      +'<button onclick="olDownloadDoc('+_ja(f.file_id)+')" style="background:#0f2040;color:#fff;border:none;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">⬇</button>'
       +'</div>';
   }
   var names=docMap?Object.keys(docMap).sort(function(a,b){return a.localeCompare(b,'ja');}):[];
@@ -2726,7 +2731,7 @@ function _mdSection(title, sub, list, kind){
       +'<div style="font-size:14px;font-weight:900;color:#0f2040;">'+esc(e.name||e.id)+'</div>'+_dueH
       +'<div style="flex:1;"></div>'
       +(e.noRenew?'<span style="flex-shrink:0;font-size:12px;font-weight:900;color:#fff;background:#b91c1c;border-radius:6px;padding:4px 12px;letter-spacing:.5px;">更新不可</span>':'')
-      +(_coPageOrg()?'<button onclick="openGpCoModal(\''+esc(e.id)+'\')" style="background:#eef4fd;color:#1c3d6e;border:1px solid #b9d0ee;border-radius:6px;font-size:11px;font-weight:800;padding:4px 10px;cursor:pointer;">企業詳細</button>':'')+'</div>';
+      +(_coPageOrg()?'<button onclick="openGpCoModal('+_ja(e.id)+')" style="background:#eef4fd;color:#1c3d6e;border:1px solid #b9d0ee;border-radius:6px;font-size:11px;font-weight:800;padding:4px 10px;cursor:pointer;">企業詳細</button>':'')+'</div>';
     if(kind==='ko'&&e.due&&e.due.left<0&&!e.noRenew){
       h+='<div style="font-size:11.5px;font-weight:800;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:4px 10px;margin-top:8px;">特定活動更新または更新不可のため確認必要</div>';
     }
@@ -2740,7 +2745,7 @@ function _mdSection(title, sub, list, kind){
         +(x.noRenew?'<span style="font-size:10.5px;font-weight:900;color:#fff;background:#b91c1c;border-radius:5px;padding:1px 8px;">更新不可</span>':'')
         +'<span style="font-size:11px;color:#475569;">在留期限 '+esc(String(c.expire).slice(0,10).replace(/-/g,'/'))+'</span>'
         +(kind==='ko'?'':_mdDaysBadge(x.days))
-        +'<button onclick="openPersonModal(\''+esc(c.id)+'\')" style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;border-radius:6px;font-size:10.5px;font-weight:800;padding:3px 9px;cursor:pointer;">人材詳細</button></div>'
+        +'<button onclick="openPersonModal('+_ja(c.id)+')" style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;border-radius:6px;font-size:10.5px;font-weight:800;padding:3px 9px;cursor:pointer;">人材詳細</button></div>'
         +(x.noRenew?'<div style="font-size:11px;font-weight:700;color:#b91c1c;margin:0 0 6px;">前回の申請（受付番号 '+esc(x.euNo)+'）で特定活動を更新済みのため、これ以上更新できません</div>':'');
     });
     h+='</div>';
@@ -2808,7 +2813,7 @@ function renderGpCompanies(){
     }
     var gpStaff=m?(m.gp_staff||''):'';
     var gpCell=linksReady
-      ? '<span style="cursor:pointer;border-bottom:1px dashed #94a3b8;" onclick="_gpEditStaff(\''+esc(cid)+'\')" id="gpst_'+esc(cid)+'">'+(gpStaff?esc(gpStaff):'<span style="color:#94a3b8;">未設定 ✎</span>')+'</span>'
+      ? '<span style="cursor:pointer;border-bottom:1px dashed #94a3b8;" onclick="_gpEditStaff('+_ja(cid)+')" id="gpst_'+esc(cid)+'">'+(gpStaff?esc(gpStaff):'<span style="color:#94a3b8;">未設定 ✎</span>')+'</span>'
       : '<span style="color:#cbd5e1;">読込中…</span>';
     // ver.20260921.08: 開く＝機関スコープリンク（&ot/&op付き・貴社案件のみ表示・PIN不要）
     var _otq='&ot='+encodeURIComponent(currentToken)+(currentPass?('&op='+encodeURIComponent(currentPass)):'');
@@ -2840,7 +2845,7 @@ var _KS_KOKKO_APPLIED_G=['申請済み','補正可能','補正完了','補正未
 // ver.20260921.11: 企業詳細ボタン（GP専用・人材詳細と同列）→ 企業詳細モーダル → 企業マイページへ移動
 function _gpCoBtn(c){
   if(!_coPageOrg()||!c.companyId) return '';
-  return ' <button onclick="event.stopPropagation();openGpCoModal(\''+esc(c.companyId)+'\')" style="background:#eef4fd;color:#1c3d6e;border:1px solid #b9d0ee;border-radius:6px;font-size:10.5px;font-weight:800;padding:3px 8px;cursor:pointer;">企業詳細</button>';
+  return ' <button onclick="event.stopPropagation();openGpCoModal('+_ja(c.companyId)+')" style="background:#eef4fd;color:#1c3d6e;border:1px solid #b9d0ee;border-radius:6px;font-size:10.5px;font-weight:800;padding:3px 8px;cursor:pointer;">企業詳細</button>';
 }
 // ver.20261203.06: 申請までのスケジュール（グローバルパートナーズのみ）。一覧の［スケジュール］ボタン→ポップアップ。
 //   計算は企業マイページ（company.html の _plan3w / _planStage / _planScheduleHtml）と同じ。日数はアンシスの deadline_rules（get_deadline_rules）
@@ -2965,7 +2970,7 @@ function _planBtn(c){
   var I=_plInfo(c); if(!I) return '';
   var bang=I.late?'<span style="position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:#dc2626;color:#fff;font-size:11px;font-weight:900;line-height:16px;text-align:center;box-shadow:0 0 0 2px #fff;animation:plPulse 1.4s ease-in-out infinite;">!</span>':'';
   var sty=I.late?'background:#fef2f2;color:#b91c1c;border:1px solid #fca5a5;':'background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;';
-  return ' <button onclick="event.stopPropagation();openPlanModal(\''+esc(c.id)+'\')" style="position:relative;'+sty+'border-radius:6px;font-size:10.5px;font-weight:800;padding:3px 8px;cursor:pointer;" title="'+(I.late?'期限に遅れている工程があります（'+I.late+'件）':'申請までのスケジュール')+'">スケジュール'+bang+'</button>';
+  return ' <button onclick="event.stopPropagation();openPlanModal('+_ja(c.id)+')" style="position:relative;'+sty+'border-radius:6px;font-size:10.5px;font-weight:800;padding:3px 8px;cursor:pointer;" title="'+(I.late?'期限に遅れている工程があります（'+I.late+'件）':'申請までのスケジュール')+'">スケジュール'+bang+'</button>';
 }
 // ver.20261203.06: 一覧のステータスの下に「！遅れ」を出す（いちばん早く遅れている工程と、何日遅れか）
 function _planLateBadge(c){
@@ -2973,7 +2978,7 @@ function _planLateBadge(c){
   var s=null; for(var i=0;i<I.steps.length;i++){ if(I.steps[i].late){ s=I.steps[i]; break; } }
   var today=new Date(); today.setHours(0,0,0,0);
   var days=Math.round((today-s.d)/86400000);
-  return '<div onclick="event.stopPropagation();openPlanModal(\''+esc(c.id)+'\')" style="margin-top:5px;display:inline-flex;align-items:center;gap:5px;background:#fef2f2;border:1.5px solid #fca5a5;border-radius:8px;padding:3px 8px 3px 4px;cursor:pointer;" title="押すとスケジュールを表示">'
+  return '<div onclick="event.stopPropagation();openPlanModal('+_ja(c.id)+')" style="margin-top:5px;display:inline-flex;align-items:center;gap:5px;background:#fef2f2;border:1.5px solid #fca5a5;border-radius:8px;padding:3px 8px 3px 4px;cursor:pointer;" title="押すとスケジュールを表示">'
     +'<span style="flex:none;width:16px;height:16px;border-radius:50%;background:#dc2626;color:#fff;font-size:11px;font-weight:900;line-height:16px;text-align:center;animation:plPulse 1.4s ease-in-out infinite;">!</span>'
     +'<span style="font-size:10.5px;font-weight:900;color:#b91c1c;line-height:1.3;">'+s.nm+' 遅れ<span style="font-weight:700;">（〜'+(s.d.getMonth()+1)+'/'+s.d.getDate()+(days>0?'・'+days+'日超過':'')+'）</span></span></div>';
 }
@@ -3092,7 +3097,7 @@ function openGpCoModal(companyId, _keep){
     var _stTxt=(_st==='requested')?('共有のお願い中'+(m.requested_at?'（'+String(m.requested_at).slice(5,10).replace('-','/')+'）':'')+'。企業様が承認すると、マイページと書類が見られるようになります。')
       :((_st==='revoked')?'企業様が共有を取りやめています。':'企業マイページと企業の書類ファイルは、企業様が「パスワードを共有する」を押すと見られるようになります。');
     openBtn='<div style="font-size:11.5px;color:#475569;line-height:1.7;margin-bottom:8px;">'+esc(_stTxt)+'</div>'
-      +'<button type="button" onclick="_gpShareReq(\''+esc(companyId)+'\')" style="background:#1a56db;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:800;padding:9px 16px;cursor:pointer;">📝 共有のお願い文を作成</button>'
+      +'<button type="button" onclick="_gpShareReq('+_ja(companyId)+')" style="background:#1a56db;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:800;padding:9px 16px;cursor:pointer;">📝 共有のお願い文を作成</button>'
       +'<div id="gpShareTxtBox"></div>';
   }
   function row(l,v){ return '<div style="display:flex;gap:10px;padding:7px 0;border-bottom:1px solid #eef1f5;font-size:12.5px;"><span style="width:110px;flex:none;color:#64748b;font-weight:700;">'+l+'</span><span style="flex:1;">'+v+'</span></div>'; }
@@ -3103,7 +3108,7 @@ function openGpCoModal(companyId, _keep){
     +'<button onclick="closeGpCoModal()" style="background:#f1f5f9;border:none;border-radius:8px;font-size:13px;font-weight:800;padding:6px 10px;cursor:pointer;">✕</button></div>'
     ;
   var _ov=''
-    +(_gpIsGpOrg()?row('貴社担当者','<span style="cursor:pointer;border-bottom:1px dashed #94a3b8;" onclick="_gpEditStaff(\''+esc(companyId)+'\')">'+(gpStaff?esc(gpStaff):'<span style="color:#94a3b8;">未設定 ✎</span>')+'</span>'):'')  // ver.20261102.02: 貴社担当者はGPのみ
+    +(_gpIsGpOrg()?row('貴社担当者','<span style="cursor:pointer;border-bottom:1px dashed #94a3b8;" onclick="_gpEditStaff('+_ja(companyId)+')">'+(gpStaff?esc(gpStaff):'<span style="color:#94a3b8;">未設定 ✎</span>')+'</span>'):'')  // ver.20261102.02: 貴社担当者はGPのみ
     +row('Ofusa担当',esc(Object.keys(e.staff).join('・')||'—'))
     +row('案件','進行中 <b>'+e.active+'</b>／完了 '+e.done)
     +row('国交省書類',kokkoLine)
@@ -3118,7 +3123,7 @@ function openGpCoModal(companyId, _keep){
     return '<div style="display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid #f1f5f9;">'
       +'<div style="flex:1;min-width:0;"><div style="font-size:'+((_CO_MODE&&c.applicant)?'13.5px;font-weight:800':'12px;font-weight:700')+';color:#0f2040;">'+esc((_CO_MODE&&c.applicant)?c.applicant:(c.name||c.applicant||''))+'</div>'
       +'<div style="font-size:10.5px;color:#64748b;">'+esc((_CO_MODE&&c.applicant)?(c.name||''):(c.applicant||''))+(st?'　<span style="color:#4338ca;">'+esc(st)+'</span>':'')+'</div></div>'
-      +'<button onclick="closeGpCoModal();openPersonModal(\''+esc(c.id)+'\')" style="flex-shrink:0;background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;border-radius:6px;font-size:10.5px;font-weight:800;padding:3px 9px;cursor:pointer;">人材詳細</button></div>';
+      +'<button onclick="closeGpCoModal();openPersonModal('+_ja(c.id)+')" style="flex-shrink:0;background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;border-radius:6px;font-size:10.5px;font-weight:800;padding:3px 9px;cursor:pointer;">人材詳細</button></div>';
   }).join('');
   var _panes=[{label:'概要',html:_ov}];
   var _coF=_appr?(_coFilesByCo[companyId]||null):null;  // ver.20261105.03: 共有済みの企業だけ書類ファイルの表示・DL
@@ -3145,7 +3150,7 @@ function _ninteiLine(companyId){
   var n=_ninteiByCo[companyId]; if(!n) return '';
   var d=String(n.nintei_date||'').slice(0,10), t=d?('認定 '+d.slice(0,4)+'/'+d.slice(5,7)+'/'+d.slice(8,10)):'認定済み';
   var h='<span style="color:#15803d;font-weight:800;">📜 '+esc(t)+'</span>　';
-  if(n.cert_file_id) h+='<button onclick="olPreviewDoc(\''+esc(n.cert_file_id)+'\')" style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;border-radius:6px;padding:2px 9px;font-size:11px;font-weight:700;cursor:pointer;">認定証を表示</button> <button onclick="olDownloadDoc(\''+esc(n.cert_file_id)+'\')" style="background:#0f2040;color:#fff;border:none;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700;cursor:pointer;">⬇</button>';
+  if(n.cert_file_id) h+='<button onclick="olPreviewDoc('+_ja(n.cert_file_id)+')" style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;border-radius:6px;padding:2px 9px;font-size:11px;font-weight:700;cursor:pointer;">認定証を表示</button> <button onclick="olDownloadDoc('+_ja(n.cert_file_id)+')" style="background:#0f2040;color:#fff;border:none;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700;cursor:pointer;">⬇</button>';
   else if(n.has_cert) h+='<span style="font-size:10.5px;color:#64748b;">認定証あり（企業様が共有すると見られます）</span>';
   else h+='<span style="font-size:10.5px;font-weight:800;color:#b45309;background:#fffbeb;border:1px solid #fcd34d;border-radius:99px;padding:1px 8px;">📮 認定証は郵送待ち</span>';
   return h;
@@ -3155,7 +3160,7 @@ function _juusetsuHtml(caseId){
   var j=_juusetsuByCase[caseId]; if(!j) return '';
   var h='<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;margin-top:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">'
     +'<span style="font-size:12px;font-weight:800;color:#0f2040;flex:1;">📄 重要事項説明書</span>';
-  if(j.file_id) h+='<button onclick="olPreviewDoc(\''+esc(j.file_id)+'\')" style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;border-radius:6px;padding:3px 10px;font-size:11px;font-weight:700;cursor:pointer;">表示</button><button onclick="olDownloadDoc(\''+esc(j.file_id)+'\')" style="background:#0f2040;color:#fff;border:none;border-radius:6px;padding:3px 9px;font-size:11px;font-weight:700;cursor:pointer;">⬇</button>';
+  if(j.file_id) h+='<button onclick="olPreviewDoc('+_ja(j.file_id)+')" style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;border-radius:6px;padding:3px 10px;font-size:11px;font-weight:700;cursor:pointer;">表示</button><button onclick="olDownloadDoc('+_ja(j.file_id)+')" style="background:#0f2040;color:#fff;border:none;border-radius:6px;padding:3px 9px;font-size:11px;font-weight:700;cursor:pointer;">⬇</button>';
   else h+='<span style="font-size:10.5px;color:#64748b;">企業様が「パスワードを共有する」を押すと見られます</span>';
   return h+'</div>';
 }
@@ -3946,7 +3951,7 @@ function buildDownloadCell(c){
   // ver.20261204.01: Saysayで作って大房が共有した支援計画書（1-17号）。共有した時点の内容で固定したもの（一番新しいものだけ出す）
   var sd=allSharedDocs[c.id];
   if(sd && sd['1-17']){
-    html+='<a href="#" onclick="openSharedDoc(\''+esc(sd['1-17'].id)+'\');return false;" style="'+baseStyle+'background:#0f766e;color:white;" title="支援計画書（参考様式第1-17号）を開く（'+esc(String(sd['1-17'].created_at||'').slice(0,10))+' 共有）">1-17号</a>';
+    html+='<a href="#" onclick="openSharedDoc('+_ja(sd['1-17'].id)+');return false;" style="'+baseStyle+'background:#0f766e;color:white;" title="支援計画書（参考様式第1-17号）を開く（'+esc(String(sd['1-17'].created_at||'').slice(0,10))+' 共有）">1-17号</a>';
   }
   html+='</div>';
   return html;
@@ -4122,8 +4127,8 @@ function buildRow(c){
       var mis=stats.missing.length;
       if(hidden) return '<td style="white-space:nowrap;text-align:center;"><div style="display:inline-block;font-size:10px;padding:5px 9px;background:#f8fafc;border-radius:5px;border:1px solid #e2e8f0;color:#9ca3af;">—</div></td>';
       if(stats.total===0) return '<td style="white-space:nowrap;text-align:center;"><div style="display:inline-block;padding:5px 9px;background:#f8fafc;border-radius:5px;border:1px solid #e2e8f0;color:#9ca3af;font-size:10px;">0/0</div></td>';
-      if(mis===0) return '<td style="white-space:nowrap;text-align:center;"><div onclick="showGpMissing(\''+c.id+'\')" title="クリックで書類の詳細を確認" style="display:inline-block;cursor:pointer;padding:5px 9px;background:#d1fae5;border-radius:5px;border:1px solid #6ee7b7;font-size:11px;color:#059669;font-weight:700;">'+stats.ok+'/'+stats.total+' ✓</div></td>';
-      return '<td style="white-space:nowrap;text-align:center;"><div onclick="showGpMissing(\''+c.id+'\')" title="クリックで不足書類の詳細" style="display:inline-block;cursor:pointer;padding:5px 9px;background:#fee2e2;border-radius:5px;border:1px solid #fca5a5;font-size:11px;color:#dc2626;font-weight:700;">'+stats.ok+'/'+stats.total+' <span style="font-size:10px;">('+mis+')</span></div></td>';
+      if(mis===0) return '<td style="white-space:nowrap;text-align:center;"><div onclick="showGpMissing('+_ja(c.id)+')" title="クリックで書類の詳細を確認" style="display:inline-block;cursor:pointer;padding:5px 9px;background:#d1fae5;border-radius:5px;border:1px solid #6ee7b7;font-size:11px;color:#059669;font-weight:700;">'+stats.ok+'/'+stats.total+' ✓</div></td>';
+      return '<td style="white-space:nowrap;text-align:center;"><div onclick="showGpMissing('+_ja(c.id)+')" title="クリックで不足書類の詳細" style="display:inline-block;cursor:pointer;padding:5px 9px;background:#fee2e2;border-radius:5px;border:1px solid #fca5a5;font-size:11px;color:#dc2626;font-weight:700;">'+stats.ok+'/'+stats.total+' <span style="font-size:10px;">('+mis+')</span></div></td>';
     };
     h+=_mkCell(_pS,c._hidePerson).replace('<td ','<td data-col-key="gpMissingDocs" ');
     h+=_mkCell(_ckS,c._hideCoKokko).replace('<td ','<td data-col-key="gpMissingDocsCoKokko" ');
@@ -4208,7 +4213,7 @@ function renderNews(){
       files.forEach(function(f){
         if(!f || !f.path) return;
         var nm=f.name||'ファイル.pdf';
-        h+='<button type="button" onclick="openNewsFile(\''+esc(f.path).replace(/'/g,"\\'")+'\',\''+esc(nm).replace(/'/g,"\\'")+'\')" '
+        h+='<button type="button" onclick="openNewsFile('+_ja(f.path)+','+_ja(nm)+')" '
           +'style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;background:#dc2626;color:#fff;'
           +'border:none;border-radius:6px;cursor:pointer;font-size:12px;font-weight:700;">'+esc(nm)+'</button>';
       });
@@ -4528,7 +4533,7 @@ function renderSidebar(){
   GROUPS.forEach(function(g,i){
     if(isAidem && g.id==='dashboard') return; // アイデムはダッシュボードを表示しない
     if(!isSidebarItemVisible(g.id)) return;   // ver.20260525.12: カスタマイズで非表示
-    h+='<div class="sb-item'+(currentGroup===g.id?' active':'')+'" onclick="switchGroup(\''+g.id+'\')">';
+    h+='<div class="sb-item'+(currentGroup===g.id?' active':'')+'" onclick="switchGroup('+_ja(g.id)+')">';
     if(g.id==='dashboard'){
       h+='<span>'+g.label+'</span>';
     }else{
@@ -4800,9 +4805,9 @@ function filterThHtml(col){
     var tvals=(col.key==='staff')?_staffList(tvalsBase):Array.from(new Set(tvalsBase.map(def.get).filter(Boolean))).sort(function(a,b){return String(a).localeCompare(String(b),'ja');});
     var tpid='ms_col_'+col.key;
     var tlbl=tsel.length?(tsel.length+'件選択'):('（全て）('+tfb.length+')');
-    var tinner='<div class="ms-actions"><button type="button" onclick="msClearTb(\''+tb.name+'\',\''+tpid+'\')">（全て）に戻す ('+tfb.length+')</button></div>'
+    var tinner='<div class="ms-actions"><button type="button" onclick="msClearTb('+_ja(tb.name)+','+_ja(tpid)+')">（全て）に戻す ('+tfb.length+')</button></div>'
       +msItemsHtml('tb',tb.name,tvals,tsel,tcnt,tpid);
-    return '<th data-col-key="'+col.key+'" class="filter-th"><span class="ms-btnwrap"><button type="button" id="msb_'+tpid+'" class="col-filter ms-colbtn'+(tsel.length?' active':'')+'" onclick="msTogglePanel(\''+tpid+'\',this,event)">'+tlbl+' ▾</button></span><div class="ms-panel" id="'+tpid+'" style="display:none">'+tinner+'</div></th>';
+    return '<th data-col-key="'+col.key+'" class="filter-th"><span class="ms-btnwrap"><button type="button" id="msb_'+tpid+'" class="col-filter ms-colbtn'+(tsel.length?' active':'')+'" onclick="msTogglePanel('+_ja(tpid)+',this,event)">'+tlbl+' ▾</button></span><div class="ms-panel" id="'+tpid+'" style="display:none">'+tinner+'</div></th>';
   }
   var fbase=facetCases(currentGroup,{colKey:col.key});
   if(def.type==='bool'){
@@ -4811,7 +4816,7 @@ function filterThHtml(col){
     var opts='<option value="">（全て）('+fbase.length+')</option>';
     opts+='<option value="1"'+(cur==='1'?' selected':'')+'>あり ('+yes+')</option>';
     opts+='<option value="0"'+(cur==='0'?' selected':'')+'>なし ('+(fbase.length-yes)+')</option>';
-    return '<th data-col-key="'+col.key+'" class="filter-th"><select class="col-filter'+(cur?' active':'')+'" onchange="setColFilter(\''+col.key+'\',this.value)" onclick="event.stopPropagation()">'+opts+'</select></th>';
+    return '<th data-col-key="'+col.key+'" class="filter-th"><select class="col-filter'+(cur?' active':'')+'" onchange="setColFilter('+_ja(col.key)+',this.value)" onclick="event.stopPropagation()">'+opts+'</select></th>';
   }
   var pid='ms_col_'+col.key;
   if(def.type==='daterange'){
@@ -4820,25 +4825,25 @@ function filterThHtml(col){
     var act=!!(dr.from||dr.to);
     var lbl=act?(_msDateLabel(dr.from)+'〜'+_msDateLabel(dr.to)):('（全て）('+fbase.length+')');
     var inner='<div class="ms-head">期間で絞り込み</div>'
-      +'<div class="ms-date"><span>から</span><input type="date" value="'+esc(dr.from)+'" onchange="msSetDate(\''+col.key+'\',\'from\',this.value)" onclick="event.stopPropagation()"></div>'
-      +'<div class="ms-date"><span>まで</span><input type="date" value="'+esc(dr.to)+'" onchange="msSetDate(\''+col.key+'\',\'to\',this.value)" onclick="event.stopPropagation()"></div>'
-      +'<div class="ms-actions"><button type="button" onclick="msClearCol(\''+col.key+'\')">クリア</button></div>';
-    return '<th data-col-key="'+col.key+'" class="filter-th"><span class="ms-btnwrap"><button type="button" id="msb_'+pid+'" class="col-filter ms-colbtn'+(act?' active':'')+'" onclick="msTogglePanel(\''+pid+'\',this,event)">'+lbl+' ▾</button></span><div class="ms-panel" id="'+pid+'" style="display:none">'+inner+'</div></th>';
+      +'<div class="ms-date"><span>から</span><input type="date" value="'+esc(dr.from)+'" onchange="msSetDate('+_ja(col.key)+',\'from\',this.value)" onclick="event.stopPropagation()"></div>'
+      +'<div class="ms-date"><span>まで</span><input type="date" value="'+esc(dr.to)+'" onchange="msSetDate('+_ja(col.key)+',\'to\',this.value)" onclick="event.stopPropagation()"></div>'
+      +'<div class="ms-actions"><button type="button" onclick="msClearCol('+_ja(col.key)+')">クリア</button></div>';
+    return '<th data-col-key="'+col.key+'" class="filter-th"><span class="ms-btnwrap"><button type="button" id="msb_'+pid+'" class="col-filter ms-colbtn'+(act?' active':'')+'" onclick="msTogglePanel('+_ja(pid)+',this,event)">'+lbl+' ▾</button></span><div class="ms-panel" id="'+pid+'" style="display:none">'+inner+'</div></th>';
   }
   var sel=Array.isArray(colFilters[col.key])?colFilters[col.key]:[];
   var cnt=_facetCounts(fbase,def.get);
   var vals=Array.from(new Set((allCases||[]).map(def.get).filter(Boolean)));
   vals.sort(function(a,b){return def.desc?String(b).localeCompare(String(a),'ja'):String(a).localeCompare(String(b),'ja');});
   var lbl2=sel.length?(sel.length+'件選択'):('（全て）('+fbase.length+')');
-  var inner2='<div class="ms-actions"><button type="button" onclick="msClearCol(\''+col.key+'\')">（全て）に戻す ('+fbase.length+')</button></div>'
+  var inner2='<div class="ms-actions"><button type="button" onclick="msClearCol('+_ja(col.key)+')">（全て）に戻す ('+fbase.length+')</button></div>'
     +msItemsHtml('col',col.key,vals,sel,cnt);
-  return '<th data-col-key="'+col.key+'" class="filter-th"><span class="ms-btnwrap"><button type="button" id="msb_'+pid+'" class="col-filter ms-colbtn'+(sel.length?' active':'')+'" onclick="msTogglePanel(\''+pid+'\',this,event)">'+lbl2+' ▾</button></span><div class="ms-panel" id="'+pid+'" style="display:none">'+inner2+'</div></th>';
+  return '<th data-col-key="'+col.key+'" class="filter-th"><span class="ms-btnwrap"><button type="button" id="msb_'+pid+'" class="col-filter ms-colbtn'+(sel.length?' active':'')+'" onclick="msTogglePanel('+_ja(pid)+',this,event)">'+lbl2+' ▾</button></span><div class="ms-panel" id="'+pid+'" style="display:none">'+inner2+'</div></th>';
 }
 function thHtml(col){
   // ver.20260521.01: data-col-key付与
   if(col.noSort)return '<th data-col-key="'+col.key+'">'+col.label+'</th>';
   var cls=sortCol===col.key?(sortDir==='asc'?'sort-asc':'sort-desc'):'';
-  return '<th data-col-key="'+col.key+'" class="'+cls+'" onclick="toggleSort(\''+col.key+'\')">'+col.label+' <span class="sort-icon"></span></th>';
+  return '<th data-col-key="'+col.key+'" class="'+cls+'" onclick="toggleSort('+_ja(col.key)+')">'+col.label+' <span class="sort-icon"></span></th>';
 }
 
 function toggleSort(key){
@@ -6038,7 +6043,7 @@ async function _loadFeedbackHistory(){
 }
 // ダッシュボードの件数カード（クリックすると該当タブに遷移）
 function _buildDashCard(label, count, color, bgColor, borderColor, gid){
-  return '<div onclick="switchGroup(\''+gid+'\')" style="background:'+bgColor+';border:2px solid '+borderColor+';border-radius:10px;padding:14px;cursor:pointer;transition:.15s;display:flex;flex-direction:column;align-items:flex-start;gap:4px;" onmouseover="this.style.transform=\'translateY(-2px)\';this.style.boxShadow=\'0 4px 12px rgba(0,0,0,.1)\';" onmouseout="this.style.transform=\'\';this.style.boxShadow=\'\';">'
+  return '<div onclick="switchGroup('+_ja(gid)+')" style="background:'+bgColor+';border:2px solid '+borderColor+';border-radius:10px;padding:14px;cursor:pointer;transition:.15s;display:flex;flex-direction:column;align-items:flex-start;gap:4px;" onmouseover="this.style.transform=\'translateY(-2px)\';this.style.boxShadow=\'0 4px 12px rgba(0,0,0,.1)\';" onmouseout="this.style.transform=\'\';this.style.boxShadow=\'\';">'
     +'<div style="font-size:11px;font-weight:700;color:'+color+';">'+label+'</div>'
     +'<div style="font-size:28px;font-weight:800;color:'+color+';line-height:1;">'+count+'<span style="font-size:11px;font-weight:600;margin-left:2px;">件</span></div>'
     +'</div>';
@@ -6737,7 +6742,7 @@ function switchIntakeStaff(v){ intakeStaffSel=v||'all'; renderIntakes(); }
 function _intakeFY(iso){ var d=new Date(iso); if(isNaN(d.getTime())) return null; var y=d.getFullYear(),m=d.getMonth()+1; return m>=4?y:y-1; }
 function switchIntakeFY(y){ intakeFY=y; intakeMonth='all'; renderIntakes(); }
 function switchIntakeMonth(m){ intakeMonth=m; renderIntakes(); }
-function _intakeMonTab(val,label,active){ return '<button onclick="switchIntakeMonth(\''+val+'\')" style="padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid '+(active?'#6366f1':'#e2e8f0')+';background:'+(active?'#6366f1':'#fff')+';color:'+(active?'#fff':'#475569')+';white-space:nowrap;">'+label+'</button>'; }
+function _intakeMonTab(val,label,active){ return '<button onclick="switchIntakeMonth('+_ja(val)+')" style="padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid '+(active?'#6366f1':'#e2e8f0')+';background:'+(active?'#6366f1':'#fff')+';color:'+(active?'#fff':'#475569')+';white-space:nowrap;">'+label+'</button>'; }
 function renderIntakes(){
   var fb=document.getElementById('filter-bar'); if(fb) fb.innerHTML='';
   var h='<div style="padding:4px 2px 14px;">';
@@ -7428,7 +7433,7 @@ function _orgAttachmentsSectionHtml(){
     h+='<div style="border:1px solid '+kind.bg+';border-radius:10px;padding:10px 12px;margin-bottom:10px;background:'+kind.bg+';">';
     h+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">';
     h+='<div style="font-size:12px;font-weight:800;color:'+kind.color+';">'+kind.icon+' 別紙: '+kind.label+'（'+list.length+'名）<span style="color:#d97706;"> *</span></div>';
-    h+='<button onclick="_orgAttachAdd(\''+kind.key+'\')" style="font-size:11px;padding:4px 10px;background:'+kind.color+';color:white;border:none;border-radius:6px;cursor:pointer;font-weight:700;">＋ 追加</button>';
+    h+='<button onclick="_orgAttachAdd('+_ja(kind.key)+')" style="font-size:11px;padding:4px 10px;background:'+kind.color+';color:white;border:none;border-radius:6px;cursor:pointer;font-weight:700;">＋ 追加</button>';
     h+='</div>';
     if(!list.length){
       h+='<div data-oatt="a_'+kind.key+'_empty" style="padding:10px;background:#fff;border:1.5px dashed #eab308;border-radius:8px;text-align:center;font-size:11px;color:#92400e;font-weight:700;'+_orgAttSt('a_'+kind.key+'_empty')+'">未登録（必須）— 「＋ 追加」で1名以上登録してください</div>';
@@ -7441,7 +7446,7 @@ function _orgAttachmentsSectionHtml(){
         h+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">';
         h+='<span style="font-size:11px;color:'+kind.color+';font-weight:800;width:22px;text-align:center;flex-shrink:0;">'+(ai+1)+'</span>';
         h+='<span style="font-size:11.5px;font-weight:700;color:#0f2040;flex:1;">'+esc(item.name||'（未入力）')+_orgAttachLangSummary(kind.key,item)+'</span>';
-        h+='<button onclick="_orgAttachRemove(\''+kind.key+'\','+ai+')" style="font-size:10px;padding:3px 7px;background:#fff;color:#dc2626;border:1px solid #dc2626;border-radius:5px;cursor:pointer;font-weight:700;flex-shrink:0;">✕</button>';
+        h+='<button onclick="_orgAttachRemove('+_ja(kind.key)+','+ai+')" style="font-size:10px;padding:3px 7px;background:#fff;color:#dc2626;border:1px solid #dc2626;border-radius:5px;cursor:pointer;font-weight:700;flex-shrink:0;">✕</button>';
         h+='</div>';
         h+='<div style="display:grid;grid-template-columns:repeat('+(kind.fields.length>=2?2:1)+',1fr);gap:6px;">';
         kind.fields.forEach(function(f){
@@ -7451,7 +7456,7 @@ function _orgAttachmentsSectionHtml(){
             h+='<div data-oatt="a_'+kind.key+'_'+ai+'_language_codes" style="border:1.5px solid transparent;border-radius:7px;'+_orgAttSt('a_'+kind.key+'_'+ai+'_language_codes')+'">'+_orgAttachLangPicker(kind.key, ai, item)+'</div>';
           } else {
             var val=String(item[f.k]||'').replace(/"/g,'&quot;');
-            h+='<input type="text" data-oatt="a_'+kind.key+'_'+ai+'_'+f.k+'" value="'+val+'" placeholder="'+(f.ph||'')+'" onchange="_orgAttachSet(\''+kind.key+'\','+ai+',\''+f.k+'\',this.value)" oninput="_orgAttachSet(\''+kind.key+'\','+ai+',\''+f.k+'\',this.value,true)" style="width:100%;font-size:12px;padding:6px 8px;border:1.5px solid #e2e8f0;border-radius:6px;outline:none;box-sizing:border-box;'+_orgAttSt('a_'+kind.key+'_'+ai+'_'+f.k)+'">';
+            h+='<input type="text" data-oatt="a_'+kind.key+'_'+ai+'_'+f.k+'" value="'+val+'" placeholder="'+(f.ph||'')+'" onchange="_orgAttachSet('+_ja(kind.key)+','+ai+','+_ja(f.k)+',this.value)" oninput="_orgAttachSet('+_ja(kind.key)+','+ai+','+_ja(f.k)+',this.value,true)" style="width:100%;font-size:12px;padding:6px 8px;border:1.5px solid #e2e8f0;border-radius:6px;outline:none;box-sizing:border-box;'+_orgAttSt('a_'+kind.key+'_'+ai+'_'+f.k)+'">';
           }
           h+='</div>';
         });
@@ -7558,11 +7563,11 @@ function _orgAttachLangPicker(kindKey, ai, item){
   master.forEach(function(m){
     var checked=codes.indexOf(m.code)>=0;
     h+='<label style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#0f2040;cursor:pointer;white-space:nowrap;">'
-      +'<input type="checkbox" '+(checked?'checked':'')+' onchange="_orgAttachLangToggle(\''+kindKey+'\','+ai+',\''+m.code+'\',this.checked)" style="cursor:pointer;">'
+      +'<input type="checkbox" '+(checked?'checked':'')+' onchange="_orgAttachLangToggle('+_ja(kindKey)+','+ai+','+_ja(m.code)+',this.checked)" style="cursor:pointer;">'
       +(m.flag_emoji||'')+' '+esc(m.name_ja)+'</label>';
   });
   h+='</div>';
-  h+='<div style="margin-top:5px;"><input type="text" value="'+custom.replace(/"/g,'&quot;')+'" placeholder="その他（例：モンゴル語、複数はカンマ区切り）" oninput="_orgAttachSet(\''+kindKey+'\','+ai+',\'language_custom\',this.value,true)" onchange="_orgAttachSet(\''+kindKey+'\','+ai+',\'language_custom\',this.value)" style="width:100%;font-size:11.5px;padding:5px 7px;border:1px solid #e2e8f0;border-radius:5px;outline:none;box-sizing:border-box;"></div>';
+  h+='<div style="margin-top:5px;"><input type="text" value="'+custom.replace(/"/g,'&quot;')+'" placeholder="その他（例：モンゴル語、複数はカンマ区切り）" oninput="_orgAttachSet('+_ja(kindKey)+','+ai+',\'language_custom\',this.value,true)" onchange="_orgAttachSet('+_ja(kindKey)+','+ai+',\'language_custom\',this.value)" style="width:100%;font-size:11.5px;padding:5px 7px;border:1px solid #e2e8f0;border-radius:5px;outline:none;box-sizing:border-box;"></div>';
   h+='</div>';
   return h;
 }
@@ -7694,10 +7699,10 @@ function _orgHoursSectionHtml(){
   _ORG_DAYS.forEach(function(d){
     var v=H[d[0]]||{};
     s+='<span style="font-size:12px;font-weight:700;color:#475569;">'+d[1]+'</span>'
-      +'<input type="time" value="'+esc(String(v.from||''))+'"'+(v.none?' disabled':'')+' data-oreq="h_'+d[0]+'_from" onchange="_orgHoursSet(\''+d[0]+'\',\'from\',this.value)" style="'+iS+(v.none?'opacity:.4;':'')+_orgReqSt('h_'+d[0]+'_from')+'">'
+      +'<input type="time" value="'+esc(String(v.from||''))+'"'+(v.none?' disabled':'')+' data-oreq="h_'+d[0]+'_from" onchange="_orgHoursSet('+_ja(d[0])+',\'from\',this.value)" style="'+iS+(v.none?'opacity:.4;':'')+_orgReqSt('h_'+d[0]+'_from')+'">'
       +'<span style="font-size:12px;color:#94a3b8;text-align:center;">〜</span>'
-      +'<input type="time" value="'+esc(String(v.to||''))+'"'+(v.none?' disabled':'')+' data-oreq="h_'+d[0]+'_to" onchange="_orgHoursSet(\''+d[0]+'\',\'to\',this.value)" style="'+iS+(v.none?'opacity:.4;':'')+_orgReqSt('h_'+d[0]+'_to')+'">'
-      +'<label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#94a3b8;cursor:pointer;white-space:nowrap;"><input type="checkbox"'+(v.none?' checked':'')+' onchange="_orgHoursSet(\''+d[0]+'\',\'none\',this.checked)">なし</label>';
+      +'<input type="time" value="'+esc(String(v.to||''))+'"'+(v.none?' disabled':'')+' data-oreq="h_'+d[0]+'_to" onchange="_orgHoursSet('+_ja(d[0])+',\'to\',this.value)" style="'+iS+(v.none?'opacity:.4;':'')+_orgReqSt('h_'+d[0]+'_to')+'">'
+      +'<label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#94a3b8;cursor:pointer;white-space:nowrap;"><input type="checkbox"'+(v.none?' checked':'')+' onchange="_orgHoursSet('+_ja(d[0])+',\'none\',this.checked)">なし</label>';
   });
   s+='</div>';
   function meth(title, which){
@@ -7706,15 +7711,15 @@ function _orgHoursSectionHtml(){
     t+='<div data-oreq="'+which+'_meth" style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:12.5px;margin-bottom:7px;border:1px solid transparent;border-radius:6px;padding:2px 4px;'+_orgReqSt(which+'_meth')+'">';
     [['f2f','直接面談'],['tel','電話'],['mail','メール']].forEach(function(k){
       t+='<label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox"'+(m[k[0]]?' checked':'')
-        +' onchange="_orgMethSet(\''+which+'\',\''+k[0]+'\',this.checked)">'+k[1]+'</label>';
+        +' onchange="_orgMethSet('+_ja(which)+','+_ja(k[0])+',this.checked)">'+k[1]+'</label>';
     });
     t+='<span style="display:flex;align-items:center;gap:5px;flex:1;min-width:220px;">その他<input type="text" value="'+esc(String(m.other||''))
-      +'" placeholder="直接面談・電話・LINE 等" onchange="_orgMethSet(\''+which+'\',\'other\',this.value)" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;flex:1;min-width:0;"></span>';
+      +'" placeholder="直接面談・電話・LINE 等" onchange="_orgMethSet('+_ja(which)+',\'other\',this.value)" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;flex:1;min-width:0;"></span>';
     t+='</div>';
     t+=_orgReqMsg(which+'_meth','方法を1つ以上選んでください');
     t+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">'
-      +'<input type="tel" value="'+esc(String(m.telNo||''))+'" placeholder="電話番号（必須）" data-oreq="'+which+'_telNo" onchange="_orgMethSet(\''+which+'\',\'telNo\',this.value)" style="flex:1;min-width:150px;padding:6px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;'+_orgReqSt(which+'_telNo')+'">'
-      +'<input type="email" value="'+esc(String(m.mailAddr||''))+'" placeholder="メールアドレス（必須）" data-oreq="'+which+'_mailAddr" onchange="_orgMethSet(\''+which+'\',\'mailAddr\',this.value)" style="flex:1;min-width:180px;padding:6px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;'+_orgReqSt(which+'_mailAddr')+'">'
+      +'<input type="tel" value="'+esc(String(m.telNo||''))+'" placeholder="電話番号（必須）" data-oreq="'+which+'_telNo" onchange="_orgMethSet('+_ja(which)+',\'telNo\',this.value)" style="flex:1;min-width:150px;padding:6px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;'+_orgReqSt(which+'_telNo')+'">'
+      +'<input type="email" value="'+esc(String(m.mailAddr||''))+'" placeholder="メールアドレス（必須）" data-oreq="'+which+'_mailAddr" onchange="_orgMethSet('+_ja(which)+',\'mailAddr\',this.value)" style="flex:1;min-width:180px;padding:6px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;'+_orgReqSt(which+'_mailAddr')+'">'
       +'</div>';
     return t;
   }
@@ -7724,7 +7729,7 @@ function _orgHoursSectionHtml(){
   s+='<div style="font-size:11px;font-weight:700;color:#64748b;margin-bottom:6px;">支援の適正性を確保していることの有無<span style="color:#d97706;"> *</span></div>';
   s+='<div data-oreq="proper" style="display:flex;gap:20px;align-items:center;font-size:12.5px;margin-bottom:4px;border:1px solid transparent;border-radius:6px;padding:2px 4px;'+_orgReqSt('proper')+'">';
   ['有','無'].forEach(function(v){
-    s+='<label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="radio" name="_orgProper"'+((pv===v)?' checked':'')+' onchange="_orgProperSet(\''+v+'\')">'+v+'</label>';
+    s+='<label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="radio" name="_orgProper"'+((pv===v)?' checked':'')+' onchange="_orgProperSet('+_ja(v)+')">'+v+'</label>';
   });
   s+='</div>';
   s+=_orgReqMsg('proper','「有」か「無」を選んでください');
@@ -7848,7 +7853,7 @@ function _orgStd17Html(){
     var cur=im[g[0]]||{};
     s+='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px;"><span style="font-size:11.5px;color:#475569;width:170px;flex-shrink:0;">'+g[1]+'</span>';
     g[2].forEach(function(o){
-      s+='<label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#334155;cursor:pointer;margin-right:10px;"><input type="checkbox"'+(cur[o[0]]?' checked':'')+' onchange="_s17Chk(\''+g[0]+'\',\''+o[0]+'\',this.checked)" style="width:15px;height:15px;">'+o[1]+'</label>';
+      s+='<label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#334155;cursor:pointer;margin-right:10px;"><input type="checkbox"'+(cur[o[0]]?' checked':'')+' onchange="_s17Chk('+_ja(g[0])+','+_ja(o[0])+',this.checked)" style="width:15px;height:15px;">'+o[1]+'</label>';
     });
     s+='</div>';
   });
@@ -7964,11 +7969,11 @@ function _orgLangCardHtml(l){
   h+='<div style="font-size:13px;font-weight:800;color:#065f46;">'+title+'</div>';
   h+='<div>';
   if(editing){
-    h+='<button type="button" onclick="orgLangSaveCard(\''+_olEsc(key)+'\')" style="background:#059669;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;margin-right:4px;">保存</button>';
-    h+='<button type="button" onclick="orgLangCancelEdit(\''+_olEsc(key)+'\')" style="background:#f1f5f9;color:#475569;border:none;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;">キャンセル</button>';
+    h+='<button type="button" onclick="orgLangSaveCard('+_ja(key)+')" style="background:#059669;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;margin-right:4px;">保存</button>';
+    h+='<button type="button" onclick="orgLangCancelEdit('+_ja(key)+')" style="background:#f1f5f9;color:#475569;border:none;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;">キャンセル</button>';
   }else{
-    h+='<button type="button" onclick="orgLangEditCard(\''+_olEsc(key)+'\')" style="background:#fff;border:1px solid #86efac;color:#065f46;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;margin-right:4px;">編集</button>';
-    h+='<button type="button" onclick="orgLangDeleteCard(\''+_olEsc(key)+'\')" style="background:#fff;border:1px solid #fca5a5;color:#b91c1c;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;">削除</button>';
+    h+='<button type="button" onclick="orgLangEditCard('+_ja(key)+')" style="background:#fff;border:1px solid #86efac;color:#065f46;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;margin-right:4px;">編集</button>';
+    h+='<button type="button" onclick="orgLangDeleteCard('+_ja(key)+')" style="background:#fff;border:1px solid #fca5a5;color:#b91c1c;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;">削除</button>';
   }
   h+='</div></div>';
   h+= editing ? _orgLangEditBody(key,l) : _orgLangViewBody(l);
@@ -8149,7 +8154,7 @@ function _pfRow(label,val,wide){
       var _mtE = String(cur==null?'':cur).trim()==='';
       return '<div style="'+(wide?'grid-column:span 2;':'')+'">'
         + '<div style="font-size:10px;font-weight:700;color:'+(_mtE?'#854d0e':'#64748b')+';margin-bottom:3px;">'+esc(label)+(_mtE?' <span style="font-size:9px;background:#fde047;color:#713f12;border-radius:4px;padding:1px 5px;font-weight:800;">未入力</span>':'')+'</div>'
-        + '<input type="text" value="'+esc(String(cur))+'" oninput="_orgEditInput(\''+key+'\',this.value);var _e=this.value.trim()===\'\';this.style.background=_e?\'#fef9c3\':\'#fff\';this.style.borderColor=_e?\'#eab308\':\'#cbd5e1\';" '
+        + '<input type="text" value="'+esc(String(cur))+'" oninput="_orgEditInput('+_ja(key)+',this.value);var _e=this.value.trim()===\'\';this.style.background=_e?\'#fef9c3\':\'#fff\';this.style.borderColor=_e?\'#eab308\':\'#cbd5e1\';" '
         + 'style="width:100%;font-size:12.5px;padding:6px 9px;border:1px solid '+(_mtE?'#eab308':'#cbd5e1')+';border-radius:6px;box-sizing:border-box;background:'+(_mtE?'#fef9c3':'#fff')+';">'
         + '</div>';
     }
@@ -8400,10 +8405,10 @@ function _orgOfcContactHtml(oi){
   _ORG_DAYS.forEach(function(d){
     var v=H[d[0]]||{};
     h+='<span style="font-size:12px;font-weight:700;color:#475569;">'+d[1]+'</span>'
-      +'<input type="time" value="'+esc(String(v.from||''))+'"'+(v.none?' disabled':'')+' onchange="_orgOfcHourSet('+oi+',\''+d[0]+'\',\'from\',this.value)" style="'+iS+(v.none?'opacity:.4;':'')+'">'
+      +'<input type="time" value="'+esc(String(v.from||''))+'"'+(v.none?' disabled':'')+' onchange="_orgOfcHourSet('+oi+','+_ja(d[0])+',\'from\',this.value)" style="'+iS+(v.none?'opacity:.4;':'')+'">'
       +'<span style="font-size:12px;color:#94a3b8;text-align:center;">〜</span>'
-      +'<input type="time" value="'+esc(String(v.to||''))+'"'+(v.none?' disabled':'')+' onchange="_orgOfcHourSet('+oi+',\''+d[0]+'\',\'to\',this.value)" style="'+iS+(v.none?'opacity:.4;':'')+'">'
-      +'<label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#94a3b8;cursor:pointer;white-space:nowrap;"><input type="checkbox"'+(v.none?' checked':'')+' onchange="_orgOfcHourSet('+oi+',\''+d[0]+'\',\'none\',this.checked)">なし</label>';
+      +'<input type="time" value="'+esc(String(v.to||''))+'"'+(v.none?' disabled':'')+' onchange="_orgOfcHourSet('+oi+','+_ja(d[0])+',\'to\',this.value)" style="'+iS+(v.none?'opacity:.4;':'')+'">'
+      +'<label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#94a3b8;cursor:pointer;white-space:nowrap;"><input type="checkbox"'+(v.none?' checked':'')+' onchange="_orgOfcHourSet('+oi+','+_ja(d[0])+',\'none\',this.checked)">なし</label>';
   });
   h+='</div>';
   var meth=function(title,w){
@@ -8411,11 +8416,11 @@ function _orgOfcContactHtml(oi){
     var t='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;"><span style="font-size:11px;font-weight:700;color:#64748b;">'+title+'</span>'
       +(w==='emg'?'<button type="button" onclick="_orgOfcEmgSame('+oi+')" style="font-size:10.5px;padding:2px 8px;border:1px solid #cbd5e1;border-radius:5px;background:#f8fafc;color:#334155;cursor:pointer;">相談方法と同じにする</button>':'')+'</div>';
     t+='<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:12.5px;margin-bottom:6px;">';
-    [['f2f','直接面談'],['tel','電話'],['mail','メール']].forEach(function(k){ t+='<label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox"'+(m[k[0]]?' checked':'')+' onchange="_orgOfcMethSet('+oi+',\''+w+'\',\''+k[0]+'\',this.checked)">'+k[1]+'</label>'; });
-    t+='<span style="display:flex;align-items:center;gap:5px;flex:1;min-width:200px;">その他<input type="text" value="'+esc(String(m.other||''))+'" placeholder="LINE 等" onchange="_orgOfcMethSet('+oi+',\''+w+'\',\'other\',this.value)" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;flex:1;min-width:0;"></span></div>';
+    [['f2f','直接面談'],['tel','電話'],['mail','メール']].forEach(function(k){ t+='<label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox"'+(m[k[0]]?' checked':'')+' onchange="_orgOfcMethSet('+oi+','+_ja(w)+','+_ja(k[0])+',this.checked)">'+k[1]+'</label>'; });
+    t+='<span style="display:flex;align-items:center;gap:5px;flex:1;min-width:200px;">その他<input type="text" value="'+esc(String(m.other||''))+'" placeholder="LINE 等" onchange="_orgOfcMethSet('+oi+','+_ja(w)+',\'other\',this.value)" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;flex:1;min-width:0;"></span></div>';
     t+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">'
-      +'<input type="tel" value="'+esc(String(m.telNo||''))+'" placeholder="電話番号" onchange="_orgOfcMethSet('+oi+',\''+w+'\',\'telNo\',this.value)" style="flex:1;min-width:150px;padding:6px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">'
-      +'<input type="email" value="'+esc(String(m.mailAddr||''))+'" placeholder="メールアドレス" onchange="_orgOfcMethSet('+oi+',\''+w+'\',\'mailAddr\',this.value)" style="flex:1;min-width:180px;padding:6px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">'
+      +'<input type="tel" value="'+esc(String(m.telNo||''))+'" placeholder="電話番号" onchange="_orgOfcMethSet('+oi+','+_ja(w)+',\'telNo\',this.value)" style="flex:1;min-width:150px;padding:6px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">'
+      +'<input type="email" value="'+esc(String(m.mailAddr||''))+'" placeholder="メールアドレス" onchange="_orgOfcMethSet('+oi+','+_ja(w)+',\'mailAddr\',this.value)" style="flex:1;min-width:180px;padding:6px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">'
       +'</div>';
     return t;
   };
@@ -8458,12 +8463,12 @@ function _orgOfcBessiHtml(oi){
     var same=_orgOfcSameOf(oi,key);
     var t='<div style="border:1px solid #e2e8f0;border-radius:10px;padding:'+(same?'8px 12px':'10px 12px')+';margin-bottom:8px;background:'+(same?'#fafafa':'#fff')+';">';
     t+='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:12.5px;font-weight:800;color:#334155;">'+title+'</span>'
-      +'<label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#4338ca;background:#eef2ff;border:1px solid #c7d2fe;border-radius:99px;padding:3px 11px;cursor:pointer;"><input type="checkbox"'+(same?' checked':'')+' onchange="_orgOfcSameToggle('+oi+',\''+key+'\',this.checked)">本店と同じ</label></div>';
+      +'<label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#4338ca;background:#eef2ff;border:1px solid #c7d2fe;border-radius:99px;padding:3px 11px;cursor:pointer;"><input type="checkbox"'+(same?' checked':'')+' onchange="_orgOfcSameToggle('+oi+','+_ja(key)+',this.checked)">本店と同じ</label></div>';
     if(!same && !_orgOfcHasData(oi,key)) t+='<div style="font-size:11px;color:#b45309;margin-top:3px;">まだ入力がありません（このままだと1-17号は本店の内容で作ります）</div>';
     t+= same ? '<div style="font-size:11px;color:#94a3b8;margin-top:3px;">'+(sub||'本店（共通）と同じ内容で作ります。')+'</div>' : '<div style="margin-top:8px;">'+body()+'</div>';
     return t+'</div>';
   };
-  var inp=function(k, ph){ var v=String(ofc[k]||'').replace(/"/g,'&quot;'); return '<input type="text" value="'+v+'" placeholder="'+esc(ph)+'" oninput="_orgOfcSet('+oi+',\''+k+'\',this.value)" style="width:100%;font-size:12px;padding:6px 8px;border:1.5px solid #e2e8f0;border-radius:6px;box-sizing:border-box;">'; };
+  var inp=function(k, ph){ var v=String(ofc[k]||'').replace(/"/g,'&quot;'); return '<input type="text" value="'+v+'" placeholder="'+esc(ph)+'" oninput="_orgOfcSet('+oi+','+_ja(k)+',this.value)" style="width:100%;font-size:12px;padding:6px 8px;border:1.5px solid #e2e8f0;border-radius:6px;box-sizing:border-box;">'; };
   var lab=function(t){ return '<label style="font-size:10px;font-weight:700;color:#64748b;display:block;margin-bottom:2px;">'+t+'</label>'; };
   // 支援責任者
   var mgrSub=has(P.support_manager_name)?'本店：'+esc(P.support_manager_name)+(has(P.support_manager_title)?'（'+esc(P.support_manager_title)+'）':''):'';
@@ -8497,28 +8502,28 @@ function _orgOfcBessiHtml(oi){
       var list=Array.isArray(oa[kind.key])?oa[kind.key]:[];
       var t='<div style="display:flex;justify-content:flex-end;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap;">';
       if(src.length){
-        t+='<select onchange="_orgOfcAttCopy('+oi+',\''+kind.key+'\',this)" style="font-size:11px;padding:4px 4px;border:1px solid #cbd5e1;border-radius:6px;max-width:180px;background:#fff;"><option value="">本店の名簿からコピー…</option>';
+        t+='<select onchange="_orgOfcAttCopy('+oi+','+_ja(kind.key)+',this)" style="font-size:11px;padding:4px 4px;border:1px solid #cbd5e1;border-radius:6px;max-width:180px;background:#fff;"><option value="">本店の名簿からコピー…</option>';
         src.forEach(function(p,si){ if(p && has(p.name)) t+='<option value="'+si+'">'+esc(p.name)+'</option>'; });
         t+='</select>';
       }
-      t+='<button type="button" onclick="_orgOfcAttAdd('+oi+',\''+kind.key+'\')" style="font-size:11px;padding:4px 10px;background:'+kind.color+';color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:700;">＋ 追加</button></div>';
+      t+='<button type="button" onclick="_orgOfcAttAdd('+oi+','+_ja(kind.key)+')" style="font-size:11px;padding:4px 10px;background:'+kind.color+';color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:700;">＋ 追加</button></div>';
       if(!list.length) t+='<div style="font-size:11px;color:#94a3b8;text-align:center;padding:6px;">「＋ 追加」か「本店の名簿からコピー」で入れてください（空のままなら本店の名簿を使います）</div>';
       t+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px;">';
       list.forEach(function(p,ai){
         p=p||{};
         t+='<div style="background:'+kind.bg+';border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;">';
         t+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><span style="font-size:11px;color:'+kind.color+';font-weight:800;width:22px;text-align:center;">'+(ai+1)+'</span><span style="font-size:11.5px;font-weight:700;color:#0f2040;flex:1;">'+esc(p.name||'（未入力）')+'</span>';
-        t+='<button type="button" onclick="_orgOfcAttRemove('+oi+',\''+kind.key+'\','+ai+')" style="font-size:10px;padding:3px 7px;background:#fff;color:#dc2626;border:1px solid #dc2626;border-radius:5px;cursor:pointer;font-weight:700;">✕</button></div>';
+        t+='<button type="button" onclick="_orgOfcAttRemove('+oi+','+_ja(kind.key)+','+ai+')" style="font-size:10px;padding:3px 7px;background:#fff;color:#dc2626;border:1px solid #dc2626;border-radius:5px;cursor:pointer;font-weight:700;">✕</button></div>';
         t+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">';
         kind.fields.forEach(function(f){
           var v=String(p[f[0]]||'').replace(/"/g,'&quot;');
-          t+='<div>'+lab(f[1]+'<span style="color:#d97706;"> *</span>')+'<input type="text" value="'+v+'" placeholder="'+esc(f[2])+'" oninput="_orgOfcAttSet('+oi+',\''+kind.key+'\','+ai+',\''+f[0]+'\',this.value)" style="width:100%;font-size:12px;padding:6px 8px;border:1.5px solid #e2e8f0;border-radius:6px;box-sizing:border-box;"></div>';
+          t+='<div>'+lab(f[1]+'<span style="color:#d97706;"> *</span>')+'<input type="text" value="'+v+'" placeholder="'+esc(f[2])+'" oninput="_orgOfcAttSet('+oi+','+_ja(kind.key)+','+ai+','+_ja(f[0])+',this.value)" style="width:100%;font-size:12px;padding:6px 8px;border:1.5px solid #e2e8f0;border-radius:6px;box-sizing:border-box;"></div>';
         });
         t+='</div>';
         if(kind.key==='interpreters'){
           var codes=Array.isArray(p.language_codes)?p.language_codes:[];
           t+='<div style="margin-top:6px;">'+lab('対応言語<span style="color:#d97706;"> *</span>')+'<div style="display:flex;flex-wrap:wrap;gap:4px 8px;border:1.5px solid #e2e8f0;border-radius:6px;padding:5px 7px;background:#fff;">';
-          master.forEach(function(m){ t+='<label style="display:inline-flex;align-items:center;gap:3px;font-size:11px;cursor:pointer;white-space:nowrap;"><input type="checkbox" '+(codes.indexOf(m.code)>=0?'checked':'')+' onchange="_orgOfcAttLang('+oi+','+ai+',\''+m.code+'\',this.checked)">'+(m.flag_emoji||'')+' '+esc(m.name_ja)+'</label>'; });
+          master.forEach(function(m){ t+='<label style="display:inline-flex;align-items:center;gap:3px;font-size:11px;cursor:pointer;white-space:nowrap;"><input type="checkbox" '+(codes.indexOf(m.code)>=0?'checked':'')+' onchange="_orgOfcAttLang('+oi+','+ai+','+_ja(m.code)+',this.checked)">'+(m.flag_emoji||'')+' '+esc(m.name_ja)+'</label>'; });
           t+='</div></div>';
         }
         t+='</div>';
@@ -8575,10 +8580,10 @@ function _orgOfcMethBody(oi){
     var t='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;"><span style="font-size:11px;font-weight:700;color:#64748b;">'+title+'</span>'
       +(w==='emg'?'<button type="button" onclick="_orgOfcEmgSame('+oi+')" style="font-size:10.5px;padding:2px 8px;border:1px solid #cbd5e1;border-radius:5px;background:#f8fafc;color:#334155;cursor:pointer;">相談方法と同じにする</button>':'')+'</div>';
     t+='<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:12.5px;margin-bottom:6px;">';
-    [['f2f','直接面談'],['tel','電話'],['mail','メール']].forEach(function(k){ t+='<label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox"'+(m[k[0]]?' checked':'')+' onchange="_orgOfcMethSet('+oi+',\''+w+'\',\''+k[0]+'\',this.checked)">'+k[1]+'</label>'; });
-    t+='<span style="display:flex;align-items:center;gap:5px;flex:1;min-width:200px;">その他<input type="text" value="'+esc(String(m.other||''))+'" placeholder="LINE 等" onchange="_orgOfcMethSet('+oi+',\''+w+'\',\'other\',this.value)" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;flex:1;min-width:0;"></span></div>';
-    t+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;"><input type="tel" value="'+esc(String(m.telNo||''))+'" placeholder="電話番号" onchange="_orgOfcMethSet('+oi+',\''+w+'\',\'telNo\',this.value)" style="flex:1;min-width:150px;padding:6px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">'
-      +'<input type="email" value="'+esc(String(m.mailAddr||''))+'" placeholder="メールアドレス" onchange="_orgOfcMethSet('+oi+',\''+w+'\',\'mailAddr\',this.value)" style="flex:1;min-width:180px;padding:6px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;"></div>';
+    [['f2f','直接面談'],['tel','電話'],['mail','メール']].forEach(function(k){ t+='<label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox"'+(m[k[0]]?' checked':'')+' onchange="_orgOfcMethSet('+oi+','+_ja(w)+','+_ja(k[0])+',this.checked)">'+k[1]+'</label>'; });
+    t+='<span style="display:flex;align-items:center;gap:5px;flex:1;min-width:200px;">その他<input type="text" value="'+esc(String(m.other||''))+'" placeholder="LINE 等" onchange="_orgOfcMethSet('+oi+','+_ja(w)+',\'other\',this.value)" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;flex:1;min-width:0;"></span></div>';
+    t+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;"><input type="tel" value="'+esc(String(m.telNo||''))+'" placeholder="電話番号" onchange="_orgOfcMethSet('+oi+','+_ja(w)+',\'telNo\',this.value)" style="flex:1;min-width:150px;padding:6px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">'
+      +'<input type="email" value="'+esc(String(m.mailAddr||''))+'" placeholder="メールアドレス" onchange="_orgOfcMethSet('+oi+','+_ja(w)+',\'mailAddr\',this.value)" style="flex:1;min-width:180px;padding:6px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;"></div>';
     return t;
   };
   return meth('相談方法','consult')+meth('緊急時対応','emg');
@@ -8590,10 +8595,10 @@ function _orgOfcHoursBody(oi){
   _ORG_DAYS.forEach(function(d){
     var v=H[d[0]]||{};
     t+='<span style="font-size:12px;font-weight:700;color:#475569;">'+d[1]+'</span>'
-      +'<input type="time" value="'+esc(String(v.from||''))+'"'+(v.none?' disabled':'')+' onchange="_orgOfcHourSet('+oi+',\''+d[0]+'\',\'from\',this.value)" style="'+iS+(v.none?'opacity:.4;':'')+'">'
+      +'<input type="time" value="'+esc(String(v.from||''))+'"'+(v.none?' disabled':'')+' onchange="_orgOfcHourSet('+oi+','+_ja(d[0])+',\'from\',this.value)" style="'+iS+(v.none?'opacity:.4;':'')+'">'
       +'<span style="font-size:12px;color:#94a3b8;text-align:center;">〜</span>'
-      +'<input type="time" value="'+esc(String(v.to||''))+'"'+(v.none?' disabled':'')+' onchange="_orgOfcHourSet('+oi+',\''+d[0]+'\',\'to\',this.value)" style="'+iS+(v.none?'opacity:.4;':'')+'">'
-      +'<label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#94a3b8;cursor:pointer;white-space:nowrap;"><input type="checkbox"'+(v.none?' checked':'')+' onchange="_orgOfcHourSet('+oi+',\''+d[0]+'\',\'none\',this.checked)">なし</label>';
+      +'<input type="time" value="'+esc(String(v.to||''))+'"'+(v.none?' disabled':'')+' onchange="_orgOfcHourSet('+oi+','+_ja(d[0])+',\'to\',this.value)" style="'+iS+(v.none?'opacity:.4;':'')+'">'
+      +'<label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#94a3b8;cursor:pointer;white-space:nowrap;"><input type="checkbox"'+(v.none?' checked':'')+' onchange="_orgOfcHourSet('+oi+','+_ja(d[0])+',\'none\',this.checked)">なし</label>';
   });
   return t+'</div>';
 }
@@ -8627,7 +8632,7 @@ function _orgOfficesSectionHtml(){
       f.forEach(function(x){
         var val=String(ofc[x[0]]||'').replace(/"/g,'&quot;');
         h+='<div style="grid-column:span '+(x[3]==='2fr'?'2':'1')+';"><label style="font-size:10px;font-weight:700;color:#64748b;display:block;margin-bottom:2px;">'+x[1]+'</label>'
-          +'<input type="text" value="'+val+'" placeholder="'+esc(x[2])+'" oninput="_orgOfficeSet('+oi+',\''+x[0]+'\',this.value,true)" onchange="_orgOfficeSet('+oi+',\''+x[0]+'\',this.value)" style="width:100%;font-size:12px;padding:6px 8px;border:1.5px solid #e2e8f0;border-radius:6px;outline:none;box-sizing:border-box;"></div>';
+          +'<input type="text" value="'+val+'" placeholder="'+esc(x[2])+'" oninput="_orgOfficeSet('+oi+','+_ja(x[0])+',this.value,true)" onchange="_orgOfficeSet('+oi+','+_ja(x[0])+',this.value)" style="width:100%;font-size:12px;padding:6px 8px;border:1.5px solid #e2e8f0;border-radius:6px;outline:none;box-sizing:border-box;"></div>';
       });
       h+='</div></div>';
     });
@@ -9606,7 +9611,7 @@ var _KY_MAILS={};
 function _kyDl(list){ return '<div class="ky-dlrow">'+list.map(function(x){ return '<a class="ky-dl" href="'+x.u+'" target="_blank" rel="noopener">📄 '+x.l+'</a>'; }).join('')+'</div>'; }
 function _kyMail(id,subject,body){
   _KY_MAILS[id]='件名：'+subject+'\n\n'+body;
-  return '<div class="ky-mail"><div class="ky-mail-h"><span>✉️ 件名・文例（例）</span><button type="button" class="ky-mail-copy" onclick="_kyCopyRaw(_KY_MAILS[\''+id+'\'],this)">件名・本文をコピー</button></div>'+
+  return '<div class="ky-mail"><div class="ky-mail-h"><span>✉️ 件名・文例（例）</span><button type="button" class="ky-mail-copy" onclick="_kyCopyRaw(_KY_MAILS['+_ja(id)+'],this)">件名・本文をコピー</button></div>'+
     '<div class="ky-mail-sub"><b>件名：</b>'+subject+'</div><pre class="ky-mail-body">'+body+'</pre>'+
     '<div class="ky-mail-note">〇〇の部分を書き換えてお使いください。</div></div>';
 }
@@ -10023,7 +10028,7 @@ function _kyStepFlow(s){
      '<button type="button" class="ky-copy ky-print" onclick="_kyPrintFlow()">🖨 印刷・PDF保存</button>'+
      '<span>'+(role==='shozoku'?'企業へメール・LINEでそのまま転送できます':'メール・LINE・チャットにそのまま貼り付けられます')+'</span></div>';
   h+='<div class="ky-prog"><div class="ky-prog-head"><b>進捗 '+done+' / '+steps.length+'</b>'+
-     (done>0?'<a href="javascript:void(0)" class="ky-reset" onclick="_kyResetChecks(\''+s.id+'\',\''+role+'\')">チェックをリセット</a>':'')+'</div>'+
+     (done>0?'<a href="javascript:void(0)" class="ky-reset" onclick="_kyResetChecks('+_ja(s.id)+','+_ja(role)+')">チェックをリセット</a>':'')+'</div>'+
      '<div class="ky-prog-bar"><span style="width:'+pct+'%"></span></div></div>';
   h+='<div class="ky-steps">';
   steps.forEach(function(st,i){
@@ -10031,7 +10036,7 @@ function _kyStepFlow(s){
     h+='<div class="ky-step'+(on?' done':'')+'">'+
        '<div class="ky-step-top">'+
          '<b class="t">'+st.t+(st.tag?' <span class="ky-tag">'+st.tag+'</span>':'')+'</b>'+
-         '<label class="ky-chk" onclick="_kyToggleStep(\''+s.id+'\',\''+role+'\','+i+');return false;">'+
+         '<label class="ky-chk" onclick="_kyToggleStep('+_ja(s.id)+','+_ja(role)+','+i+');return false;">'+
            '<span class="ky-chk-box">'+(on?'✔':'')+'</span>'+
            '<span class="ky-chk-lbl">'+(on?'済 <span class="ky-chk-date">'+_kyFmtDate(chk[i])+'</span>':'完了にする')+'</span>'+
          '</label>'+
@@ -10161,7 +10166,7 @@ function renderKyogikai(){
   _visSectors.forEach(function(x){
     var cls='ky-chip'+(x.id===_kyogikaiSector?' on':'')+(x.omit?' omit':'')+((x.newfield||x.isnew)?' newf':'');
     var tag=x.omit?' <span class="ky-chip-tag">省略</span>':((x.newfield||x.isnew)?' <span class="ky-chip-tag nf">新設</span>':'');
-    chips+='<div class="'+cls+'" onclick="_kySetSector(\''+x.id+'\')">'+x.name+(x.alert?' ⚠️':'')+tag+'</div>';
+    chips+='<div class="'+cls+'" onclick="_kySetSector('+_ja(x.id)+')">'+x.name+(x.alert?' ⚠️':'')+tag+'</div>';
   });
   h+='<div class="ky-sec"><h3>分野を選んで加入ステップを確認</h3>'+
     (_kyogikaiRole==='shien'
@@ -10246,7 +10251,7 @@ function renderGuide(){
     '@media(max-width:640px){.gd-sec{padding:14px;} .gd-hero{padding:18px;} .gd-st{grid-template-columns:1fr;}}'+
   '</style>';
   function sec(id,title,open,body){
-    return '<div class="gd-sec" id="'+id+'"><h3>'+title+(open?'<button class="gd-open" onclick="_gdGo(\''+open+'\')">この画面を開く →</button>':'')+'</h3>'+body+'</div>';
+    return '<div class="gd-sec" id="'+id+'"><h3>'+title+(open?'<button class="gd-open" onclick="_gdGo('+_ja(open)+')">この画面を開く →</button>':'')+'</h3>'+body+'</div>';
   }
   var toc=[
     ['gd-tutorial','チュートリアル：新規案件依頼'],['gd-flowqa','申請の流れ Q&A'],
@@ -10257,7 +10262,7 @@ function renderGuide(){
   ]).filter(function(t){ return !(t[0]==='gd-tools' && _noTokutei()); });
   var h=css+'<div class="gd">';
   h+='<div class="gd-hero"><h2>O-Link 使い方ガイド</h2><p>登録支援機関マイページでできることと、基本の操作をまとめています。各章の「この画面を開く」から、そのまま該当画面へ移動できます。<br>各画面の <b>このページの見方</b>・<b>使い方を見る</b> を押すと、画面の上で1ステップずつ案内します。</p></div>';
-  h+='<div class="gd-toc">'+toc.map(function(t){return '<button onclick="_gdJump(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div>';
+  h+='<div class="gd-toc">'+toc.map(function(t){return '<button onclick="_gdJump('+_ja(t[0])+')">'+t[1]+'</button>';}).join('')+'</div>';
 
 
   // ver.20261019.test01: チュートリアル（新規案件依頼）／ver.20261029.test10: 練習モードは廃止
@@ -10864,7 +10869,7 @@ function buildNotifItem(n,isConfirmed){
   if(isConfirmed) h+=' / ✓ 確認済 '+esc(fmtTime(n.confirmed_at));
   h+='</div>';
   if(!isConfirmed){
-    h+='<button class="notif-confirm-btn" onclick="confirmNotification(\''+esc(n.id)+'\')">確認済みにする</button>';
+    h+='<button class="notif-confirm-btn" onclick="confirmNotification('+_ja(n.id)+')">確認済みにする</button>';
   }
   h+='</div>';
   return h;
@@ -11648,8 +11653,8 @@ function _ncOpenAddrPicker(){
       +   '<div style="font-size:12.5px;font-weight:700;color:#0f2040;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(e.name||'（名前なし）')+'</div>'
       +   '<div style="font-size:11px;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(e.email||'')+' <span style="color:#94a3b8;">・'+esc(String(e.lastUsed||'').slice(0,10))+'</span></div>'
       + '</div>'
-      + '<button type="button" onclick="_ncPickAddr(\''+encodeURIComponent(e.raw)+'\',\'to\')" style="font-size:11px;padding:4px 10px;background:#eff6ff;color:#1F4E79;border:1px solid #bfdbfe;border-radius:6px;cursor:pointer;font-weight:700;flex-shrink:0;">TOへ</button>'
-      + '<button type="button" onclick="_ncPickAddr(\''+encodeURIComponent(e.raw)+'\',\'cc\')" style="font-size:11px;padding:4px 10px;background:#f8fafc;color:#475569;border:1px solid #cbd5e1;border-radius:6px;cursor:pointer;font-weight:700;flex-shrink:0;">CCへ</button>'
+      + '<button type="button" onclick="_ncPickAddr('+_ja(encodeURIComponent(e.raw))+',\'to\')" style="font-size:11px;padding:4px 10px;background:#eff6ff;color:#1F4E79;border:1px solid #bfdbfe;border-radius:6px;cursor:pointer;font-weight:700;flex-shrink:0;">TOへ</button>'
+      + '<button type="button" onclick="_ncPickAddr('+_ja(encodeURIComponent(e.raw))+',\'cc\')" style="font-size:11px;padding:4px 10px;background:#f8fafc;color:#475569;border:1px solid #cbd5e1;border-radius:6px;cursor:pointer;font-weight:700;flex-shrink:0;">CCへ</button>'
       + '</div>';
   }).join('') : '<div style="text-align:center;color:#94a3b8;font-size:12px;padding:24px;">この所属機関の過去の宛先はまだありません</div>';
   box.innerHTML='<div style="background:#fff;border-radius:14px;width:100%;max-width:520px;max-height:80vh;display:flex;flex-direction:column;box-shadow:0 12px 36px rgba(0,0,0,.25);">'
@@ -12058,7 +12063,7 @@ function _ncBillMailSugRefresh(){
   if(!list.length){ box.style.display='none'; box.innerHTML=''; return; }
   box.style.display='';
   box.innerHTML='<div style="font-size:10.5px;color:#166534;font-weight:800;margin-bottom:3px;">送付先メールの提案（押すと入ります）</div><div style="display:flex;gap:5px;flex-wrap:wrap;">'
-    +list.slice(0,4).map(function(x){ return '<button type="button" class="nc-sug-chip" onclick="_ncBillPickMail(\''+encodeURIComponent(x.email)+'\',\''+encodeURIComponent(x.person)+'\')">'+esc((x.person?x.person+' ':'')+x.email)+' <span style="font-weight:500;color:#15803d;">（'+esc(x.why)+'）</span></button>'; }).join('')+'</div>';
+    +list.slice(0,4).map(function(x){ return '<button type="button" class="nc-sug-chip" onclick="_ncBillPickMail('+_ja(encodeURIComponent(x.email))+','+_ja(encodeURIComponent(x.person))+')">'+esc((x.person?x.person+' ':'')+x.email)+' <span style="font-weight:500;color:#15803d;">（'+esc(x.why)+'）</span></button>'; }).join('')+'</div>';
 }
 function _ncBillPickMail(eEnc,pEnc){
   var e=document.getElementById('nc_billEmail'), p=document.getElementById('nc_billPerson');
@@ -12090,7 +12095,7 @@ function _ncBillHintRefresh(){
       var top=sh[0];
       h+='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;color:#334155;font-size:11.5px;line-height:1.6;margin-bottom:6px;">'
         +'<span style="flex:1;min-width:200px;">💴 これまでの大房からの請求：'+parts.map(esc).join('　／　')+'</span>'
-        +((!last && !cur && (top.bill_to==='company'||top.bill_to==='agency'))?'<button type="button" onclick="_ncBillUseSales(\''+top.bill_to+'\')" style="padding:4px 12px;border-radius:999px;font-size:11.5px;font-weight:800;background:#475569;color:#fff;border:none;cursor:pointer;white-space:nowrap;">'+esc(lbl[top.bill_to])+'にする</button>':'')+'</div>';
+        +((!last && !cur && (top.bill_to==='company'||top.bill_to==='agency'))?'<button type="button" onclick="_ncBillUseSales('+_ja(top.bill_to)+')" style="padding:4px 12px;border-radius:999px;font-size:11.5px;font-weight:800;background:#475569;color:#fff;border:none;cursor:pointer;white-space:nowrap;">'+esc(lbl[top.bill_to])+'にする</button>':'')+'</div>';
     }
     if(!last && !sh.length && !cur) h+='<div style="font-size:11px;color:#64748b;margin-bottom:6px;">この会社は、大房への依頼・請求がまだありません。宛名・送付先がわからないときは「大房行政書士法人より所属機関へ請求先を確認する」を選んでください。</div>';
   }
@@ -12130,7 +12135,7 @@ function _ncAddrSugRefresh(){
   if(!sug.length){ box.style.display='none'; box.innerHTML=''; return; }
   box.style.display='';
   box.innerHTML='<div style="font-size:10.5px;color:#166534;font-weight:800;margin-bottom:3px;">宛先の提案（押すと入ります）</div><div style="display:flex;gap:5px;flex-wrap:wrap;">'
-    +sug.map(function(x){ return '<button type="button" class="nc-sug-chip" title="'+esc(x.raw)+'" onclick="_ncPickAddr(\''+encodeURIComponent(x.raw)+'\',\''+x.kind+'\');_ncAddrSugRefresh();_ncBillSync();">＋'+(x.kind==='to'?'TO':'CC')+' '+esc(x.label)+' <span style="font-weight:500;color:#15803d;">（'+esc(x.why)+'）</span></button>'; }).join('')+'</div>';
+    +sug.map(function(x){ return '<button type="button" class="nc-sug-chip" title="'+esc(x.raw)+'" onclick="_ncPickAddr('+_ja(encodeURIComponent(x.raw))+','+_ja(x.kind)+');_ncAddrSugRefresh();_ncBillSync();">＋'+(x.kind==='to'?'TO':'CC')+' '+esc(x.label)+' <span style="font-weight:500;color:#15803d;">（'+esc(x.why)+'）</span></button>'; }).join('')+'</div>';
 }
 // 同じ所属機関の過去依頼からTO/CCを自動流用（未入力時のみ）
 function _ncPrefillToCc(){
