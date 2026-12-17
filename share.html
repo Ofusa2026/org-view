@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261217.02: 人材詳細の「書類PDF」と一覧のPDF列に、新しい在留カード（表・裏）・指定書を追加（窓口で本人が受け取ったあと案件LINEグループに届いた写真を案シスが人材フォルダに保存したもの。org_card_list、範囲はその機関の案件だけ）。まとめてダウンロードあり。保存から7日は🆕。 -->
 <!-- ver.20261217.01: 新規案件依頼の下書きをDBにも保存（olink_nc_drafts／RPC olink_nc_draft_list・_save・_delete）。別のパソコン・別のブラウザで開いても「続きから入れる」が出る。保存はブラウザ＋DB（DBは5秒ごと・閉じるとき・再読み込みのとき）。パソコン（ブラウザ）ごとに1件持ち、複数あれば一覧で出す。続けた下書きはその行に上書きし、送れたら消す。別のパソコンで送った下書きは、元のパソコンのブラウザ分も次に開いたとき消す。30日で消える。 -->
 <!-- ver.20261216.03: LINE用の依頼文（送信直後・「送信した依頼」の📋LINEテキストの両方）で、送り出し機関があれば■人材紹介手数料のすぐ下に「■送り出し機関」（名称（国）・手数料（負担先））を出す。省略・未入力のときは出さない。WHATS_NEW 全機関・通知なし -->
 <!-- ver.20261216.02: 「送信した依頼」一覧の「📋 LINEテキスト」で、■人材紹介手数料がいつも（　　）になっていたのを直した（O-Linkで入れた紹介手数料が依頼文に出なかった。アジアンエージェンシーなどで発生）。依頼の記録の intro_fee から、全員同じなら「1人あたり ¥…」、人ごとに違えば氏名ごとに出す。あわせて■発行手数料の負担先も送信時と同じく出す。WHATS_NEW 全機関・通知なし -->
@@ -913,7 +914,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261217.01</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261217.02</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -1716,6 +1717,7 @@ function createOrgIntake(records){return sbRpc('create_org_intake',{p_token:curr
 // ver.20260702.01: 認証つき書類配信（GAS getOrgDoc）— ファイルは非公開のまま、token+パスワード認証を通した閲覧者だけがプレビュー/ダウンロード
 var GAS_URL='https://script.google.com/macros/s/AKfycbxxBta5g1jXVzTf-s4EgaIbMc3No42aaH8guMOorQQ8HZl2SlNu-8vpu0fCFj_rjKsalQ/exec';
 var allDocsByCase={}, _olDocLabel={}, _coFilesByCo={}; var _ninteiByCo={}; var _juusetsuByCase={};  // ver.20261119.04
+var _cardByCase={};  // ver.20261217.02: 窓口で受け取った新しい在留カード・指定書（org_card_list）
 // ver.20260702.02: 案件管理システムと同じ堅牢なGAS呼び出し（fetch cors 主／JSONP・XHR フォールバック）
 function _olParseCb(text,cb){
   var fp=text.indexOf('('); if(fp>=0){ var lp=text.lastIndexOf(')'); if(lp>fp){ try{cb(JSON.parse(text.slice(fp+1,lp)));return;}catch(e){} } }
@@ -1989,6 +1991,15 @@ var NOTIF_LABELS={'申請済(番号待)':'申請済（番号待ち）','受付�
 // 新バージョン初見時に右上トーストで通知（localStorage 'share_last_seen_version' で記録）。
 // 軽微な内部変更で通知を出したくない場合は notify: false を指定。履歴モーダルには表示される。
 var WHATS_NEW = [
+  {
+    version: 'ver.20261217.02',
+    date: '2026-12-17',
+    audience: 'all',
+    notify: false,
+    items: [
+      '人材の詳細「書類PDF」に<b>🪪 新しい在留カード</b>（表・裏・指定書）を追加しました。窓口で受け取った新しい在留カードの写真が届いている人材だけ表示され、まとめてダウンロードもできます。一覧のPDF欄にも「在留カード」が出ます。'
+    ]
+  },
   {
     version: 'ver.20261217.01',
     date: '2026-12-17',
@@ -3186,6 +3197,26 @@ function _ninteiLine(companyId){
   return h;
 }
 // ver.20261119.05: 人材詳細の「重要事項説明書」（人材フォルダから自動で拾ったもの。企業が共有を承認したときだけ開ける）
+/* ver.20261217.02: 新しい在留カード（表・裏）と指定書。案シスが案件LINEグループの写真を人材フォルダに保存したもの */
+function _olCardNew(cd){ var t=Date.parse(cd&&cd.at||''); return !!t && (Date.now()-t)<7*86400000; }
+function _olCardDl(u){ var m=String(u||'').match(/\/d\/([A-Za-z0-9_-]+)/)||String(u||'').match(/[?&]id=([A-Za-z0-9_-]+)/); return m?('https://drive.google.com/uc?export=download&id='+m[1]):u; }
+function _olCardDlAll(caseId){
+  var cd=_cardByCase[caseId]||{}; var us=[cd.front,(cd.back_blank?null:cd.back),cd.shitei].filter(Boolean);
+  us.forEach(function(u,i){ setTimeout(function(){ var f=document.createElement('iframe'); f.style.display='none'; f.src=_olCardDl(u); document.body.appendChild(f); setTimeout(function(){ try{f.remove();}catch(e){} },60000); }, i*900); });
+}
+function _olCardHtml(caseId){
+  var cd=_cardByCase[caseId]; if(!cd||!(cd.front||cd.back||cd.shitei)) return '';
+  var btn=function(u,lab,ic){ return u ? '<a href="'+esc(safeUrl(u))+'" target="_blank" rel="noopener" style="display:inline-block;background:#0f766e;color:#fff;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;text-decoration:none;margin:0 6px 6px 0;">'+ic+' '+lab+'</a>' : '<span style="display:inline-block;background:#f1f5f9;color:#94a3b8;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;margin:0 6px 6px 0;">— '+lab+'</span>'; };
+  var h='<div style="padding:8px 10px;margin-top:8px;background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;">'
+    +'<div style="font-size:12px;font-weight:800;color:#0f2040;margin-bottom:6px;">🪪 新しい在留カード'+(_olCardNew(cd)?' <span style="background:#dc2626;color:#fff;border-radius:8px;padding:1px 6px;font-size:9.5px;">NEW</span>':'')+'</div>';
+  h+=btn(cd.front,'在留カード（表）','🪪');
+  h+=cd.back_blank ? '<span style="display:inline-block;background:#f1f5f9;color:#64748b;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;margin:0 6px 6px 0;">裏：記載なし</span>' : btn(cd.back,'在留カード（裏）','🔄');
+  h+=btn(cd.shitei,'指定書','📄');
+  var d=cd.received_date||cd.pickup_date; if(d) h+='<div style="font-size:10.5px;color:#64748b;">窓口での受取日：'+esc(String(d).slice(5).split('-').map(function(x){return String(parseInt(x,10));}).join('/'))+'</div>';
+  var n=[cd.front,(cd.back_blank?null:cd.back),cd.shitei].filter(Boolean).length;
+  if(n) h+='<div style="margin-top:6px;"><button onclick="_olCardDlAll('+_ja(caseId)+')" style="background:#0f2040;color:#fff;border:none;border-radius:6px;padding:4px 12px;font-size:11px;font-weight:700;cursor:pointer;">⬇ まとめてダウンロード（'+n+'点）</button></div>';
+  return h+'</div>';
+}
 function _juusetsuHtml(caseId){
   var j=_juusetsuByCase[caseId]; if(!j) return '';
   var h='<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;margin-top:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">'
@@ -3509,6 +3540,7 @@ function openPersonModal(caseId, _keep){
   h+=_personSectionTitle('書類PDF');
   h+=buildDownloadCell(c);
   h+=_juusetsuHtml(c.id);  // ver.20261119.05
+  h+=_olCardHtml(c.id);  // ver.20261217.02
   // 書類チェックリスト（人材）
   // ver.20260921.03: 提出期限バッジ／ver.20260921.04: 人材書類を特活分・特定技能1号分に分割（対象3機関×特活×建設のみ）
   var _dlInfo=_ksDocDl(c,p);
@@ -3977,6 +4009,11 @@ function buildDownloadCell(c){
         html+='<span style="'+baseStyle+'background:#f1f5f9;color:#94a3b8;" title="認定証PDFはまだ発行されていません">— 認定証PDF</span>';
       }
     });
+  }
+  // ver.20261217.02: 新しい在留カード（窓口で受け取ってLINEで届いたもの）
+  var _cdl=_cardByCase[c.id];
+  if(_cdl && _cdl.front){
+    html+='<a href="'+esc(safeUrl(_cdl.front))+'" target="_blank" rel="noopener" style="'+baseStyle+'background:#0f766e;color:white;" title="新しい在留カード（表）を開く">'+(_olCardNew(_cdl)?'🆕':'')+'在留カード</a>';
   }
   // ver.20261204.01: Saysayで作って大房が共有した支援計画書（1-17号）。共有した時点の内容で固定したもの（一番新しいものだけ出す）
   var sd=allSharedDocs[c.id];
@@ -11290,6 +11327,7 @@ async function loadData(){
     // ver.20261119.04: 国交省の認定（認定日）と認定証（認定証ファイルは企業が共有を承認したときだけ）
     // ver.20261119.05: 人材ごとの重要事項説明書（ファイルは企業が共有を承認したときだけ）
     _juusetsuByCase={};
+    _cardByCase={}; try{ var _cr=await sbRpc('org_card_list',{p_token:currentToken,p_pass:(currentPass||null)}); if(_cr&&_cr.ok&&Array.isArray(_cr.list)) _cr.list.forEach(function(x){ _cardByCase[x.case_id]=x; }); }catch(e){ console.warn('[org_card_list failed]',e); }  // ver.20261217.02
     try{ var _jr=await sbRpc('org_juusetsu_list',{p_token:currentToken,p_pass:(currentPass||null)}); if(_jr&&_jr.ok&&Array.isArray(_jr.list)) _jr.list.forEach(function(x){ _juusetsuByCase[x.case_id]=x; if(x.file_id) _olDocLabel[x.file_id]='重要事項説明書'; }); }catch(e){ console.warn('[org_juusetsu_list failed]',e); }
     _ninteiByCo={};
     try{ var _nr=await sbRpc('org_nintei_list',{p_token:currentToken,p_pass:(currentPass||null)}); if(_nr&&_nr.ok&&Array.isArray(_nr.list)) _nr.list.forEach(function(x){ _ninteiByCo[x.company_id]=x; if(x.cert_file_id) _olDocLabel[x.cert_file_id]='国交省認定証'; }); }catch(e){ console.warn('[org_nintei_list failed]',e); }
