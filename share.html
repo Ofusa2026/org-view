@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261217.01: 新規案件依頼の下書きをDBにも保存（olink_nc_drafts／RPC olink_nc_draft_list・_save・_delete）。別のパソコン・別のブラウザで開いても「続きから入れる」が出る。保存はブラウザ＋DB（DBは5秒ごと・閉じるとき・再読み込みのとき）。パソコン（ブラウザ）ごとに1件持ち、複数あれば一覧で出す。続けた下書きはその行に上書きし、送れたら消す。別のパソコンで送った下書きは、元のパソコンのブラウザ分も次に開いたとき消す。30日で消える。 -->
 <!-- ver.20261216.03: LINE用の依頼文（送信直後・「送信した依頼」の📋LINEテキストの両方）で、送り出し機関があれば■人材紹介手数料のすぐ下に「■送り出し機関」（名称（国）・手数料（負担先））を出す。省略・未入力のときは出さない。WHATS_NEW 全機関・通知なし -->
 <!-- ver.20261216.02: 「送信した依頼」一覧の「📋 LINEテキスト」で、■人材紹介手数料がいつも（　　）になっていたのを直した（O-Linkで入れた紹介手数料が依頼文に出なかった。アジアンエージェンシーなどで発生）。依頼の記録の intro_fee から、全員同じなら「1人あたり ¥…」、人ごとに違えば氏名ごとに出す。あわせて■発行手数料の負担先も送信時と同じく出す。WHATS_NEW 全機関・通知なし -->
 <!-- ver.20261216.01: onclick などの属性に渡す値を _ja()（JSON の文字列にしてから属性用に変換）に統一。esc() の &#39; が属性の中で ' に戻り、値から抜け出せた問題の対策（セキュリティ診断 高-3）。WHATS_NEW なし（ユーザー確認済み） -->
@@ -912,7 +913,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261216.01</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261217.01</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -1988,6 +1989,15 @@ var NOTIF_LABELS={'申請済(番号待)':'申請済（番号待ち）','受付�
 // 新バージョン初見時に右上トーストで通知（localStorage 'share_last_seen_version' で記録）。
 // 軽微な内部変更で通知を出したくない場合は notify: false を指定。履歴モーダルには表示される。
 var WHATS_NEW = [
+  {
+    version: 'ver.20261217.01',
+    date: '2026-12-17',
+    audience: 'all',
+    notify: true,
+    items: [
+      '📝 <b>案件のご依頼フォームの下書き</b>が、別のパソコンや別のブラウザからも開けるようになりました。入力の途中で閉じても、次にどのパソコンでフォームを開いても「続きから入れる」で戻せます（30日間）。同じ機関の方が別々のパソコンで入力した下書きは、それぞれ残ります。'
+    ]
+  },
   {
     version: 'ver.20261216.03',
     date: '2026-12-16',
@@ -13111,7 +13121,7 @@ function _olVerBanner(nv){
   d.innerHTML='<span>画面が新しくなっています。再読み込みしてからお使いください（入力中の依頼は下書きに残ります）。</span><button type="button" onclick="_olVerReload()" style="background:#ea580c;color:#fff;border:none;border-radius:8px;padding:6px 14px;font-weight:800;cursor:pointer;">再読み込み</button>';
   document.body.appendChild(d);
 }
-function _olVerReload(){ try{ _ncDraftSave(); }catch(_){} location.reload(); }
+function _olVerReload(){ try{ _ncDraftSave(true); }catch(_){} location.reload(); }
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') _olVerCheck(false); });
 setInterval(function(){ _olVerCheck(false); }, 30*60*1000);
 function closeNewCaseModal(force){
@@ -13912,15 +13922,55 @@ function _ncIsDirty(){
 function _ncDraftEnabled(){ return !window._ncEditIds && !window._ncPractice; }
 var _ncDraftT=null;
 function _ncDraftSaveSoon(){ clearTimeout(_ncDraftT); _ncDraftT=setTimeout(_ncDraftSave, 700); }
-function _ncDraftSave(){
+function _ncDraftSave(now){
   if(!_ncDraftEnabled()) return;
   var bg=document.getElementById('newCaseModalBg'); if(!bg || !bg.classList.contains('open')) return;
   var fa=document.getElementById('ncFormArea'); if(!fa || fa.style.display==='none') return;
   if(!_ncIsDirty()) return;
-  try{ var d=_ncSerialize(); if(_ncHasContent(d)) localStorage.setItem(_ncDraftKey(), JSON.stringify(d)); }catch(_){}
+  try{
+    var d=_ncSerialize(); if(!_ncHasContent(d)) return;
+    if(_ncDraftCurDev===_ncDevId()) localStorage.setItem(_ncDraftKey(), JSON.stringify(d));
+    _ncDraftPush(d, !!now);
+  }catch(_){}
 }
-function _ncDraftLoad(){ try{ var s=localStorage.getItem(_ncDraftKey()); if(!s) return null; var d=JSON.parse(s); if(!d||d.v!==1) return null; if(Date.now()-(d.at||0)>30*86400000){ _ncDraftClear(); return null; } return _ncHasContent(d)?d:null; }catch(_){ return null; } }
-function _ncDraftClear(){ try{ localStorage.removeItem(_ncDraftKey()); }catch(_){} var b=document.getElementById('ncDraftBanner'); if(b) b.remove(); }
+// ---- ver.20261217.01: 下書きをDBにも保存して、別のパソコン・別のブラウザでも続きから入れられるようにする ----
+// DB：olink_nc_drafts（機関ごと・ブラウザごとに1件。30日で消える）／RPC olink_nc_draft_list・_save・_delete
+function _ncDevId(){ var k='olink_nc_dev', v=''; try{ v=localStorage.getItem(k)||''; if(!v){ v='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,10); localStorage.setItem(k,v); } }catch(_){ v=window._ncDevTmp||(window._ncDevTmp='t'+Math.random().toString(36).slice(2,12)); } return v; }
+var _ncDraftCurDev=null, _ncDraftPushAt=0, _ncDraftPushT=null, _ncDraftItems=[];
+function _ncDraftSrvOk(){ return !!currentToken && currentToken!=='demo' && !_DEMO_OFF && !window._ncPractice; }
+function _ncDraftRpc(fn, body, keep){
+  return fetch(SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',keepalive:!!keep,headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify(body||{})}).then(function(r){ return r.json(); });
+}
+function _ncDraftPush(d, now){
+  if(!_ncDraftSrvOk()) return;
+  clearTimeout(_ncDraftPushT);
+  var go=function(){ _ncDraftPushAt=Date.now(); var dev=(_ncDraftCurDev||_ncDevId()); _ncDraftRpc('olink_nc_draft_save',{p_token:currentToken,p_pass:(currentPass||null),p_dev:dev,p_data:d}, now).then(function(r){ if(r&&r.ok&&dev===_ncDevId()){ try{ localStorage.setItem(_ncDraftKey()+'_srv', String(d.at||0)); }catch(_){} } }).catch(function(){}); };
+  var wait=5000-(Date.now()-_ncDraftPushAt);
+  if(now || wait<=0) go(); else _ncDraftPushT=setTimeout(function(){ try{ var x=_ncSerialize(); if(_ncHasContent(x)) d=x; }catch(_){} go(); }, wait);
+}
+function _ncDraftOk(d){ return d && d.v===1 && (Date.now()-(d.at||0))<=30*86400000 && _ncHasContent(d); }
+// このブラウザの下書き＋DBの下書き（ほかのパソコンの分も）を新しい順に
+function _ncDraftCollect(){
+  var me=_ncDevId(), local=_ncDraftLoad();
+  var fin=function(rows, srv){
+    var items=[], mine=null;
+    (rows||[]).forEach(function(r){ var d=r&&r.data; if(!_ncDraftOk(d)) return; var it={dev:r.dev,d:d,mine:r.dev===me}; if(it.mine) mine=it; items.push(it); });
+    // DBに送ったことのある下書きがDBから消えていたら、別のパソコンで送信・削除された分なので、このブラウザの分も消す
+    if(local && srv && !mine){ var sa=0; try{ sa=parseInt(localStorage.getItem(_ncDraftKey()+'_srv')||'0',10)||0; }catch(_){} if(sa && (local.at||0)<=sa){ try{ localStorage.removeItem(_ncDraftKey()); localStorage.removeItem(_ncDraftKey()+'_srv'); }catch(_){} local=null; } }
+    if(local){ if(mine){ if((local.at||0)>(mine.d.at||0)) mine.d=local; } else items.push({dev:me,d:local,mine:true}); }
+    items.sort(function(x,y){ return (y.d.at||0)-(x.d.at||0); });
+    return items;
+  };
+  if(!_ncDraftSrvOk()) return Promise.resolve(fin([]));
+  return _ncDraftRpc('olink_nc_draft_list',{p_token:currentToken,p_pass:(currentPass||null)}).then(function(r){ return (r&&r.ok)?fin(r.rows,true):fin([]); }).catch(function(){ return fin([]); });
+}
+function _ncDraftLoad(){ try{ var s=localStorage.getItem(_ncDraftKey()); if(!s) return null; var d=JSON.parse(s); if(!d||d.v!==1) return null; if(Date.now()-(d.at||0)>30*86400000){ localStorage.removeItem(_ncDraftKey()); return null; } return _ncHasContent(d)?d:null; }catch(_){ return null; } }
+function _ncDraftDel(dev){
+  if(dev===_ncDevId()){ try{ localStorage.removeItem(_ncDraftKey()); localStorage.removeItem(_ncDraftKey()+'_srv'); }catch(_){} }
+  if(_ncDraftSrvOk()) _ncDraftRpc('olink_nc_draft_delete',{p_token:currentToken,p_pass:(currentPass||null),p_dev:dev}).catch(function(){});
+}
+// 送れたとき：いま入れていた下書き（このパソコンの分、またはほかのパソコンから続けた分）を消す
+function _ncDraftClear(){ clearTimeout(_ncDraftPushT); _ncDraftDel(_ncDraftCurDev||_ncDevId()); _ncDraftCurDev=_ncDevId(); var b=document.getElementById('ncDraftBanner'); if(b) b.remove(); }
 function _ncRestore(d){
   var $=function(id){ return document.getElementById(id); };
   var set=function(id){ var e=$(id); if(!e || d.f[id]==null) return; if(e.tagName==='SELECT') _ncSetSel(e, d.f[id]); else e.value=d.f[id]; };
@@ -13959,20 +14009,42 @@ function _ncRestore(d){
 }
 function _ncDraftBanner(){
   var old=document.getElementById('ncDraftBanner'); if(old) old.remove();
+  _ncDraftCurDev=_ncDevId(); _ncDraftItems=[];
   if(!_ncDraftEnabled()) return;
-  var d=_ncDraftLoad(); if(!d) return;
-  var fa=document.getElementById('ncFormArea'); if(!fa) return;
-  var dt=new Date(d.at), ts=(dt.getMonth()+1)+'/'+dt.getDate()+' '+('0'+dt.getHours()).slice(-2)+':'+('0'+dt.getMinutes()).slice(-2);
-  var who=(d.f.nc_company||d.f.nc_caseName||'').trim(), np=(d.rows||[]).filter(function(r){ return (r.name||'').trim(); }).length;
-  var b=document.createElement('div'); b.id='ncDraftBanner';
-  b.style.cssText='margin:0 0 12px;padding:9px 12px;border-radius:8px;background:#eef2ff;border:1px solid #a5b4fc;color:#312e81;font-size:12px;line-height:1.7;display:flex;align-items:center;gap:8px;flex-wrap:wrap;';
-  b.innerHTML='<span style="flex:1;min-width:200px;">📝 <b>入力途中の下書きがあります</b>（'+esc(ts)+(who?'・'+esc(who):'')+(np?'・'+np+'名':'')+'）</span>'
-    +'<button type="button" onclick="_ncDraftUse()" style="padding:4px 12px;border-radius:999px;font-size:11.5px;font-weight:800;background:#4338ca;color:#fff;border:none;cursor:pointer;">続きから入れる</button>'
-    +'<button type="button" onclick="_ncDraftDiscard()" style="padding:4px 12px;border-radius:999px;font-size:11.5px;font-weight:800;background:#fff;color:#64748b;border:1px solid #cbd5e1;cursor:pointer;">消す</button>';
-  fa.insertBefore(b, fa.firstChild);
+  var seq=(window._ncDraftSeq=(window._ncDraftSeq||0)+1);
+  _ncDraftCollect().then(function(items){
+    if(seq!==window._ncDraftSeq) return;   // 開き直したあとの古い結果は使わない
+    var bg=document.getElementById('newCaseModalBg'); if(!bg || !bg.classList.contains('open')) return;
+    if(!_ncDraftEnabled() || !items.length) return;
+    _ncDraftItems=items;
+    var fa=document.getElementById('ncFormArea'); if(!fa || fa.style.display==='none') return;
+    var o2=document.getElementById('ncDraftBanner'); if(o2) o2.remove();
+    var btn=function(fn,i,label,main){ return '<button type="button" onclick="'+fn+'('+i+')" style="padding:4px 12px;border-radius:999px;font-size:11.5px;font-weight:800;cursor:pointer;'+(main?'background:#4338ca;color:#fff;border:none;':'background:#fff;color:#64748b;border:1px solid #cbd5e1;')+'">'+label+'</button>'; };
+    var line=function(it,i){
+      var d=it.d, dt=new Date(d.at), ts=(dt.getMonth()+1)+'/'+dt.getDate()+' '+('0'+dt.getHours()).slice(-2)+':'+('0'+dt.getMinutes()).slice(-2);
+      var who=(d.f.nc_company||d.f.nc_caseName||'').trim(), np=(d.rows||[]).filter(function(r){ return (r.name||'').trim(); }).length;
+      var where=it.mine?'このパソコン':'別のパソコン';
+      return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="flex:1;min-width:200px;">'+(items.length>1?'・':'📝 <b>入力途中の下書きがあります</b>')+'（'+esc(ts)+(who?'・'+esc(who):'')+(np?'・'+np+'名':'')+'・'+where+'）</span>'+btn('_ncDraftUse',i,'続きから入れる',true)+btn('_ncDraftDiscard',i,'消す',false)+'</div>';
+    };
+    var b=document.createElement('div'); b.id='ncDraftBanner';
+    b.style.cssText='margin:0 0 12px;padding:9px 12px;border-radius:8px;background:#eef2ff;border:1px solid #a5b4fc;color:#312e81;font-size:12px;line-height:1.7;display:flex;flex-direction:column;gap:6px;';
+    b.innerHTML=(items.length>1?'<div>📝 <b>入力途中の下書きが'+items.length+'件あります</b></div>':'')+items.map(line).join('');
+    fa.insertBefore(b, fa.firstChild);
+  });
 }
-function _ncDraftUse(){ var d=_ncDraftLoad(); var b=document.getElementById('ncDraftBanner'); if(b) b.remove(); if(!d) return; try{ _ncRestore(d); }catch(e){ console.error('[nc draft restore]', e); } window._ncSnap0=''; _ncUsed.draft=1; _ncLog('draft_restore',{}); }
-function _ncDraftDiscard(){ if(!confirm('下書きを消しますか？（元に戻せません）')) return; _ncDraftClear(); }
+function _ncDraftUse(i){
+  var it=_ncDraftItems[i||0]; var b=document.getElementById('ncDraftBanner'); if(b) b.remove(); if(!it) return;
+  _ncDraftCurDev=it.dev;   // 続きの保存は、その下書きの行に上書きする（ほかの下書きは残る）
+  try{ _ncRestore(it.d); }catch(e){ console.error('[nc draft restore]', e); }
+  window._ncSnap0=''; _ncUsed.draft=1; _ncLog('draft_restore',{other:it.mine?0:1});
+}
+function _ncDraftDiscard(i){
+  var it=_ncDraftItems[i||0]; if(!it) return;
+  if(!confirm('この下書きを消しますか？（元に戻せません）')) return;
+  _ncDraftDel(it.dev); _ncDraftItems.splice(i||0,1);
+  var b=document.getElementById('ncDraftBanner'); if(b) b.remove();
+  if(_ncDraftItems.length) _ncDraftBanner();
+}
 function _ncAfterOpen(){
   setTimeout(function(){
     window._ncSnap0=_ncSnapStr();
@@ -13980,6 +14052,7 @@ function _ncAfterOpen(){
     _ncSess=Math.random().toString(36).slice(2,12); _ncOpenAt=Date.now(); _ncUsed={copy:_mode==='copy'?1:0};
     _ncLog('open',{mode:_mode});
     try{ _ncMobLabelCommon(); _ncDataRows().forEach(_ncMobLabelRow); }catch(_){}
+    _ncDraftCurDev=_ncDevId(); window._ncDraftSeq=(window._ncDraftSeq||0)+1;
     if(window._ncSkipDraftBanner){ window._ncSkipDraftBanner=false; } else _ncDraftBanner();
     _ncCoHintRefresh(); _ncAllBtnSync();
   }, 0);
@@ -13987,7 +14060,7 @@ function _ncAfterOpen(){
 function _ncCanClose(){
   if(!_ncIsDirty()) return true;
   if(_ncDraftEnabled()){
-    _ncDraftSave();
+    _ncDraftSave(true);
     var _ok=confirm('入力した内容はまだ送信していません。\n\n閉じても下書きとして残るので、次に「新規案件依頼」を開いたときに続きから入れられます。\n閉じますか？');
     if(_ok){ try{ var _d=_ncSerialize(); _ncLog('close_dirty',{sec:_ncSecSinceOpen(),people:(_d.rows||[]).filter(function(r){ return (r.name||'').trim(); }).length,company:!!(_d.f.nc_company||'').trim()}); }catch(_){} }
     return _ok;
@@ -13995,7 +14068,7 @@ function _ncCanClose(){
   return confirm(window._ncEditIds?'変更はまだ送信していません。閉じると、いま直した内容は消えます。閉じますか？':'入力した内容は消えます。閉じますか？');
 }
 window.addEventListener('beforeunload', function(e){
-  try{ var bg=document.getElementById('newCaseModalBg'); if(bg && bg.classList.contains('open') && _ncIsDirty()){ _ncDraftSave(); e.preventDefault(); e.returnValue=''; } }catch(_){}
+  try{ var bg=document.getElementById('newCaseModalBg'); if(bg && bg.classList.contains('open') && _ncIsDirty()){ _ncDraftSave(true); e.preventDefault(); e.returnValue=''; } }catch(_){}
 });
 (function _ncUxBind(){
   if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded', _ncUxBind); return; }
