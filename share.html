@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261217.04: NEW の出し場所を一覧の行へ。7日以内に新しい在留カードが届いた人は「人材詳細」の横に赤い［NEW 在留カード］（押すと書類PDFを開く）。人材詳細の中の NEW と一覧PDF欄の🆕は外した。 -->
 <!-- ver.20261217.03: 自社支援のO-Link（会社モード）でも新しい在留カードが出るように（org_card_list → olink_co_card_list）。サイドバーの「発行済み・完了」に、7日以内に新しい在留カードが届いた人材がいれば NEW。 -->
 <!-- ver.20261217.02: 人材詳細の「書類PDF」と一覧のPDF列に、新しい在留カード（表・裏）・指定書を追加（窓口で本人が受け取ったあと案件LINEグループに届いた写真を案シスが人材フォルダに保存したもの。org_card_list、範囲はその機関の案件だけ）。まとめてダウンロードあり。保存から7日は🆕。 -->
 <!-- ver.20261217.01: 新規案件依頼の下書きをDBにも保存（olink_nc_drafts／RPC olink_nc_draft_list・_save・_delete）。別のパソコン・別のブラウザで開いても「続きから入れる」が出る。保存はブラウザ＋DB（DBは5秒ごと・閉じるとき・再読み込みのとき）。パソコン（ブラウザ）ごとに1件持ち、複数あれば一覧で出す。続けた下書きはその行に上書きし、送れたら消す。別のパソコンで送った下書きは、元のパソコンのブラウザ分も次に開いたとき消す。30日で消える。 -->
@@ -915,7 +916,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261217.03</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261217.04</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -1993,6 +1994,15 @@ var NOTIF_LABELS={'申請済(番号待)':'申請済（番号待ち）','受付�
 // 軽微な内部変更で通知を出したくない場合は notify: false を指定。履歴モーダルには表示される。
 var WHATS_NEW = [
   {
+    version: 'ver.20261217.04',
+    date: '2026-12-17',
+    audience: 'all',
+    notify: false,
+    items: [
+      '新しい在留カードが届いた人材は、一覧の「人材詳細」の横に赤い <b>NEW 在留カード</b> が出ます。押すとその人の書類PDFが開きます。'
+    ]
+  },
+  {
     version: 'ver.20261217.03',
     date: '2026-12-17',
     audience: 'all',
@@ -2559,7 +2569,8 @@ function _nmCo(caseName, app, dot){
 function _nmHdr(){ return _CO_MODE?'申請者 / 案件名':'案件名 / 申請者'; }
 // ver.20260615.test13: 人材詳細モーダルを開くボタン
 function _personBtn(cid){
-  return '<button type="button" onclick="event.stopPropagation();openPersonModal('+_ja(cid)+')" style="margin-top:3px;display:inline-flex;align-items:center;gap:3px;font-size:9.5px;font-weight:700;color:#2563eb;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:2px 7px;cursor:pointer;line-height:1.4;" title="人材詳細・書類チェックリストを表示">人材詳細</button>';
+  var _cdN=''; try{ var _cd=_cardByCase[cid]; if(_cd&&_cd.front&&_olCardNew(_cd)) _cdN='<button type="button" onclick="event.stopPropagation();_olOpenCard('+_ja(cid)+')" style="margin:3px 0 0 3px;display:inline-flex;align-items:center;gap:3px;font-size:9.5px;font-weight:800;color:#fff;background:#dc2626;border:none;border-radius:6px;padding:2px 7px;cursor:pointer;line-height:1.4;" title="新しい在留カードが届きました（押すと書類PDFを開きます）">NEW 在留カード</button>'; }catch(_){}   // ver.20261217.04
+  return '<button type="button" onclick="event.stopPropagation();openPersonModal('+_ja(cid)+')" style="margin-top:3px;display:inline-flex;align-items:center;gap:3px;font-size:9.5px;font-weight:700;color:#2563eb;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:2px 7px;cursor:pointer;line-height:1.4;" title="人材詳細・書類チェックリストを表示">人材詳細</button>'+_cdN;
 }
 // ===== ver.20260615.test13: 人材詳細モーダル =====
 var PERSON_LABELS={applicant_name_en:'氏名(英)',nationality:'国籍',nationality_code:'国籍コード',gender:'性別',birthdate:'生年月日',age:'年齢',birth_place:'出生地',spouse:'配偶者',occupation:'職業',residence_card:'在留カード番号',passport:'旅券番号',passport_expiry:'旅券有効期限',residence_status:'在留資格',expire:'在留期限',stay_period:'在留期間',stay_period_other:'在留期間(その他)',hoped_stay_period:'希望する在留期間',entry_date:'入国年月日',first_entry:'初回入国',arrival_port:'上陸港',visa_place:'査証発給地',stay_years:'在留年数',stay_months:'在留月数',total_stay_year:'通算在留(年)',total_stay_month:'通算在留(月)',home_country_address:'本国住所',jp_postal_code:'郵便番号',address:'住所',jp_detail_address:'住所(詳細)',jp_address:'日本の住所',tel_num:'電話番号',phone:'電話',cel_phone:'携帯',email:'メール',notification_email:'通知用メール',contract_start:'契約開始',contract_end:'契約終了',hire_date:'雇用日',salary:'報酬',skill_eval_type:'技能評価方法',skill_exam_1:'技能試験1',skill_exam_loc_1:'技能試験実施地1',skill_exam_2:'技能試験2',skill_exam_loc_2:'技能試験実施地2',skill_exam_3:'技能試験3',skill_exam_loc_3:'技能試験実施地3',jp_eval_type:'日本語評価方法',jp_exam_1:'日本語試験1',jp_exam_loc_1:'日本語試験実施地1',jp_exam_2:'日本語試験2',jp_exam_loc_2:'日本語試験実施地2',jp_exam_3:'日本語試験3',jp_exam_loc_3:'日本語試験実施地3',gijutsu_type:'技人国 種別',gijutsu_work:'技人国 業務',gijutsu_proof:'技人国 立証',edu_country:'最終学歴(国)',education:'最終学歴',school_name:'学校名',completion_date:'卒業年月',major:'専攻',major_detail:'専攻詳細',experience:'実務経験',past_entry:'過去の入国',past_entry_count:'過去入国回数',past_entry_from:'過去入国(自)',past_entry_to:'過去入国(至)',past_coe:'過去の認定証',past_coe_count:'過去認定証回数',past_coe_denied:'過去不交付',deportation:'退去強制歴',deportation_count:'退去回数',deportation_date:'退去年月日',temp_return:'一時帰国(予定)',temp_return_in:'一時帰国(入国)',temp_return_flag:'一時帰国フラグ',temp_return_in_tbd:'一時帰国(未定)',ccus_worker_id:'CCUS技能者ID',kokko_jyuji_koujigyo:'国交 従事工事業',kokko_jisyo_salary:'国交 自社給与',line_group_id:'LINEグループID',case_id:'ケースID',updated_at:'更新日時'};
@@ -3214,11 +3225,12 @@ function _olCardDlAll(caseId){
   var cd=_cardByCase[caseId]||{}; var us=[cd.front,(cd.back_blank?null:cd.back),cd.shitei].filter(Boolean);
   us.forEach(function(u,i){ setTimeout(function(){ var f=document.createElement('iframe'); f.style.display='none'; f.src=_olCardDl(u); document.body.appendChild(f); setTimeout(function(){ try{f.remove();}catch(e){} },60000); }, i*900); });
 }
+function _olOpenCard(cid){ _pmOpenCase=cid; _pmActiveTab='書類PDF'; openPersonModal(cid); }
 function _olCardHtml(caseId){
   var cd=_cardByCase[caseId]; if(!cd||!(cd.front||cd.back||cd.shitei)) return '';
   var btn=function(u,lab,ic){ return u ? '<a href="'+esc(safeUrl(u))+'" target="_blank" rel="noopener" style="display:inline-block;background:#0f766e;color:#fff;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;text-decoration:none;margin:0 6px 6px 0;">'+ic+' '+lab+'</a>' : '<span style="display:inline-block;background:#f1f5f9;color:#94a3b8;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;margin:0 6px 6px 0;">— '+lab+'</span>'; };
   var h='<div style="padding:8px 10px;margin-top:8px;background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;">'
-    +'<div style="font-size:12px;font-weight:800;color:#0f2040;margin-bottom:6px;">🪪 新しい在留カード'+(_olCardNew(cd)?' <span style="background:#dc2626;color:#fff;border-radius:8px;padding:1px 6px;font-size:9.5px;">NEW</span>':'')+'</div>';
+    +'<div style="font-size:12px;font-weight:800;color:#0f2040;margin-bottom:6px;">🪪 新しい在留カード</div>';
   h+=btn(cd.front,'在留カード（表）','🪪');
   h+=cd.back_blank ? '<span style="display:inline-block;background:#f1f5f9;color:#64748b;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;margin:0 6px 6px 0;">裏：記載なし</span>' : btn(cd.back,'在留カード（裏）','🔄');
   h+=btn(cd.shitei,'指定書','📄');
@@ -4023,7 +4035,7 @@ function buildDownloadCell(c){
   // ver.20261217.02: 新しい在留カード（窓口で受け取ってLINEで届いたもの）
   var _cdl=_cardByCase[c.id];
   if(_cdl && _cdl.front){
-    html+='<a href="'+esc(safeUrl(_cdl.front))+'" target="_blank" rel="noopener" style="'+baseStyle+'background:#0f766e;color:white;" title="新しい在留カード（表）を開く">'+(_olCardNew(_cdl)?'🆕':'')+'在留カード</a>';
+    html+='<a href="'+esc(safeUrl(_cdl.front))+'" target="_blank" rel="noopener" style="'+baseStyle+'background:#0f766e;color:white;" title="新しい在留カード（表）を開く">'+'在留カード</a>';
   }
   // ver.20261204.01: Saysayで作って大房が共有した支援計画書（1-17号）。共有した時点の内容で固定したもの（一番新しいものだけ出す）
   var sd=allSharedDocs[c.id];
