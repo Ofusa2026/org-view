@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261218.01: 一覧（表）で横にスクロールしても「案件名 / 申請者」の列を左に固定（GPは受注IDの列も一緒に固定）。右端に影をつけて境目がわかるように。縦のヘッダー固定は以前崩れたため入れていない。 -->
 <!-- ver.20261217.04: NEW の出し場所を一覧の行へ。7日以内に新しい在留カードが届いた人は「人材詳細」の横に赤い［NEW 在留カード］（押すと書類PDFを開く）。人材詳細の中の NEW と一覧PDF欄の🆕は外した。 -->
 <!-- ver.20261217.03: 自社支援のO-Link（会社モード）でも新しい在留カードが出るように（org_card_list → olink_co_card_list）。サイドバーの「発行済み・完了」に、7日以内に新しい在留カードが届いた人材がいれば NEW。 -->
 <!-- ver.20261217.02: 人材詳細の「書類PDF」と一覧のPDF列に、新しい在留カード（表・裏）・指定書を追加（窓口で本人が受け取ったあと案件LINEグループに届いた写真を案シスが人材フォルダに保存したもの。org_card_list、範囲はその機関の案件だけ）。まとめてダウンロードあり。保存から7日は🆕。 -->
@@ -434,6 +435,10 @@ th:not(.sort-asc):not(.sort-desc) .sort-icon::after{content:'⇅';}
 td{padding:7px 10px;font-size:11px;border-bottom:1px solid #f1f5f9;vertical-align:top;}
 tr:last-child td{border-bottom:none;}
 tbody tr:hover td{background:#f8faff;}
+.tbl-wrap td.fz-col{position:sticky;z-index:2;background:#fff;}
+.tbl-wrap th.fz-col{position:sticky;z-index:3;}
+.tbl-wrap tbody tr:hover td.fz-col{background:#f8faff;}
+.tbl-wrap .fz-last{box-shadow:4px 0 6px -3px rgba(15,32,64,.25);}
 tr.row-notif td{background:#fffbeb !important;}
 tr.row-notif:hover td{background:#fef3c7 !important;}
 .row-notif-dot{display:inline-block;width:6px;height:6px;background:#dc2626;border-radius:99px;margin-right:5px;animation:pulse 1.5s infinite;vertical-align:middle;}
@@ -916,7 +921,7 @@ body.co-mode .hdr-ver{pointer-events:none;text-decoration:none!important;}
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261217.04</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261218.01</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -6338,6 +6343,33 @@ function renderMain(){
   document.getElementById('main').innerHTML=h;
   // ver.20260521.01: 列カスタマイズ適用（非表示列のth/tdをdisplay:noneに）
   applyColumnVisibility();
+  _freezeNameCol();   // ver.20261218.01: 横にスクロールしても「案件名 / 申請者」の列（とその左の列）を左に固定
+}
+
+// ver.20261218.01: 一覧の「案件名 / 申請者」列までを左に固定する（横スクロールで流れない）
+function _freezeNameCol(){
+  try{
+    var mainEl=document.getElementById('main'); if(!mainEl) return;
+    var tbl=mainEl.querySelector('.tbl-wrap > table'); if(!tbl||!tbl.tHead) return;
+    var head=tbl.tHead.rows[0]; if(!head) return;
+    var keys=[], lefts={}, ths=head.cells, i;
+    var x=-(parseFloat(getComputedStyle(mainEl).paddingLeft)||0);   // 左の余白ぶん詰めて、すき間から後ろの列が見えないように
+    for(i=0;i<ths.length;i++){
+      var k=ths[i].getAttribute('data-col-key'); if(!k) continue;
+      if(ths[i].style.display==='none'||!ths[i].offsetWidth){ if(k==='name') break; continue; }
+      keys.push(k); lefts[k]=x; x+=ths[i].offsetWidth;
+      if(k==='name') break;
+    }
+    if(keys.indexOf('name')<0) return;
+    var last=keys[keys.length-1];
+    keys.forEach(function(k){
+      var nodes=tbl.querySelectorAll('[data-col-key="'+k+'"]');
+      for(var j=0;j<nodes.length;j++){
+        var n=nodes[j]; n.classList.add('fz-col'); if(k===last) n.classList.add('fz-last');
+        n.style.left=lefts[k]+'px';
+      }
+    });
+  }catch(e){ console.warn('[_freezeNameCol]',e); }
 }
 
 // ver.20260521.01: cfgで非表示の列のth/tdをdisplay:noneにする
