@@ -2,12 +2,14 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
+<script>/* ver.20261221: ほかのサイトの枠（iframe）の中では表示しない（クリックジャッキング対策。RSO の O-Link タブ＝srcdoc は除く。セキュリティ診断 低-4） */(function(){try{if(window.top!==window.self&&location.protocol!=="about:"){document.documentElement.style.display="none";try{window.top.location.replace(location.href);}catch(e){}}}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <title>申請人マイページ | 大房行政書士法人</title>
+<!-- ver.20261221.01: セキュリティ診断の対応。ブラウザに保存する名前に鍵を入れない（低-13）／ほかのサイトの枠の中では表示しない（低-4） -->
 <!-- ver.20261110.01: O-Linkの利用ログを追加（画面ごとの滞在時間・新規依頼などのフォームでどの項目まで進んだか・送信結果）。olink_eventsテーブルに記録するだけで、画面の見た目・動作は変えない。 -->
 <!-- ver.20261109.02: ステータスの色を見分けやすく変更（雇用条件作成・企業確認＝グレー、審査中＝黄（そのまま）、審査完了(受取対応中)＝青緑。これまで3つとも青系で見分けにくかった）。 -->
 <!-- ver.20261109.01: 画面の下に「個人情報保護方針」を追加（登録支援機関のページ share.html と同じ文面・制定日 2026年11月6日）。 -->
@@ -288,7 +290,7 @@ details.doc-help-d[open]>summary::after{content:' ▲';}
   <span class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;flex:none;white-space:nowrap;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></span>
   <span class="header-logo">大房行政書士法人</span>
   <span class="header-title" id="hdrTitle">申請人マイページ</span>
-  <span class="header-ver">ver.20261216.01</span>
+  <span class="header-ver">ver.20261221.01</span>
   <div class="header-right">
     <button type="button" id="apTourBtn" onclick="_apTour()" style="padding:5px 11px;background:#fde047;color:#422006;border:none;border-radius:999px;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:inherit;">？</button>
     <div id="langSwitch" class="lang-switch"></div>
@@ -321,6 +323,11 @@ details.doc-help-d[open]>summary::after{content:' ▲';}
 </div>
 
 <script>
+/* ver.20261221: ブラウザに保存する名前に URL の鍵（token）をそのまま入れない。鍵は短い置き換え（ハッシュ）にし、前の名前の値は移してから消す（セキュリティ診断 低-13） */
+function _lsk(s){ s=String(s||''); var h=0x811c9dc5; for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0; } return ('0000000'+h.toString(16)).slice(-8); }
+function _lsKey(k){ try{ var t=(typeof currentToken!=='undefined'&&currentToken)?String(currentToken):''; k=String(k); return (t&&t.length>=8&&k.indexOf(t)>=0)?k.split(t).join('t'+_lsk(t)):k; }catch(e){ return k; } }
+var _LS={ getItem:function(k){ return localStorage.getItem(_lsKey(k)); }, setItem:function(k,v){ return localStorage.setItem(_lsKey(k),v); }, removeItem:function(k){ return localStorage.removeItem(_lsKey(k)); } };
+function _lsMigrate(){ try{ var t=(typeof currentToken!=='undefined'&&currentToken)?String(currentToken):''; if(!t||t.length<8) return; var ks=[]; for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i)||''; if(k.indexOf(t)>=0 && !/^sb-/.test(k)) ks.push(k); } ks.forEach(function(k){ var nk=_lsKey(k); try{ if(localStorage.getItem(nk)===null) localStorage.setItem(nk, localStorage.getItem(k)); localStorage.removeItem(k); }catch(e){} }); }catch(e){} }
 /* ====== 接続（share.html / company.html と同一） ====== */
 var SUPABASE_URL='https://ehwlgbwpycglmopiqyty.supabase.co';
 var SUPABASE_KEY='sb_publishable_3ptyILIpGIcNA5sUBhFMbA_n0VxpY2u';
@@ -357,7 +364,7 @@ function safeUrl(u){var t=String(u==null?'':u).trim();if(!t)return '';if(/^(http
 
 /* ===================== ver.20260615.test33: 多言語化(8言語)＋ふりがな ===================== */
 var curLang='ja';
-try{ var _sv=localStorage.getItem('applicantLang'); if(_sv&&['ja','en','vi','id','zh','km','my','th'].indexOf(_sv)>=0) curLang=_sv; }catch(e){}
+try{ var _sv=_LS.getItem('applicantLang'); if(_sv&&['ja','en','vi','id','zh','km','my','th'].indexOf(_sv)>=0) curLang=_sv; }catch(e){}
 
 /* --- ふりがな辞書（語→読み）。fz()はja時のみ<ruby>付与、絵文字はコードポイント単位で保持 --- */
 var FZ={
@@ -659,7 +666,7 @@ function renderLangSwitch(){
 }
 function setLang(l){
   if(['ja','en','vi','id','zh','km','my','th'].indexOf(l)<0) return;
-  curLang=l; try{localStorage.setItem('applicantLang',l);}catch(e){}
+  curLang=l; try{_LS.setItem('applicantLang',l);}catch(e){}
   document.documentElement.lang=l;
   applyStaticI18n();
   if(theCase) render();
@@ -884,7 +891,7 @@ async function init(){
   var token=getParam('token');
   if(_DEMO){ token=token||'demo'; currentToken=token; window._passToken=token; _demoBanner(); applyStaticI18n(); document.getElementById('passScreen').classList.add('hide'); _optinGate(function(){ loadData('demo'); }); return; }   // ver.20261102.01: サンプル表示
   if(!token){ document.getElementById('main').innerHTML='<div class="error-box">'+t('err_badurl')+'</div>'; return; }
-  currentToken=token; window._passToken=token;
+  currentToken=token; window._passToken=token; _lsMigrate();
   try{
     var meta=await callRpc('applicant_view_meta',{p_token:token});
     if(!meta||!meta.ok){ document.getElementById('main').innerHTML='<div class="error-box">'+t('err_invalid')+'</div>'; return; }
@@ -989,7 +996,7 @@ function _wtStart(steps, opt){
 }
 function _wtEl(st){ try{ return (typeof st.el==='function')?st.el():document.querySelector(st.el); }catch(e){ return null; } }
 function _wtGo(d){ if(!_wt) return; var n=_wt.i+d; if(n<0) return; if(n>=_wt.steps.length){ _wtEnd(); return; } _wt.i=n; _wtShow(); }
-function _wtNever(){ try{ if(_wt&&_wt.opt.neverKey) localStorage.setItem(_wt.opt.neverKey,'1'); }catch(e){} _wtEnd(); }
+function _wtNever(){ try{ if(_wt&&_wt.opt.neverKey) _LS.setItem(_wt.opt.neverKey,'1'); }catch(e){} _wtEnd(); }
 function _wtEnd(silent){
   var o=document.getElementById('wtLayer'); if(o) o.remove();
   var cb=_wt&&_wt.opt&&_wt.opt.onEnd; _wt=null;
@@ -1131,10 +1138,10 @@ function _bkPopup(){
     +'<div class="tp-f"><button class="tp-btn" onclick="_bkOk()">'+_apTx(_BK_TX.ok)+'</button></div></div>';
   document.body.appendChild(bg);
 }
-function _bkOk(){ try{ localStorage.setItem(_bkKey(),'1'); }catch(e){} _taskPopupClose(); }
+function _bkOk(){ try{ _LS.setItem(_bkKey(),'1'); }catch(e){} _taskPopupClose(); }
 function _bkMaybePopup(){
   if(_bkShown) return; if(_bkDays()===null) return;
-  var seen=false; try{ seen=localStorage.getItem(_bkKey())==='1'; }catch(e){ seen=false; }
+  var seen=false; try{ seen=_LS.getItem(_bkKey())==='1'; }catch(e){ seen=false; }
   _bkShown=true; if(seen) return;
   _bkPopup();
 }
@@ -1154,7 +1161,7 @@ var _autoTourDone=false;
 function _autoTour(key, fn){
   // ver.20261030.01: ログインのたびに自動で表示。案内の「もう表示しない」を押すと、そのブラウザでは出なくなる
   if(_autoTourDone) return; _autoTourDone=true;
-  var never=false; try{ never=localStorage.getItem(key)==='1'; }catch(e){ never=false; }
+  var never=false; try{ never=_LS.getItem(key)==='1'; }catch(e){ never=false; }
   if(never) return;
   var go=function(){ window._wtNeverKey=key; fn(); };
   var ready=function(){ var t=document.getElementById('tabs'); return !!(t && t.getBoundingClientRect().height>0); };
@@ -1196,7 +1203,7 @@ function _optinIsStaff(){
   try{
     for(var i=0;i<localStorage.length;i++){
       var k=localStorage.key(i)||'';
-      if(/^sb-.*-auth-token$/.test(k)){ var v=JSON.parse(localStorage.getItem(k)||'null'); if(v && ((v.user&&v.user.email)||(v.currentSession&&v.currentSession.user))) return true; }
+      if(/^sb-.*-auth-token$/.test(k)){ var v=JSON.parse(_LS.getItem(k)||'null'); if(v && ((v.user&&v.user.email)||(v.currentSession&&v.currentSession.user))) return true; }
     }
   }catch(e){}
   return false;

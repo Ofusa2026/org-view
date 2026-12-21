@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
+<script>/* ver.20261221: ほかのサイトの枠（iframe）の中では表示しない（クリックジャッキング対策。RSO の O-Link タブ＝srcdoc は除く。セキュリティ診断 低-4） */(function(){try{if(window.top!==window.self&&location.protocol!=="about:"){document.documentElement.style.display="none";try{window.top.location.replace(location.href);}catch(e){}}}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -9,6 +10,7 @@
 <meta http-equiv="Expires" content="0">
 <title>所属機関マイページ | 大房行政書士法人</title>
 <!-- ver.20261216.02: 新しい在留カード・指定書を「⬇ まとめてダウンロード」／1件ずつダウンロードできるようにした（Driveの直接ダウンロードURL） -->
+<!-- ver.20261221.01: セキュリティ診断の対応。&pass=・機関用の &ot=/&op= は読んだらすぐ URL から消す（中-9）／ブラウザに保存する名前に鍵を入れない（低-13）／ほかのサイトの枠の中では表示しない（低-4） -->
 <!-- ver.20261216.01: 人材詳細の「発行書類」に、新しい在留カード（表・裏）と指定書を追加（窓口で本人が受け取ったあとLINEで届いた写真を、案シスが人材フォルダに保存したもの。データは company_view_extra の cards）。裏に記載がないときは「裏：記載なし」。保存から7日間は 🆕。人材一覧のPDF欄にも出す。 -->
 <!-- ver.20261203.01: 案シスの「国✓」（国交省の許可後にご案内）の入管書類を「提出済」と表示していたのを修正。「⏸ 許可後にご案内」として提出済・未提出には数えず、一覧にも出さず件数だけお知らせ。入管書類がクローズ中（建設×特活で国交省がまだ補正段階前）は書類の一覧そのものを出さない（これまでグレーで一覧が見えていた）。 -->
 <!-- ver.20261119.02: 建設の進捗カードに「📜 国交省の受入計画が認定されました（認定日）」を追加。郵送で届いた認定証のスキャンが会社フォルダ（直下・0.参照など）に入ると「認定証を見る」、まだなら「📮 郵送待ち」。認定証は kokko-nintei-scan が自動で拾う（kokko_nintei_cert）。 -->
@@ -446,7 +448,7 @@ tr:hover td{background:#fcfcfd;}
   <span class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></span>
   <span class="header-logo">大房行政書士法人</span>
   <span class="header-title">所属機関マイページ</span>
-  <span class="header-ver">ver.20261216.02</span>
+  <span class="header-ver">ver.20261221.01</span>
   <button type="button" onclick="_coTour()" style="margin-left:auto;margin-right:10px;padding:6px 12px;background:#fde047;color:#422006;border:none;border-radius:999px;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:inherit;">このページの見方</button>
   <div class="header-org" id="headerOrg">読み込み中...</div>
 </div>
@@ -486,6 +488,11 @@ tr:hover td{background:#fcfcfd;}
 </div>
 
 <script>
+/* ver.20261221: ブラウザに保存する名前に URL の鍵（token）をそのまま入れない。鍵は短い置き換え（ハッシュ）にし、前の名前の値は移してから消す（セキュリティ診断 低-13） */
+function _lsk(s){ s=String(s||''); var h=0x811c9dc5; for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0; } return ('0000000'+h.toString(16)).slice(-8); }
+function _lsKey(k){ try{ var t=(typeof currentToken!=='undefined'&&currentToken)?String(currentToken):''; k=String(k); return (t&&t.length>=8&&k.indexOf(t)>=0)?k.split(t).join('t'+_lsk(t)):k; }catch(e){ return k; } }
+var _LS={ getItem:function(k){ return localStorage.getItem(_lsKey(k)); }, setItem:function(k,v){ return localStorage.setItem(_lsKey(k),v); }, removeItem:function(k){ return localStorage.removeItem(_lsKey(k)); } };
+function _lsMigrate(){ try{ var t=(typeof currentToken!=='undefined'&&currentToken)?String(currentToken):''; if(!t||t.length<8) return; var ks=[]; for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i)||''; if(k.indexOf(t)>=0 && !/^sb-/.test(k)) ks.push(k); } ks.forEach(function(k){ var nk=_lsKey(k); try{ if(localStorage.getItem(nk)===null) localStorage.setItem(nk, localStorage.getItem(k)); localStorage.removeItem(k); }catch(e){} }); }catch(e){} }
 /* ====== 接続（share.html と同一プロジェクト） ====== */
 var SUPABASE_URL='https://ehwlgbwpycglmopiqyty.supabase.co';
 var SUPABASE_KEY='sb_publishable_3ptyILIpGIcNA5sUBhFMbA_n0VxpY2u';
@@ -766,7 +773,7 @@ async function init(){
   var token=getParam('token');
   if(_DEMO){ token=token||'demo'; _demoBanner(); currentToken=token; companyName='株式会社大房'; _optinGate(function(){ loadData('demo'); }); return; }   // ver.20261102.01: サンプル表示
   if(!token){ document.getElementById('main').innerHTML='<div class="error-box">URLが正しくありません。</div>'; return; }
-  currentToken=token;
+  currentToken=token; _lsMigrate();
   try{
     var meta=await callRpc('company_view_meta',{p_token:token});
     if(!meta||!meta.ok){ document.getElementById('main').innerHTML='<div class="error-box">このURLは無効です。担当者にお問い合わせください。</div>'; return; }
@@ -778,6 +785,10 @@ async function init(){
     // ver.20260616.04: パスワード必須。未設定なら初回設定(setup)、設定済みなら入力(enter)。
     // ver.20260921.11: &ot=（機関トークン）付きは機関スコープ表示（その機関の案件のみ・企業PIN不要）
     _orgToken=(getParam('ot')||'').trim(); _orgPass=(getParam('op')||'').trim();
+    // ver.20261221: 機関用の鍵（ot/op）と &pass= は、読んだらすぐ URL から消す（閲覧履歴や画面共有に残さない。セキュリティ診断 中-9）。開き直し用に、このタブの間だけ sessionStorage に持つ
+    try{ var _ssk='co_ot_'+_lsk(token); if(_orgToken){ sessionStorage.setItem(_ssk, JSON.stringify({ot:_orgToken,op:_orgPass})); } else { var _sv=JSON.parse(sessionStorage.getItem(_ssk)||'null'); if(_sv&&_sv.ot){ _orgToken=_sv.ot; _orgPass=_sv.op||''; } } }catch(_e){}
+    var _urlPass0=(getParam('pass')||'').trim();
+    try{ if(getParam('ot')||getParam('op')||getParam('pass')){ var _q=new URLSearchParams(location.search); _q.delete('ot'); _q.delete('op'); _q.delete('pass'); history.replaceState(null,'',location.pathname+'?'+_q.toString()+location.hash); } }catch(_e){}
     if(_orgToken){
       window._gateStaff=true;
       var lrO=await loadData(null);
@@ -788,7 +799,7 @@ async function init(){
       return;
     }
     // ver.20260921.10: &pass= パラメータで自動ログイン（案シスの企業マイページモーダルから直接アクセス用）
-    var urlPass=(getParam('pass')||'').trim();
+    var urlPass=_urlPass0;
     if(urlPass) window._gateStaff=true; // ver.20261024.07: 案シスから開いたときは書類確認の画面を出さない
     if(urlPass){
       var lr0=await loadData(urlPass);
@@ -1347,7 +1358,7 @@ function _wtStart(steps, opt){
 }
 function _wtEl(st){ try{ return (typeof st.el==='function')?st.el():document.querySelector(st.el); }catch(e){ return null; } }
 function _wtGo(d){ if(!_wt) return; var n=_wt.i+d; if(n<0) return; if(n>=_wt.steps.length){ _wtEnd(); return; } _wt.i=n; _wtShow(); }
-function _wtNever(){ try{ if(_wt&&_wt.opt.neverKey) localStorage.setItem(_wt.opt.neverKey,'1'); }catch(e){} _wtEnd(); }
+function _wtNever(){ try{ if(_wt&&_wt.opt.neverKey) _LS.setItem(_wt.opt.neverKey,'1'); }catch(e){} _wtEnd(); }
 function _wtEnd(silent){
   var o=document.getElementById('wtLayer'); if(o) o.remove();
   var cb=_wt&&_wt.opt&&_wt.opt.onEnd; _wt=null;
@@ -1406,7 +1417,7 @@ var _autoTourDone=false;
 function _autoTour(key, fn){
   // ver.20261030.01: ログインのたびに自動で表示。案内の「もう表示しない」を押すと、そのブラウザでは出なくなる
   if(_autoTourDone) return; _autoTourDone=true;
-  var never=false; try{ never=localStorage.getItem(key)==='1'; }catch(e){ never=false; }
+  var never=false; try{ never=_LS.getItem(key)==='1'; }catch(e){ never=false; }
   if(never) return;
   var go=function(){ window._wtNeverKey=key; fn(); };
   var ready=function(){ var e=document.querySelector('#sidebar .sb-item'); return !!(e && e.getBoundingClientRect().width>0) || !!document.querySelector('#mobileNav *'); };
@@ -1577,7 +1588,7 @@ function _dashAlertList(){
   allCases.forEach(function(c){ var d=_caseDeadline(c); if(d&&d.info.days!=null&&d.info.days<=90) urg.push({c:c,d:d}); });
   if(!urg.length) return '';
   urg.sort(function(a,b){ return a.d.info.days-b.d.info.days; });
-  var open=true; try{ open=(localStorage.getItem('co_dashAlertOpen_'+currentToken)!=='0'); }catch(e){}
+  var open=true; try{ open=(_LS.getItem('co_dashAlertOpen_'+currentToken)!=='0'); }catch(e){}
   var head='<div class="section-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">'
     +'<span>\ud83d\udea8 \u671f\u9650\u304c\u8fd1\u3044\u4eba\u6750\uff08'+urg.length+'\u540d\uff09</span>'
     +'<button type="button" onclick="toggleDashAlert()" style="border:none;background:#eef2f7;color:#475569;font-size:13px;font-weight:700;border-radius:6px;padding:4px 12px;cursor:pointer;white-space:nowrap;">'+(open?'\u00d7 \u9589\u3058\u308b':'\u25bc \u8868\u793a\u3059\u308b')+'</button>'
@@ -1590,8 +1601,8 @@ function _dashAlertList(){
   return h+'</div>';
 }
 function toggleDashAlert(){
-  var open=true; try{ open=(localStorage.getItem('co_dashAlertOpen_'+currentToken)!=='0'); }catch(e){}
-  try{ localStorage.setItem('co_dashAlertOpen_'+currentToken, open?'0':'1'); }catch(e){}
+  var open=true; try{ open=(_LS.getItem('co_dashAlertOpen_'+currentToken)!=='0'); }catch(e){}
+  try{ _LS.setItem('co_dashAlertOpen_'+currentToken, open?'0':'1'); }catch(e){}
   render();
 }
 function _dashHero(total,soon,expired){
@@ -2155,9 +2166,9 @@ async function loadNews(){
     allNews=Array.isArray(data)?data:[];
   }catch(e){ allNews=[]; }
 }
-function _newsLastSeen(){ try{ return parseInt(localStorage.getItem(_newsSeenKey())||'0',10)||0; }catch(e){ return 0; } }
+function _newsLastSeen(){ try{ return parseInt(_LS.getItem(_newsSeenKey())||'0',10)||0; }catch(e){ return 0; } }
 function newsUnreadCount(){ var ls=_newsLastSeen(),n=0; allNews.forEach(function(a){ if(new Date(a.published_at).getTime()>ls) n++; }); return n; }
-function markNewsSeen(){ try{ var mx=0; allNews.forEach(function(a){ var t=new Date(a.published_at).getTime(); if(t>mx) mx=t; }); localStorage.setItem(_newsSeenKey(), String(mx||Date.now())); }catch(e){} }
+function markNewsSeen(){ try{ var mx=0; allNews.forEach(function(a){ var t=new Date(a.published_at).getTime(); if(t>mx) mx=t; }); _LS.setItem(_newsSeenKey(), String(mx||Date.now())); }catch(e){} }
 function _newsDate(v){ if(!v) return ''; var d=new Date(v); if(isNaN(d)) return String(v).slice(0,10); return d.getFullYear()+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+('0'+d.getDate()).slice(-2); }
 function _newsLinkify(text){ return esc(text).replace(/(https?:\/\/[^\s<>"']+)/g, function(u){ return '<a href="'+u+'" target="_blank" rel="noopener" style="color:#2563eb;text-decoration:underline;word-break:break-all;">'+u+'</a>'; }); }
 function renderNews(){
@@ -2387,7 +2398,7 @@ function _fbFilterCases(){
 var _fbCollapsed=false;
 function _mountFeedbackWidget(){
   if(document.getElementById('fbWidget')) return;
-  try{ _fbCollapsed=(localStorage.getItem('fb_collapsed_'+currentToken)==='1'); }catch(e){}
+  try{ _fbCollapsed=(_LS.getItem('fb_collapsed_'+currentToken)==='1'); }catch(e){}
   var w=document.createElement('div');
   w.id='fbWidget';
   w.style.cssText='position:fixed;right:16px;bottom:16px;z-index:9999;font-family:inherit;';
@@ -2424,7 +2435,7 @@ function _feedbackWidgetInner(){
 }
 function _fbToggleWidget(){
   _fbCollapsed=!_fbCollapsed;
-  try{ localStorage.setItem('fb_collapsed_'+currentToken, _fbCollapsed?'1':'0'); }catch(e){}
+  try{ _LS.setItem('fb_collapsed_'+currentToken, _fbCollapsed?'1':'0'); }catch(e){}
   _fbApplyCollapsed();
 }
 function _fbApplyCollapsed(){
@@ -2578,7 +2589,7 @@ function _optinIsStaff(){
   try{
     for(var i=0;i<localStorage.length;i++){
       var k=localStorage.key(i)||'';
-      if(/^sb-.*-auth-token$/.test(k)){ var v=JSON.parse(localStorage.getItem(k)||'null'); if(v && ((v.user&&v.user.email)||(v.currentSession&&v.currentSession.user))) return true; }
+      if(/^sb-.*-auth-token$/.test(k)){ var v=JSON.parse(_LS.getItem(k)||'null'); if(v && ((v.user&&v.user.email)||(v.currentSession&&v.currentSession.user))) return true; }
     }
   }catch(e){}
   return false;
