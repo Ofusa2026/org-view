@@ -6,6 +6,7 @@
 <script>/* ver.20261221.02: 案シスから職員が開いたときの印（URL の #olstaff）。この画面を開いている間だけ覚えて、URL からはすぐ消す。案シスを別のサイトに移すと案シスのログイン情報が読めなくなるため（O-Link の利用希望画面・既読の記録を職員では出さない） */(function(){try{var h=String(location.hash||"");if(/(^#|&)olstaff(&|$)/.test(h)){sessionStorage.setItem("ol_staff","1");history.replaceState(null,"",location.pathname+location.search);}}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261222.01: 「発行手数料の支払」の一覧に受付番号の列を追加し、「✓ 支払完了を報告」「取り消す」の確認画面にも受付番号・申請者・金額を表示。フリーワード検索も受付番号で引けるようにした（ハイフン・全角半角のちがいは無視）。お知らせは株式会社JAMのみ（orgs指定）。 -->
 <!-- ver.20261221.02: 案シスから職員が開いたかを、案シスのログイン情報ではなく URL の印（#olstaff）でも見る（案シスを別のサイトに移す準備） -->
 <!-- ver.20261221.01: セキュリティ診断の対応。書類の表示（GAS getOrgDoc）は鍵とパスワードを POST の本文で送る（中-9）／書類表示が15秒で止まる不具合（低-15）／ブラウザに保存する名前に鍵を入れない（低-13）／ほかのサイトの枠の中では表示しない（低-4） -->
 <!-- ver.20261218.03: 新規案件依頼の「⑤ 請求先」の「申請人（本人）」を、【Laboro株式会社】でもどの所属機関でも選べるようにした（最初からは選ばない）。_NC_BILL_APPLICANT_RULES に company なしで追加。 -->
@@ -929,7 +930,7 @@ function _lsMigrate(){ try{ var t=(typeof currentToken!=='undefined'&&currentTok
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261221.02</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261222.01</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -2013,6 +2014,17 @@ var NOTIF_LABELS={'申請済(番号待)':'申請済（番号待ち）','受付�
 // 新バージョン初見時に右上トーストで通知（localStorage 'share_last_seen_version' で記録）。
 // 軽微な内部変更で通知を出したくない場合は notify: false を指定。履歴モーダルには表示される。
 var WHATS_NEW = [
+  {
+    version: 'ver.20261222.01',
+    date: '2026-12-22',
+    orgs: ['株式会社JAM'],
+    notify: true,
+    items: [
+      '💳 「発行手数料の支払」の一覧に <b>受付番号</b> の列を追加しました。決済ページを閉じたあとでも、どの申請の手数料かを番号で確かめられます。',
+      '✅ 「✓ 支払完了を報告」を押したときの確認画面に、<b>受付番号・申請者・金額</b> を表示するようにしました（「取り消す」のときも同じです）。',
+      '🔎 上のフリーワード検索が受付番号でも引けるようになりました。ハイフンや全角・半角のちがいは気にせず入力できます。'
+    ]
+  },
   {
     version: 'ver.20261217.04',
     date: '2026-12-17',
@@ -5440,8 +5452,11 @@ var _FEE_VIA={olink:'貴社からの報告', form:'支払者からの報告', pr
 async function _feeReportPaid(id, on){
   var r=allFeePays.find(function(x){return x.id===id;}); if(!r) return;
   var nm=(r.caseName||r.applicant||'この案件');
-  if(on){ if(!confirm('「'+nm+'」の発行手数料の支払いが完了したことを報告します。\n「支払済み」に移動し、大房にも伝わります。よろしいですか？')) return; }
-  else { if(!confirm('「'+nm+'」の支払完了の報告を取り消して、未払いに戻しますか？')) return; }
+  var _no=r.caseNo?('\n受付番号：'+r.caseNo):'';
+  var _ap=r.applicant?('\n申請者：'+r.applicant):'';
+  var _am=(r.amount!=null&&r.amount!=='')?('\n金額：¥'+Number(r.amount).toLocaleString()):'';
+  if(on){ if(!confirm('次の発行手数料について、支払いが完了したことを報告します。\n\n案件：'+nm+_ap+_no+_am+'\n\n「支払済み」に移動し、大房にも伝わります。よろしいですか？')) return; }
+  else { if(!confirm('次の支払完了の報告を取り消して、未払いに戻します。\n\n案件：'+nm+_ap+_no+'\n\nよろしいですか？')) return; }
   try{
     var res=(currentToken==='demo')?{ok:true}:await sbRpc('olink_fee_report',{p_token:currentToken,p_pass:(currentPass||null),p_fee_mail_id:r.feeMailId,p_on:!!on});
     if(!res||!res.ok) throw new Error((res&&res.msg)||'保存できませんでした');
@@ -5463,9 +5478,9 @@ function _feePayerBadge(r){
 }
 function _buildFeePayTable(rows, dimmed){
   var today=new Date(Date.now()+9*3600*1000).toISOString().slice(0,10);
-  var h='<div class="tbl-wrap"'+(dimmed?' style="opacity:.65;"':'')+'><table style="table-layout:fixed;min-width:1120px;"><colgroup>'
-    +'<col style="width:60px;"><col style="width:90px;"><col style="width:240px;"><col style="width:140px;"><col style="width:56px;"><col style="width:100px;"><col style="width:100px;"><col style="width:120px;"><col style="width:110px;"><col style="width:190px;"></colgroup>';
-  h+='<thead><tr><th style="text-align:center;" title="確認したらチェック">確認</th><th>届いた日</th><th>'+_nmHdr()+'</th><th>所属機関</th><th>種別</th><th>担当</th><th>発行手数料</th><th>支払者</th><th>支払期限</th><th>決済リンク</th></tr></thead><tbody>';
+  var h='<div class="tbl-wrap"'+(dimmed?' style="opacity:.65;"':'')+'><table style="table-layout:fixed;min-width:1240px;"><colgroup>'
+    +'<col style="width:60px;"><col style="width:90px;"><col style="width:240px;"><col style="width:120px;"><col style="width:140px;"><col style="width:56px;"><col style="width:100px;"><col style="width:100px;"><col style="width:120px;"><col style="width:110px;"><col style="width:190px;"></colgroup>';
+  h+='<thead><tr><th style="text-align:center;" title="確認したらチェック">確認</th><th>届いた日</th><th>'+_nmHdr()+'</th><th title="入管から届いた受付番号。決済ページ・支払依頼メールの「申請情報」と同じ番号です">受付番号</th><th>所属機関</th><th>種別</th><th>担当</th><th>発行手数料</th><th>支払者</th><th>支払期限</th><th>決済リンク</th></tr></thead><tbody>';
   rows.forEach(function(r){
     var isChecked=!!orgChecks[r.id];
     var left=null; if(r.deadline){ left=Math.round((new Date(r.deadline+'T00:00:00Z')-new Date(today+'T00:00:00Z'))/86400000); }
@@ -5475,6 +5490,7 @@ function _buildFeePayTable(rows, dimmed){
     h+='<td style="white-space:nowrap;font-size:11px;color:#6b7280;">'+esc(r.date||'—')+'</td>';
     var dn=r.caseName||r.applicant||'（未設定）';
     h+='<td>'+((_CO_MODE&&r.applicant)?_nmCo(r.caseName||'',r.applicant):('<div style="font-size:11px;font-weight:700;color:#0f2040;white-space:normal;word-break:break-word;line-height:1.4;">'+esc(dn)+'</div><div style="font-size:10px;color:#6b7280;">'+esc(r.applicant||'')+'</div>'))+'</td>';
+    h+='<td style="font-size:10px;white-space:nowrap;">'+(r.caseNo?'<span style="color:#2563eb;font-weight:700;">'+esc(r.caseNo)+'</span>':'<span style="color:#d1d5db;">—</span>')+'</td>';
     h+='<td><div style="font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+esc(r.company||'—')+'</div></td>';
     var tCls=r.appType==='認定'?'type-nintei':r.appType==='更新'?'type-koshin':r.appType==='変更'?'type-henkou':'type-other';
     h+='<td>'+(r.appType?'<span class="type-badge '+tCls+'">'+esc(r.appType)+'</span>':'—')+'</td>';
@@ -5505,13 +5521,13 @@ function renderFeePay(){
   var el=document.getElementById('main'); if(!el) return;
   renderFilterBar();
   var rows=allFeePays.slice();
-  if(searchQuery){ var q=searchQuery.toLowerCase(); rows=rows.filter(function(r){ return (r.applicant||'').toLowerCase().indexOf(q)>=0||(r.company||'').toLowerCase().indexOf(q)>=0||(r.caseName||'').toLowerCase().indexOf(q)>=0; }); }
+  if(searchQuery){ var q=searchQuery.toLowerCase(); rows=rows.filter(function(r){ return (r.applicant||'').toLowerCase().indexOf(q)>=0||(r.company||'').toLowerCase().indexOf(q)>=0||(r.caseName||'').toLowerCase().indexOf(q)>=0||String(r.caseNo||'').normalize('NFKC').toLowerCase().replace(/-/g,'').indexOf(q.normalize('NFKC').toLowerCase().replace(/-/g,''))>=0; }); }
   var un=rows.filter(function(r){return !r.paidAt;}).sort(function(a,b){ return String(a.deadline||'9999').localeCompare(String(b.deadline||'9999')); });
   var pd=rows.filter(function(r){return !!r.paidAt;}).sort(function(a,b){ return String(b.paidAt).localeCompare(String(a.paidAt)); });
   var h='<div style="background:#fff7ed;border:1px solid #fdba74;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:12px;color:#7c2d12;line-height:1.7;">'
     +'<div style="font-size:13.5px;font-weight:800;margin-bottom:4px;">💳 在留カード発行手数料のお支払い（2026年10月1日以降の申請）</div>'
     +'許可が出ると、入管から発行手数料の<b>支払依頼メール（決済リンク）</b>が弊社に届きます。届いたリンクをこちらに表示しますので、<b>「支払者」の方へ転送するか、「決済ページを開く」からお支払いください</b>。<br>'
-    +'<span style="font-size:11px;color:#9a3412;">※ 支払期限までにお支払いください。お支払いが済んだら、各行の<b>「✓ 支払完了を報告」</b>を押してください。「支払済み」に移り、弊社にも伝わります（間違えたときは「取り消す」で戻せます）。</span></div>';
+    +'<span style="font-size:11px;color:#9a3412;">※ 支払期限までにお支払いください。お支払いが済んだら、各行の<b>「✓ 支払完了を報告」</b>を押してください。「支払済み」に移り、弊社にも伝わります（間違えたときは「取り消す」で戻せます）。決済ページを閉じたあとでも照合できるよう、各行と確認画面に<b>受付番号</b>を表示しています。</span></div>';
   h+='<div style="margin-bottom:12px;display:flex;align-items:center;gap:10px;"><span style="font-size:13px;font-weight:700;color:#0f2040;">未払いの発行手数料</span><span style="font-size:11px;color:#fff;background:#ea580c;padding:1px 8px;border-radius:99px;font-weight:700;">'+un.length+'</span></div>';
   h+= un.length ? _buildFeePayTable(un,false) : '<div style="background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:12px;color:#15803d;font-size:12px;font-weight:600;margin-bottom:20px;">未払いの発行手数料はありません</div>';
   h+='<div style="margin-top:28px;margin-bottom:12px;display:flex;align-items:center;gap:10px;border-top:1px solid #e2e8f0;padding-top:20px;"><span style="font-size:14px;">✔</span><span style="font-size:13px;font-weight:700;color:#64748b;">支払済み</span><span style="font-size:11px;color:#64748b;background:#e2e8f0;padding:1px 8px;border-radius:99px;font-weight:700;">'+pd.length+'</span></div>';
@@ -11661,7 +11677,7 @@ async function loadData(){
       _fm.forEach(function(f){ if(f.kind==='paid' && f.case_id){ var d=String(f.received_at||''); if(!_paidBy[f.case_id] || d<_paidBy[f.case_id]) _paidBy[f.case_id]=d; } });
       allFeePays=_fm.filter(function(f){ return f.kind==='link'; }).map(function(f){
         var lc=allCases.find(function(c){return c.id===f.case_id;})||null;
-        return {id:'fee_'+f.id, case_id:f.case_id||'', date:String(f.received_at||'').slice(0,10), amount:f.amount, payUrl:f.pay_url||'', deadline:f.deadline||'', receiptNo:f.receipt_no||'',
+        return {id:'fee_'+f.id, case_id:f.case_id||'', date:String(f.received_at||'').slice(0,10), amount:f.amount, payUrl:f.pay_url||'', deadline:f.deadline||'', receiptNo:f.receipt_no||'', caseNo:(lc?(lc.receiptNo||''):'')||f.receipt_no||'',
           payer:f.payer||'', payerNote:f.payer_note||'', feeMailId:f.id, reportVia:f.report_via||'', paidAt:(function(){ var p=f.paid_at||_paidBy[f.case_id]||''; return p?new Date(new Date(p).getTime()+9*3600000).toISOString().slice(0,10):''; })(),
           caseName:lc?(lc.name||''):'', applicant:lc?(lc.applicant||''):'', company:lc?(lc.company||''):'', appType:lc?(lc.appType||''):'', staff:lc?(lc.staff||''):'', clientStaff:lc?(lc.clientStaff||''):''};
       });
