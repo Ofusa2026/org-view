@@ -6,6 +6,7 @@
 <script>/* ver.20261221: テスト版は &test=1 を付けたときだけ開く。ほかは本番（share.html）へ（セキュリティ診断 低-1） */(function(){try{if(!/[?&]test=1(&|$)/.test(location.search)){location.replace(location.href.replace(/share_test\.html/,"share.html"));document.write("<!--");}}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261223.test01: 新規案件依頼の人材行「現在の在留資格」の選択肢を、同じ画面の「希望在留資格」（nc_desiredStatus）と同じ書き方にそろえた（技能実習1〜3号イ／ロ・特定活動46号を追加、留学・家族滞在は現在の資格として残す）。案シスの RESIDENCE_STATUS_LIST と値が一致し、人材データの「その他（記入）」に落ちなくなる。WHATS_NEW あり（全機関・通知） -->
 <!-- ver.20261221.test01: テスト版は URL に &test=1 を付けたときだけ開く。付いていなければ本番（share.html）へ移る。検索にも出さない（セキュリティ診断 低-1） -->
 <!-- ver.20261217.test01: 新規案件依頼の下書きをDBにも保存（olink_nc_drafts／RPC olink_nc_draft_list・_save・_delete）。別のパソコン・別のブラウザで開いても「続きから入れる」が出る。保存はブラウザ＋DB（DBは5秒ごと・閉じるとき・再読み込みのとき）。パソコン（ブラウザ）ごとに1件持ち、複数あれば一覧で出す。続けた下書きはその行に上書きし、送れたら消す。別のパソコンで送った下書きは、元のパソコンのブラウザ分も次に開いたとき消す。30日で消える。 -->
 <!-- ver.20261216.test02: LINE用の依頼文（送信直後・「送信した依頼」の📋LINEテキストの両方）で、送り出し機関があれば■人材紹介手数料のすぐ下に「■送り出し機関」（名称（国）・手数料（負担先））を出す。省略・未入力のときは出さない。WHATS_NEW 全機関・通知なし -->
@@ -1792,6 +1793,15 @@ var NOTIF_LABELS={'申請済(番号待)':'申請済（番号待ち）','受付�
 // 新バージョン初見時に右上トーストで通知（localStorage 'share_last_seen_version' で記録）。
 // 軽微な内部変更で通知を出したくない場合は notify: false を指定。履歴モーダルには表示される。
 var WHATS_NEW = [
+  {
+    version: 'ver.20261223.test01',
+    date: '2026-12-23',
+    audience: 'all',
+    notify: true,
+    items: [
+      '🆕 「新規案件のご依頼」の<b>現在の在留資格</b>の選び方を、上の「希望在留資格」と同じ書き方にそろえました。技能実習は<b>1〜3号のイ（企業単独型）・ロ（団体監理型）</b>まで選べます。在留カードどおりに選んでいただくと、大房側での書き直しがなくなります。'
+    ]
+  },
   {
     version: 'ver.20261217.test01',
     date: '2026-12-17',
@@ -12421,10 +12431,14 @@ function addJinzaiRow(){
         '<option value="特定技能1号">特定技能1号</option>' +
         '<option value="特定技能2号">特定技能2号</option>' +
         '<option value="特定活動">特定活動</option>' +
-        '<option value="技能実習1号">技能実習1号</option>' +
-        '<option value="技能実習2号">技能実習2号</option>' +
-        '<option value="技能実習3号">技能実習3号</option>' +
+        '<option value="特定活動46号">特定活動46号</option>' +
         '<option value="技術・人文知識・国際業務">技術・人文知識・国際業務</option>' +
+        '<option value="技能実習1号イ">技能実習1号イ（企業単独型）</option>' +
+        '<option value="技能実習1号ロ">技能実習1号ロ（団体監理型）</option>' +
+        '<option value="技能実習2号イ">技能実習2号イ（企業単独型）</option>' +
+        '<option value="技能実習2号ロ">技能実習2号ロ（団体監理型）</option>' +
+        '<option value="技能実習3号イ">技能実習3号イ（企業単独型）</option>' +
+        '<option value="技能実習3号ロ">技能実習3号ロ（団体監理型）</option>' +
         '<option value="留学">留学</option>' +
         '<option value="家族滞在">家族滞在</option>' +
         '<option value="特定活動(インターン)">特定活動(インターン)</option>' +
