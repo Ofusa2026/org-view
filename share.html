@@ -6,6 +6,7 @@
 <script>/* ver.20261221.02: 案シスから職員が開いたときの印（URL の #olstaff）。この画面を開いている間だけ覚えて、URL からはすぐ消す。案シスを別のサイトに移すと案シスのログイン情報が読めなくなるため（O-Link の利用希望画面・既読の記録を職員では出さない） */(function(){try{var h=String(location.hash||"");if(/(^#|&)olstaff(&|$)/.test(h)){sessionStorage.setItem("ol_staff","1");history.replaceState(null,"",location.pathname+location.search);}}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261225.01: 新規案件依頼のいちばん上に「RSOの中のO-Linkから依頼してください」の案内（RSOと連携している機関だけ・O-Linkを直接開いたとき）。練習・送信した依頼の編集のときは出さない -->
 <!-- ver.20261224.01: 新規案件依頼に「RSOの人材から選ぶ」（RSOと連携している機関だけ・O-Linkを直接開いたとき）。選んだ人はRSOの人材の番号を依頼に付け、案シスで案件とひもづく。RSOの中で開いたときも同じ番号を付ける -->
 <!-- ver.20261223.02: 案件一覧の「種別」の列の絞り込みに「在留資格」（特定技能1号／特定技能2号／特定活動／技人国／技能実習など）を追加。種別の下に出している在留資格の短い名前で絞り込む。WHATS_NEW あり（全機関・通知） -->
 <!-- ver.20261223.01: 新規案件依頼の人材行「現在の在留資格」の選択肢を、同じ画面の「希望在留資格」（nc_desiredStatus）と同じ書き方にそろえた（技能実習1〜3号イ／ロ・特定活動46号を追加、留学・家族滞在は現在の資格として残す）。案シスの RESIDENCE_STATUS_LIST と値が一致し、人材データの「その他（記入）」に落ちなくなる。WHATS_NEW あり（全機関・通知） -->
@@ -933,7 +934,7 @@ function _lsMigrate(){ try{ var t=(typeof currentToken!=='undefined'&&currentTok
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261224.01</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261225.01</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -1049,6 +1050,7 @@ function _lsMigrate(){ try{ var t=(typeof currentToken!=='undefined'&&currentTok
         <div class="nc-big-success-sub">お手数ですが、もう一度お試しいただくか、OFUSAまでご連絡ください。</div>
       </div>
       <div id="ncFormArea">
+        <div id="ncRsoNote" style="display:none;"></div><!-- ver.20261225.01: RSOの中から依頼する案内（中身は _rsoNoteSync が入れる） -->
 
         <!-- ver.20261019.test02: AIで読み取って入力 -->
         <!-- ver.20261028.test01: 常に開いた状態＋「NEW 新機能」で目立たせる -->
@@ -7079,6 +7081,7 @@ function _ncSetErrHead(isEdit){   // 送信に失敗したときの見出し（�
   if(sb){ if(!sb.dataset.def) sb.dataset.def=sb.innerHTML; sb.innerHTML=isEdit?'「送信した依頼」の一覧を、最新の状態に読み直しました。':sb.dataset.def; }
 }
 function _ncSetEditUi(on){
+  try{ _rsoNoteSync(); }catch(_){}   // ver.20261225.01
   var t=document.querySelector('#newCaseModalBg .nc-modal-title'); if(t) t.textContent=on?'✏️ 送信した依頼を編集':'＋ 新規案件依頼';
   var b=document.getElementById('ncSubmitBtn'); if(b) b.textContent=on?'変更を確認する':'登録する';
   var cs=document.getElementById('ncConfirmSendBtn'); if(cs) cs.textContent=on?'変更を送信する':'送信する';
@@ -9462,6 +9465,7 @@ function _ncPracticeBannerSync(){
     if(b) b.remove();
     if(ttl) ttl.textContent='＋ 新規案件依頼';
   }
+  try{ _rsoNoteSync(); }catch(_){}   // ver.20261225.01
 }
 function openNewCasePractice(){
   openNewCaseModal();
@@ -13802,7 +13806,9 @@ function _ncHelpSet(on){
   if(b){ b.classList.toggle('on',!!on); b.textContent = on ? '✕ 使い方を閉じる' : '使い方を見る'; }
   if(!on){ if(_wt) _wtEnd(true); return; }
   _wtStart(_NC_GUIDE.map(function(g){ return {el:function(){ return _ncGuideTarget(g); }, title:g.no+' '+g.t+(g.opt?'（任意）':''), body:g.body||g.d}; }),
-    {onEnd:function(){ var b2=document.getElementById('ncHelpBtn'); if(b2){ b2.classList.remove('on'); b2.textContent='使い方を見る'; } }});
+    {onEnd:function(){ var b2=document.getElementById('ncHelpBtn'); if(b2){ b2.classList.remove('on'); b2.textContent='使い方を見る'; }
+      var rn=document.getElementById('ncRsoNote'); if(rn && rn.dataset.on){ var sc=rn.closest('.nc-modal-body'); if(sc) sc.scrollTop=0; }   // ver.20261225.01: 使い方を閉じたら、RSOの案内が見えるように上へ戻す
+    }});
 }
 function _ncHelpToggle(){
   _ncHelpSet(!_wt);
@@ -14430,9 +14436,37 @@ function _rsoPickCall(action){   // 連携しているかを聞くだけのと�
   return fetch(RSO_PEOPLE_FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:action||'',token:currentToken,pass:(action==='status'?'':(currentPass||''))})})
     .then(function(r){ return r.json().catch(function(){ return {}; }); });
 }
+// ver.20261225.01: 依頼は RSO の中の O-Link から送ってもらう案内。連携していると確かめられた機関にだけ出す（確かめられないときは出さない）
+function _rsoNoteSync(){
+  var n=document.getElementById('ncRsoNote'); if(!n) return;
+  var on=!!(!window.__RSO_EMBED && typeof currentToken!=='undefined' && currentToken && _rsoPick.key===currentToken && _rsoPick.linked===true && !window._ncPractice && !window._ncEditIds);
+  if(!on){ n.style.display='none'; n.innerHTML=''; n.dataset.on=''; return; }
+  if(!n.innerHTML){
+    n.style.cssText='display:none;margin:0 0 14px;padding:12px 14px;border-radius:10px;background:#eff6ff;border:2px solid #3b82f6;color:#1e3a5f;font-size:12.5px;line-height:1.8;';
+    n.innerHTML='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">'
+      +'<div style="flex:1;min-width:220px;font-size:14px;font-weight:800;color:#1e40af;">RSOをご利用の機関様は、RSOの中のO-Linkからご依頼ください</div>'
+      +'<a href="https://ofusa2026.github.io/rso/" target="_blank" rel="noopener" style="padding:8px 16px;background:#2563eb;color:#fff;border-radius:8px;font-size:12.5px;font-weight:800;text-decoration:none;white-space:nowrap;">RSOを開く</a></div>'
+      +'<div style="margin-top:4px;">RSOにログイン → 左メニューの「O-Link 大房への依頼・進捗」→「＋ 新規案件依頼」</div>'
+      +'<div style="margin-top:8px;font-weight:800;">RSOから依頼するメリット</div>'
+      +'<ul style="margin:2px 0 0;padding-left:1.4em;">'
+      +'<li>RSOに登録済みの住所・在留カード番号・雇用条件などが、依頼と一緒に大房へ届きます</li>'
+      +'<li>そのぶん、あとからお伺いする項目が減ります</li>'
+      +'<li>O-Linkのパスワードを入れなくても使えます</li></ul>'
+      +'<div style="margin-top:8px;font-size:11.5px;color:#475569;">この画面からも依頼できますが、RSOに登録済みの情報は一部しか届きません。</div>';
+  }
+  if(n.style.display==='none'||!n.dataset.on){   // あとから出るので、いちばん上を見ている人には見出しから見えるように位置を戻す
+    var sc=n.closest('.nc-modal-body'), top=sc?sc.scrollTop:0;
+    var tour=(typeof _wt!=='undefined' && _wt), up=(sc && top<40 && !tour);
+    if(up){ sc.style.overflowAnchor='none'; setTimeout(function(){ sc.style.overflowAnchor=''; },300); }   // 入力の途中（下を見ている）なら、見ている位置を動かさない
+    n.style.display=''; n.dataset.on='1';
+    if(up) sc.scrollTop=0;
+    if(tour){ try{ _wtShow(); }catch(_){} }   // 使い方の案内が出ているときは、指している場所を合わせ直す
+  }
+}
 function _rsoPickPut(){   // 新規依頼の画面を開いたときに呼ぶ
   if(window.__RSO_EMBED || typeof currentToken==='undefined' || !currentToken || currentToken==='demo') return;
   var show=function(){
+    try{ _rsoNoteSync(); }catch(_){}   // ver.20261225.01
     var b=document.querySelector('#newCaseModalBg .nc-paste-btn:not(#rsoPickBtn2)'), x=document.getElementById('rsoPickBtn2');
     if(!_rsoPick.linked){ if(x) x.remove(); return; }
     if(x||!b) return;
