@@ -6,6 +6,7 @@
 <script>/* ver.20261221.02: 案シスから職員が開いたときの印（URL の #olstaff）。この画面を開いている間だけ覚えて、URL からはすぐ消す。案シスを別のサイトに移すと案シスのログイン情報が読めなくなるため（O-Link の利用希望画面・既読の記録を職員では出さない） */(function(){try{var h=String(location.hash||"");if(/(^#|&)olstaff(&|$)/.test(h)){sessionStorage.setItem("ol_staff","1");history.replaceState(null,"",location.pathname+location.search);}}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- ver.20261224.01: 新規案件依頼に「RSOの人材から選ぶ」（RSOと連携している機関だけ・O-Linkを直接開いたとき）。選んだ人はRSOの人材の番号を依頼に付け、案シスで案件とひもづく。RSOの中で開いたときも同じ番号を付ける -->
 <!-- ver.20261223.02: 案件一覧の「種別」の列の絞り込みに「在留資格」（特定技能1号／特定技能2号／特定活動／技人国／技能実習など）を追加。種別の下に出している在留資格の短い名前で絞り込む。WHATS_NEW あり（全機関・通知） -->
 <!-- ver.20261223.01: 新規案件依頼の人材行「現在の在留資格」の選択肢を、同じ画面の「希望在留資格」（nc_desiredStatus）と同じ書き方にそろえた（技能実習1〜3号イ／ロ・特定活動46号を追加、留学・家族滞在は現在の資格として残す）。案シスの RESIDENCE_STATUS_LIST と値が一致し、人材データの「その他（記入）」に落ちなくなる。WHATS_NEW あり（全機関・通知） -->
 <!-- ver.20261222.01: 「発行手数料の支払」の一覧に受付番号の列を追加し、「✓ 支払完了を報告」「取り消す」の確認画面にも受付番号・申請者・金額を表示。フリーワード検索も受付番号で引けるようにした（ハイフン・全角半角のちがいは無視）。お知らせは株式会社JAMのみ（orgs指定）。 -->
@@ -932,7 +933,7 @@ function _lsMigrate(){ try{ var t=(typeof currentToken!=='undefined'&&currentTok
   <div class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></div>
     <div class="header-logo">大房行政書士法人</div>
     <div class="header-title">登録支援機関マイページ</div>
-    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261223.02</div>
+    <div class="hdr-ver" style="font-size:9px;opacity:.4;letter-spacing:.3px;cursor:pointer;text-decoration:underline dotted;" onclick="openWhatsNew()" title="クリックでアップデート履歴を表示">ver.20261224.01</div>
   <button id="notifBtn" class="notif-btn" style="display:none;" onclick="openNotifModal()">
     <span style="font-size:11px;font-weight:800;">通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -12903,6 +12904,7 @@ function openNewCaseModal(){
   window._ncPractice=false;   // ver.20261019.test01: 通常はいつも本番（練習モードは openNewCasePractice から）
   window._ncEditIds=null; try{ _ncSetEditUi(false); _ncSetErrHead(false); }catch(_){}   // ver.20261030.03: 編集モードを外す（編集は openIntakeEditModal が開いたあとに入れる）
   try{ _ncAiReset(); }catch(_){}   // ver.20261019.test02
+  try{ _rsoPickPut(); }catch(_){}   // ver.20261224.01: RSOの人材から選ぶ（連携している機関だけ）
   try{ _ncPracticeBannerSync(); }catch(_){}
   try{ _ncHelpAuto(); }catch(_){}   // ver.20261019.test04: 初めての人には使い方の注釈を表示
   // 初期化
@@ -14414,6 +14416,83 @@ function _onAidemBranchChange(){
 // ver.20260519.17: バリデーション→確認モーダル表示。実送信はexecuteSubmit()
 var _ncPendingPayload = null; // 確認モーダル内で参照する保留中データ
 
+// ===== ver.20261224.01: RSO（登録支援機関システム）の人材と案件のひもづけ =====
+//   ・RSOの人材から選んだ行に、RSOの人材の番号を付ける。依頼（rso_data.rso）に入れて送ると、案シスで案件に登録したときに案件へ入る。
+//   ・選んだあとに氏名を書き換えた行には付けない（別の人になっているかもしれないため）。
+//   ・RSOの中で開いているとき（__RSO_EMBED）は、RSO側が同じボタンを出すので、ここではボタンを出さない。
+//   ・O-Linkを直接開いたときは、RSOと連携している機関にだけボタンを出す。一覧は、今のO-Linkのパスワードを確かめたうえで、その機関の人材だけが返る。
+var RSO_PEOPLE_FN='https://xolkqaosdtzhdrofgmtm.supabase.co/functions/v1/olink-people';
+var _rsoPick={key:'',busy:false,linked:false};
+function _rsoNm(t){ t=String(t||''); try{ t=t.normalize('NFKC'); }catch(e){} return t.replace(/\s+/g,'').toUpperCase(); }
+function _rsoMarkRow(tr,wid,orgId,name){ if(!tr||!wid) return; tr.dataset.rsoWid=wid; tr.dataset.rsoOrg=orgId||''; tr.dataset.rsoName=_rsoNm(name); }
+function _rsoOfRow(tr,name){ var d=tr&&tr.dataset; return (d&&d.rsoWid&&d.rsoName===_rsoNm(name)) ? {worker_id:d.rsoWid, org_id:(d.rsoOrg||null)} : null; }
+function _rsoPickCall(action){   // 連携しているかを聞くだけのとき（status）は、パスワードを送らない
+  return fetch(RSO_PEOPLE_FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:action||'',token:currentToken,pass:(action==='status'?'':(currentPass||''))})})
+    .then(function(r){ return r.json().catch(function(){ return {}; }); });
+}
+function _rsoPickPut(){   // 新規依頼の画面を開いたときに呼ぶ
+  if(window.__RSO_EMBED || typeof currentToken==='undefined' || !currentToken || currentToken==='demo') return;
+  var show=function(){
+    var b=document.querySelector('#newCaseModalBg .nc-paste-btn:not(#rsoPickBtn2)'), x=document.getElementById('rsoPickBtn2');
+    if(!_rsoPick.linked){ if(x) x.remove(); return; }
+    if(x||!b) return;
+    x=document.createElement('button'); x.type='button'; x.id='rsoPickBtn2'; x.className='nc-paste-btn';
+    x.style.cssText='background:#dbeafe;color:#1e40af;border-color:#93c5fd'; x.textContent='RSOの人材から選ぶ'; x.onclick=_rsoPickOpen;
+    b.parentNode.insertBefore(x,b);
+  };
+  if(_rsoPick.key===currentToken){ show(); return; }
+  if(_rsoPick.busy) return; _rsoPick.busy=true; var tk=currentToken;
+  _rsoPickCall('status').then(function(d){ if(d&&typeof d.linked==='boolean'){ _rsoPick.key=tk; _rsoPick.linked=d.linked; } else _rsoPick.linked=false; })
+    .catch(function(){ _rsoPick.linked=false; }).then(function(){ _rsoPick.busy=false; show(); });
+}
+function _rsoPickOpen(){
+  if(document.getElementById('rsoPickBg')) return;
+  var VM={'技人国':'技術・人文知識・国際業務'};
+  function nf(t){ t=String(t||''); try{ t=t.normalize('NFKC'); }catch(e){} return VM[t]||t; }
+  function setSel(el,v){ if(!el||!v) return false; for(var i=0;i<el.options.length;i++) if(el.options[i].value===v){ el.value=v; el.dispatchEvent(new Event('change',{bubbles:true})); return true; } return false; }
+  function e(x){ return String(x==null?'':x).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  var rowsOf=function(){ return Array.prototype.slice.call(document.querySelectorAll('#ncJinzaiBody > tr:not([id$="_noteRow"])')); };
+  var bg=document.createElement('div'); bg.id='rsoPickBg'; bg.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99999;display:flex;align-items:center;justify-content:center';
+  bg.innerHTML='<div role="dialog" aria-label="RSOの人材から選ぶ" style="background:#fff;border-radius:12px;width:min(560px,94vw);max-height:84vh;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.3);color:#1f2937">'
+    +'<div style="padding:14px 16px;border-bottom:1px solid #e2e8f0;font-weight:800">RSOの人材から選ぶ</div>'
+    +'<div style="padding:10px 16px 0"><input id="rsp2q" placeholder="名前・所属機関で絞り込み" style="width:100%;padding:8px;border:1px solid #cbd5e0;border-radius:6px;box-sizing:border-box;font-size:16px"><div style="font-size:11px;color:#64748b;margin-top:4px">依頼は所属機関ごとに作ります。1社の人だけ選べます。</div></div>'
+    +'<div id="rsp2l" style="padding:8px 16px;overflow:auto;flex:1">読み込み中…</div>'
+    +'<div style="padding:12px 16px;border-top:1px solid #e2e8f0;display:flex;justify-content:flex-end;gap:8px"><button type="button" id="rsp2x" style="padding:8px 14px;border:1px solid #cbd5e0;background:#fff;border-radius:6px;cursor:pointer">閉じる</button><button type="button" id="rsp2ok" style="padding:8px 18px;border:0;background:#2563eb;color:#fff;border-radius:6px;font-weight:700;cursor:pointer">入れる</button></div></div>';
+  document.body.appendChild(bg);
+  var list=[], orgId='', chosenCo=null, L=bg.querySelector('#rsp2l'), Q=bg.querySelector('#rsp2q');
+  function draw(){
+    var q=Q.value.trim().toLowerCase(), by={};
+    list.forEach(function(w){ var t=(w.name+' '+w.co).toLowerCase(); if(q&&!q.split(/[\s　,，、]+/).every(function(p){ return !p||t.indexOf(p)>=0; })) return; var k=w.co||'（所属機関なし）'; (by[k]=by[k]||[]).push(w); });
+    var ks=Object.keys(by);
+    L.innerHTML=ks.length ? ks.map(function(k){ return '<div style="font-weight:700;margin:8px 0 2px;color:#1e3a5f">'+e(k)+'</div>'+by[k].map(function(w){ var dis=chosenCo!==null&&chosenCo!==w.co;
+        return '<label style="display:flex;gap:8px;align-items:center;padding:4px 2px;'+(dis?'opacity:.35':'')+'"><input type="checkbox" data-id="'+e(w.id)+'" '+(w.on?'checked ':'')+(dis?'disabled':'')+'> <span>'+e(w.name)+'</span><span style="color:#64748b;font-size:11px">'+e([w.nat,w.visa,w.exp?'期限 '+w.exp:''].filter(Boolean).join('　'))+'</span></label>'; }).join(''); }).join('')
+      : '<div style="color:#64748b;padding:12px 0">該当する人材がいません。RSOの「特定技能外国人」に登録してください。</div>';
+  }
+  L.addEventListener('change',function(ev){ var id=ev.target.dataset&&ev.target.dataset.id; if(!id) return; var w=list.filter(function(x){ return x.id===id; })[0]; if(!w) return; w.on=ev.target.checked; var on=list.filter(function(x){ return x.on; }); chosenCo=on.length?on[0].co:null; draw(); });
+  Q.addEventListener('input',draw);
+  bg.querySelector('#rsp2x').onclick=function(){ bg.remove(); };
+  bg.querySelector('#rsp2ok').onclick=function(){
+    var on=list.filter(function(x){ return x.on; }); if(!on.length){ bg.remove(); return; }
+    var co=document.getElementById('nc_company');
+    if(co&&on[0].co&&co.value.trim()!==on[0].co){ if(co.value.trim()&&!confirm('所属機関を「'+on[0].co+'」に変えます。よろしいですか？')) return; co.value=on[0].co; co.dispatchEvent(new Event('change',{bubbles:true})); }
+    var room=_NC_MAX_JINZAI-rowsOf().filter(function(r){ return r.querySelector('.nc-j-name').value.trim(); }).length;
+    if(on.length>room){ alert('1回の依頼は'+_NC_MAX_JINZAI+'名までです。選ぶ人を減らしてください。'); return; }
+    on.forEach(function(w){
+      var r=rowsOf().filter(function(x){ return !x.querySelector('.nc-j-name').value.trim()&&!x.querySelector('.nc-j-nat').value; })[0];   // 空いている行があれば、そこに入れる
+      if(!r){ addJinzaiRow(); var a=rowsOf(); r=a[a.length-1]; } if(!r) return;
+      var nm=r.querySelector('.nc-j-name'); nm.value=w.name; nm.dispatchEvent(new Event('input',{bubbles:true}));
+      if(w.nat&&!setSel(r.querySelector('.nc-j-nat'),w.nat)) setSel(r.querySelector('.nc-j-nat'),'その他');
+      setSel(r.querySelector('.nc-j-current'),nf(w.visa));
+      if(w.exp){ var ex=r.querySelector('.nc-j-expire'); if(ex){ ex.value=w.exp; ex.dispatchEvent(new Event('change',{bubbles:true})); } }
+      _rsoMarkRow(r,w.id,orgId,w.name);
+    });
+    bg.remove();
+  };
+  _rsoPickCall('').then(function(d){
+    if(!d||!d.ok){ L.textContent='RSOの人材を読み込めませんでした'; return; }
+    orgId=d.orgId||''; list=(d.people||[]).map(function(w){ w.on=false; return w; }); draw();
+  }).catch(function(){ L.textContent='RSOの人材を読み込めませんでした'; });
+}
 async function submitNewCase(){
   // ver.20261013.02: 「登録する」が無反応に見える問題への対策一式
   console.log('[submitNewCase] start');
@@ -14626,6 +14705,7 @@ async function _submitNewCaseInner(){
       currentStayPeriod: currentStayPeriod,
       skillEvalType: _gino.p, gijutsuType: _gino.t, gijutsuWork: _gino.w, skillExam1: _gino.x,   // ver.20261215.02: 職種か分野別の合格証
       _iid: (rowEl.dataset && rowEl.dataset.intakeId) || '',   // ver.20261030.03: 編集のとき、元の依頼の行
+      rso: _rsoOfRow(rowEl, nm),   // ver.20261224.01: RSOの人材から選んだ人だけ
       dlOverAck: (appType !== '認定' && exp && rowEl.dataset.dlAck === exp) ? (_ncDeadlineOf(exp)||{}).ymd || '' : '',   // ver.20261119.02: 申請期限が過ぎているが依頼する
       introFee: introFee
     });
@@ -14853,6 +14933,7 @@ async function executeSubmit(){
         to_email: p.toEmail||'',
         cc_email: p.ccEmail||'',
         billing: (p.billing || null),   // ver.20261202.01: 請求先
+        rso_data: (j.rso ? {rso:j.rso} : null),   // ver.20261224.01: RSOの人材と案件のひもづけ（案シスで案件に登録したときに入る）
         received_at: nowIso,
         status: 'pending'
       };
