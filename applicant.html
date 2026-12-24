@@ -10,6 +10,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <title>申請人マイページ | 大房行政書士法人</title>
+<!-- ver.20261224.01: セキュリティ診断 高-2。パスワード（PIN）が無い人は、生年月日と在留カード番号かパスポート番号で本人か確かめてから決める（決めるまで中身を出さない）。4桁のパスワードの人は6桁以上に変えてもらう -->
 <!-- ver.20261221.02: 案シスから職員が開いたかを、案シスのログイン情報ではなく URL の印（#olstaff）でも見る（案シスを別のサイトに移す準備） -->
 <!-- ver.20261221.01: セキュリティ診断の対応。ブラウザに保存する名前に鍵を入れない（低-13）／ほかのサイトの枠の中では表示しない（低-4） -->
 <!-- ver.20261110.01: O-Linkの利用ログを追加（画面ごとの滞在時間・新規依頼などのフォームでどの項目まで進んだか・送信結果）。olink_eventsテーブルに記録するだけで、画面の見た目・動作は変えない。 -->
@@ -292,7 +293,7 @@ details.doc-help-d[open]>summary::after{content:' ▲';}
   <span class="ol-brand" style="display:inline-flex;align-items:center;gap:7px;flex:none;white-space:nowrap;"><svg width="24" height="24" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><span style="font-size:17px;font-weight:800;letter-spacing:.3px;color:#fff;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</span></span>
   <span class="header-logo">大房行政書士法人</span>
   <span class="header-title" id="hdrTitle">申請人マイページ</span>
-  <span class="header-ver">ver.20261221.02</span>
+  <span class="header-ver">ver.20261224.01</span>
   <div class="header-right">
     <button type="button" id="apTourBtn" onclick="_apTour()" style="padding:5px 11px;background:#fde047;color:#422006;border:none;border-radius:999px;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:inherit;">？</button>
     <div id="langSwitch" class="lang-switch"></div>
@@ -317,6 +318,14 @@ details.doc-help-d[open]>summary::after{content:' ▲';}
     <div class="ol-login-brand" style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:14px;"><svg width="46" height="46" viewBox="0 0 120 120" style="flex:none;display:block;"><path d="M 72.9 17.9 A 44 44 0 0 1 102.9 69.9" fill="none" stroke="#0f2040" stroke-width="13" stroke-linecap="round"/><path d="M 90.0 92.2 A 44 44 0 0 1 30.0 92.2" fill="none" stroke="#0f2040" stroke-width="13" stroke-linecap="round"/><path d="M 17.1 69.9 A 44 44 0 0 1 47.1 17.9" fill="none" stroke="#0f2040" stroke-width="13" stroke-linecap="round"/><circle cx="60.0" cy="16.0" r="13" fill="#19C2A6"/><circle cx="98.1" cy="82.0" r="13" fill="#19C2A6"/><circle cx="21.9" cy="82.0" r="13" fill="#19C2A6"/></svg><div style="font-size:21px;font-weight:800;letter-spacing:.3px;color:#0f2040;line-height:1;">O<span style="color:#19C2A6;">-</span>Link</div></div>
     <div class="pass-title" id="passTitle">パスワードを入力してください</div>
     <div class="pass-org" id="passOrgName"></div>
+    <div id="verifyBox" class="hide" style="text-align:left;">
+      <div id="vBirthL" style="font-size:11px;font-weight:700;color:#334155;margin:4px 0 3px;">生年月日</div>
+      <input class="pass-input" id="vBirth" type="date" autocomplete="off" style="margin-bottom:8px;">
+      <div id="vDocL" style="font-size:11px;font-weight:700;color:#334155;margin:0 0 3px;">在留カード番号 または パスポート番号</div>
+      <input class="pass-input" id="vDoc" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="UH12345678AB" oninput="this.value=this.value.toUpperCase()" style="margin-bottom:8px;">
+      <div id="vPinL" style="font-size:11px;font-weight:700;color:#334155;margin:0 0 3px;">新しいパスワード（6〜12桁の数字）</div>
+    </div>
+    <div id="noVerifyBox" class="hide" style="font-size:12.5px;line-height:1.7;color:#7c2d12;background:#fff7ed;border:1px solid #fdba74;border-radius:9px;padding:10px 12px;text-align:left;margin:6px 0 4px;"></div>
     <input class="pass-input pin-input" id="passInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="••••••" autocomplete="off" oninput="this.value=this.value.replace(/\D/g,'')" onkeydown="if(event.key==='Enter')passSubmit()">
     <input class="pass-input pin-input hide" id="passInput2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="もう一度（確認）" autocomplete="off" oninput="this.value=this.value.replace(/\D/g,'')" onkeydown="if(event.key==='Enter')passSubmit()">
     <button class="pass-btn" id="passBtn" onclick="passSubmit()">ログイン</button>
@@ -426,6 +435,19 @@ var TR={
  tab_office:{ja:'事務所情報等',en:'Our Office',vi:'Văn phòng',id:'Kantor',zh:'事务所信息',km:'ការិយាល័យ',my:'ရုံးခန်း',th:'สำนักงาน'},
  tab_flow:{ja:'申請の流れ',en:'Process',vi:'Quy trình',id:'Alur',zh:'申请流程',km:'ដំណើរការ',my:'လုပ်ငန်းစဉ်',th:'ขั้นตอน'},
  /* パスワード */
+ v_title:{ja:'本人確認とパスワードの設定',en:'Confirm your identity and set a password',vi:'Xác minh danh tính và đặt mật khẩu',id:'Konfirmasi identitas dan atur kata sandi',zh:'确认本人身份并设置密码',km:'បញ្ជាក់អត្តសញ្ញាណ និងកំណត់លេខសម្ងាត់',my:'ကိုယ်တိုင်ဖြစ်ကြောင်း အတည်ပြုပြီး စကားဝှက်သတ်မှတ်ပါ',th:'ยืนยันตัวตนและตั้งรหัสผ่าน'},
+ v_note:{ja:'初回のみ：生年月日と、在留カード番号またはパスポート番号を入れてから、6〜12桁の数字を決めてください',en:'First time only: enter your date of birth and your residence card or passport number, then choose a 6–12 digit number',vi:'Chỉ lần đầu: nhập ngày sinh và số thẻ cư trú hoặc số hộ chiếu, sau đó chọn số gồm 6–12 chữ số',id:'Hanya pertama kali: masukkan tanggal lahir dan nomor kartu izin tinggal atau paspor, lalu pilih angka 6–12 digit',zh:'仅首次：请输入出生日期和在留卡号码或护照号码，然后设置6～12位数字',km:'លើកដំបូងតែប៉ុណ្ណោះ៖ បញ្ចូលថ្ងៃខែឆ្នាំកំណើត និងលេខកាតស្នាក់នៅ ឬលេខលិខិតឆ្លងដែន រួចជ្រើសរើសលេខ ៦–១២ ខ្ទង់',my:'ပထမဆုံးအကြိမ်သာ၊ မွေးနေ့နှင့် နေထိုင်ခွင့်ကတ်နံပါတ် သို့မဟုတ် ပတ်စ်ပို့နံပါတ်ကို ထည့်ပြီး ၆–၁၂ လုံး ဂဏန်းရွေးပါ',th:'ครั้งแรกเท่านั้น: กรอกวันเกิดและหมายเลขบัตรไซริวหรือหนังสือเดินทาง แล้วเลือกตัวเลข 6–12 หลัก'},
+ v_birth:{ja:'生年月日',en:'Date of birth',vi:'Ngày sinh',id:'Tanggal lahir',zh:'出生日期',km:'ថ្ងៃខែឆ្នាំកំណើត',my:'မွေးနေ့',th:'วันเกิด'},
+ v_doc:{ja:'在留カード番号 または パスポート番号',en:'Residence card number or passport number',vi:'Số thẻ cư trú hoặc số hộ chiếu',id:'Nomor kartu izin tinggal atau nomor paspor',zh:'在留卡号码或护照号码',km:'លេខកាតស្នាក់នៅ ឬលេខលិខិតឆ្លងដែន',my:'နေထိုင်ခွင့်ကတ်နံပါတ် သို့မဟုတ် ပတ်စ်ပို့နံပါတ်',th:'หมายเลขบัตรไซริว หรือหมายเลขหนังสือเดินทาง'},
+ v_pin:{ja:'新しいパスワード（6〜12桁の数字）',en:'New password (6–12 digits)',vi:'Mật khẩu mới (6–12 chữ số)',id:'Kata sandi baru (6–12 digit)',zh:'新密码（6～12位数字）',km:'លេខសម្ងាត់ថ្មី (៦–១២ ខ្ទង់)',my:'စကားဝှက်အသစ် (၆–၁၂ လုံး)',th:'รหัสผ่านใหม่ (6–12 หลัก)'},
+ v_err_empty:{ja:'生年月日と番号を入れてください',en:'Please enter your date of birth and the number',vi:'Vui lòng nhập ngày sinh và số',id:'Masukkan tanggal lahir dan nomornya',zh:'请输入出生日期和号码',km:'សូមបញ្ចូលថ្ងៃខែឆ្នាំកំណើត និងលេខ',my:'မွေးနေ့နှင့် နံပါတ်ကို ထည့်ပါ',th:'กรุณากรอกวันเกิดและหมายเลข'},
+ v_err_mismatch:{ja:'生年月日か番号が、登録されている情報と合いません（あと{n}回）',en:'The date of birth or number does not match our records ({n} tries left)',vi:'Ngày sinh hoặc số không khớp với thông tin đã đăng ký (còn {n} lần)',id:'Tanggal lahir atau nomor tidak cocok dengan data kami (sisa {n} kali)',zh:'出生日期或号码与登记信息不符（还剩{n}次）',km:'ថ្ងៃខែឆ្នាំកំណើត ឬលេខ មិនត្រូវនឹងព័ត៌មានដែលបានចុះឈ្មោះ (នៅសល់ {n} ដង)',my:'မွေးနေ့ သို့မဟုတ် နံပါတ်သည် မှတ်ပုံတင်ထားသည့်အချက်အလက်နှင့် မကိုက်ညီပါ (ကျန် {n} ကြိမ်)',th:'วันเกิดหรือหมายเลขไม่ตรงกับข้อมูลที่ลงทะเบียนไว้ (เหลือ {n} ครั้ง)'},
+ v_err_locked:{ja:'入力の回数が多すぎます。15分ほどたってからもう一度お試しください',en:'Too many attempts. Please try again in about 15 minutes',vi:'Quá nhiều lần thử. Vui lòng thử lại sau khoảng 15 phút',id:'Terlalu banyak percobaan. Coba lagi sekitar 15 menit lagi',zh:'尝试次数过多，请约15分钟后再试',km:'ព្យាយាមច្រើនដងពេក។ សូមព្យាយាមម្តងទៀតប្រហែល ១៥ នាទីក្រោយ',my:'ကြိမ်ရေများလွန်းသည်။ မိနစ် ၁၅ ခန့်ကြာမှ ထပ်စမ်းပါ',th:'ลองหลายครั้งเกินไป กรุณาลองใหม่ในอีกประมาณ 15 นาที'},
+ v_noverify:{ja:'本人確認のための情報がまだ登録されていません。お手数ですが、担当者にパスワードの設定をご依頼ください。',en:'The information needed to confirm your identity is not registered yet. Please ask your contact person to set your password.',vi:'Thông tin để xác minh danh tính chưa được đăng ký. Vui lòng nhờ người phụ trách đặt mật khẩu cho bạn.',id:'Data untuk konfirmasi identitas belum terdaftar. Mohon minta petugas Anda untuk mengatur kata sandi.',zh:'用于确认本人身份的信息尚未登记。请联系负责人为您设置密码。',km:'ព័ត៌មានសម្រាប់បញ្ជាក់អត្តសញ្ញាណ មិនទាន់បានចុះឈ្មោះនៅឡើយទេ។ សូមស្នើឱ្យអ្នកទទួលបន្ទុក កំណត់លេខសម្ងាត់ឱ្យអ្នក។',my:'ကိုယ်တိုင်ဖြစ်ကြောင်း အတည်ပြုရန် အချက်အလက် မှတ်ပုံတင်ရသေးပါ။ တာဝန်ခံထံ စကားဝှက်သတ်မှတ်ပေးရန် တောင်းဆိုပါ။',th:'ยังไม่มีข้อมูลสำหรับยืนยันตัวตน กรุณาขอให้ผู้รับผิดชอบตั้งรหัสผ่านให้'},
+ up_title:{ja:'パスワードを6桁以上に変えてください',en:'Please change your password to 6 digits or more',vi:'Vui lòng đổi mật khẩu thành 6 chữ số trở lên',id:'Ubah kata sandi menjadi 6 digit atau lebih',zh:'请将密码改为6位以上',km:'សូមប្តូរលេខសម្ងាត់ឱ្យមាន ៦ ខ្ទង់ ឬច្រើនជាងនេះ',my:'စကားဝှက်ကို ၆ လုံးနှင့်အထက် ပြောင်းပါ',th:'กรุณาเปลี่ยนรหัสผ่านให้มี 6 หลักขึ้นไป'},
+ up_note:{ja:'安全のため、4桁のパスワードは使えなくなります。新しく6〜12桁の数字を決めてください',en:'For safety, 4-digit passwords can no longer be used. Please choose a new 6–12 digit number',vi:'Vì an toàn, mật khẩu 4 chữ số sẽ không còn dùng được. Vui lòng chọn số mới gồm 6–12 chữ số',id:'Demi keamanan, kata sandi 4 digit tidak bisa dipakai lagi. Pilih angka baru 6–12 digit',zh:'为了安全，4位密码将无法再使用。请设置新的6～12位数字',km:'ដើម្បីសុវត្ថិភាព លេខសម្ងាត់ ៤ ខ្ទង់ មិនអាចប្រើបានទៀតទេ។ សូមជ្រើសរើសលេខថ្មី ៦–១២ ខ្ទង់',my:'လုံခြုံရေးအတွက် ၄ လုံး စကားဝှက်ကို မသုံးနိုင်တော့ပါ။ ၆–၁၂ လုံး ဂဏန်းအသစ် ရွေးပါ',th:'เพื่อความปลอดภัย รหัสผ่าน 4 หลักจะใช้ไม่ได้อีกต่อไป กรุณาเลือกตัวเลขใหม่ 6–12 หลัก'},
+ up_btn:{ja:'変更する',en:'Change',vi:'Đổi',id:'Ubah',zh:'修改',km:'ប្តូរ',my:'ပြောင်းမည်',th:'เปลี่ยน'},
+ up_same:{ja:'今と違う数字にしてください',en:'Please choose a number different from the current one',vi:'Vui lòng chọn số khác với số hiện tại',id:'Pilih angka yang berbeda dari yang sekarang',zh:'请设置与现在不同的数字',km:'សូមជ្រើសរើសលេខដែលខុសពីលេខបច្ចុប្បន្ន',my:'လက်ရှိနှင့် မတူသော ဂဏန်းကို ရွေးပါ',th:'กรุณาเลือกตัวเลขที่ต่างจากปัจจุบัน'},
  pass_title_enter:{ja:'パスワード（数字）を入力してください',en:'Enter your password (numbers)',vi:'Nhập mật khẩu (chữ số)',id:'Masukkan kata sandi (angka)',zh:'请输入密码（数字）',km:'សូមបញ្ចូលលេខសម្ងាត់ (លេខ)',my:'စကားဝှက် (ဂဏန်း) ထည့်ပါ',th:'กรุณากรอกรหัสผ่าน (ตัวเลข)'},
  pass_title_setup:{ja:'パスワードを設定してください',en:'Set your password',vi:'Đặt mật khẩu',id:'Atur kata sandi',zh:'请设置密码',km:'សូមកំណត់លេខសម្ងាត់',my:'စကားဝှက်သတ်မှတ်ပါ',th:'ตั้งรหัสผ่านของคุณ'},
  pass_setup_note:{ja:'初回のみ：6〜12桁の数字を決めてください',en:'First time only: choose a 6–12 digit number',vi:'Chỉ lần đầu: chọn số gồm 6–12 chữ số',id:'Hanya pertama kali: pilih angka 6–12 digit',zh:'仅首次：请设置6～12位数字',km:'លើកដំបូងតែប៉ុណ្ណោះ៖ ជ្រើសរើសលេខ ៦–១២ ខ្ទង់',my:'ပထမဆုံးအကြိမ်သာ၊ ၆–၁၂ လုံး ဂဏန်းရွေးပါ',th:'ครั้งแรกเท่านั้น: เลือกตัวเลข 6–12 หลัก'},
@@ -687,9 +709,11 @@ function applyStaticI18n(){
   // パスワード画面
   var pm=(typeof _passMode!=='undefined')?_passMode:'enter';
   var pt=document.getElementById('passTitle'), po=document.getElementById('passOrgName'), pb=document.getElementById('passBtn'), pi2=document.getElementById('passInput2');
-  if(pt) pt.textContent=(pm==='setup')?tp('pass_title_setup'):tp('pass_title_enter');
-  if(pb) pb.textContent=(pm==='setup')?tp('pass_btn_set'):tp('pass_btn_login');
-  if(po&&pm==='setup') po.textContent=tp('pass_setup_note');
+  if(pt) pt.textContent=(pm==='setup'||pm==='noverify')?tp('v_title'):(pm==='upgrade')?tp('up_title'):tp('pass_title_enter');
+  if(pb) pb.textContent=(pm==='setup')?tp('pass_btn_set'):(pm==='upgrade')?tp('up_btn'):tp('pass_btn_login');
+  if(po) po.textContent=(pm==='setup')?tp('v_note'):(pm==='upgrade')?tp('up_note'):'';   // ver.20261224.01
+  var _vl={vBirthL:'v_birth',vDocL:'v_doc',vPinL:'v_pin'}; for(var _vk in _vl){ var _ve=document.getElementById(_vk); if(_ve) _ve.textContent=tp(_vl[_vk]); }
+  var _nv=document.getElementById('noVerifyBox'); if(_nv) _nv.textContent=tp('v_noverify');
   if(pi2) pi2.placeholder=tp('pass_input2_ph');
 }
 /* ふりがな対応：動的値の表示（ja=ruby付与 / 他=エスケープ） */
@@ -855,8 +879,19 @@ function _hasVal(v){ return v!=null && v!=='' && v!=='false'; }
 
 var theCase=null, thePerson={}, cacheDocs=[], doneSet={}, yoteiMap={}, reqMap={}, docConfirmAt='', missingDocCount=0, pdfCert='', pdfCustody='', pdfReceipt='', pdfShinsa='', hasHearingForm=false, _passMode='enter', currentTab='status', currentToken='', _correctPass='', applicantChangeReq=null, signRequests=[], pendingSignCount=0;
 
+// ver.20261224.01: 初めてのときは本人確認（生年月日＋在留カード番号かパスポート番号）をしてから PIN を決める
 function savePin(token,pin){
-  return callRpc('applicant_view_set_pin',{p_token:token,p_pin:pin}).then(function(r){return !!(r&&r.ok);}).catch(function(){return false;});
+  var b=(document.getElementById('vBirth').value||'').trim(), d=(document.getElementById('vDoc').value||'').trim();
+  return callRpc('applicant_view_verify_set_pin',{p_token:token,p_birth:b,p_doc_no:d,p_pin:pin}).then(function(r){ return r||{ok:false}; }).catch(function(){ return {ok:false}; });
+}
+function _passShowMode(m){
+  _passMode=m;
+  var vb=document.getElementById('verifyBox'), nv=document.getElementById('noVerifyBox'), p1=document.getElementById('passInput'), p2=document.getElementById('passInput2'), bt=document.getElementById('passBtn');
+  vb.classList.toggle('hide', m!=='setup'); nv.classList.toggle('hide', m!=='noverify');
+  p1.classList.toggle('hide', m==='noverify'); bt.classList.toggle('hide', m==='noverify');
+  p2.classList.toggle('hide', !(m==='setup'||m==='upgrade'));
+  p1.value=''; p2.value=''; document.getElementById('passErr').textContent='';
+  applyStaticI18n();
 }
 async function passSubmit(){
   var v=(document.getElementById('passInput').value||'').replace(/\D/g,'');
@@ -864,18 +899,37 @@ async function passSubmit(){
   // ver.20261216.01: 新しく決めるPINは6〜12桁、ログインは今の4桁も通す（セキュリティ診断 高-2）
   if(_passMode==='setup'){ if(!/^\d{6,12}$/.test(v)){ err.textContent=tp('pass_err_6digit'); return; } }
   else if(!/^\d{4,12}$/.test(v)){ err.textContent=tp('pass_err_4digit'); return; }
+  if(_passMode==='upgrade'){   // ver.20261224.01: 4桁のパスワードを6桁以上に変える
+    if(!/^\d{6,12}$/.test(v)){ err.textContent=tp('pass_err_6digit'); return; }
+    var u2=(document.getElementById('passInput2').value||'').replace(/\D/g,'');
+    if(v!==u2){ err.textContent=tp('pass_err_mismatch'); return; }
+    if(v===_correctPass){ err.textContent=tp('up_same'); return; }
+    err.textContent=tp('pass_setting');
+    var cr=await callRpc('applicant_view_change_pin',{p_token:currentToken,p_old:_correctPass,p_new:v}).catch(function(){ return null; });
+    if(!cr||!cr.ok){ err.textContent=tp('pass_set_fail'); return; }
+    window._pinShort=false; _correctPass=v; _opPass=v;
+    document.getElementById('passScreen').classList.add('hide');
+    await loadData(v);
+    return;
+  }
   if(_passMode==='setup'){
     var v2=(document.getElementById('passInput2').value||'').replace(/\D/g,'');
+    if(!(document.getElementById('vBirth').value||'').trim() || (document.getElementById('vDoc').value||'').replace(/[^0-9A-Za-z]/g,'').length<6){ err.textContent=tp('v_err_empty'); return; }
     if(v!==v2){ err.textContent=tp('pass_err_mismatch'); return; }
     err.textContent=tp('pass_setting');
-    var ok=await savePin(window._passToken,v);
-    if(!ok){ err.textContent=tp('pass_set_fail'); return; }
+    var sr=await savePin(window._passToken,v);
+    if(!sr.ok){
+      err.textContent = sr.error==='mismatch' ? tp('v_err_mismatch',{n:(sr.left!=null?sr.left:'')}) : sr.error==='locked' ? tp('v_err_locked') : tp('pass_set_fail');
+      if(sr.error==='exists'){ _passShowMode('enter'); }
+      return;
+    }
     document.getElementById('passScreen').classList.add('hide');
     await loadData(v);
   } else {
     err.textContent=tp('pass_checking');
     var lr=await loadData(v);
     if(lr&&lr.passErr){ err.textContent=tp('pass_wrong'); return; }
+    if(window._pinShort){ _passShowMode('upgrade'); document.getElementById('main').innerHTML=''; document.getElementById('tabs').style.display='none'; document.getElementById('passInput').focus(); return; }
     document.getElementById('passScreen').classList.add('hide');
   }
 }
@@ -897,14 +951,8 @@ async function init(){
   try{
     var meta=await callRpc('applicant_view_meta',{p_token:token});
     if(!meta||!meta.ok){ document.getElementById('main').innerHTML='<div class="error-box">'+t('err_invalid')+'</div>'; return; }
-    if(meta.has_pin){
-      _passMode='enter';
-      document.getElementById('passInput2').classList.add('hide');
-    } else {
-      _passMode='setup';
-      document.getElementById('passInput2').classList.remove('hide');
-    }
-    applyStaticI18n();
+    window._pinShort=!!meta.pin_short;   // ver.20261224.01
+    _passShowMode(meta.has_pin ? 'enter' : (meta.verifiable===false ? 'noverify' : 'setup'));
     _optinGate(function(){   // ver.20261103.02: マイページを表示する前に「O-Linkとは」＋使用希望
       document.getElementById('passScreen').classList.remove('hide');
       setTimeout(function(){document.getElementById('passInput').focus();},100);
